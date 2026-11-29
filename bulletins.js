@@ -98,10 +98,11 @@ const BULLETINS = [
       "First verify customer connections are landed correctly and there are no shorts between wires; use the diagnostic manual to confirm the alarm is a nuisance.",
       "De-energize the unit (no utility or battery power) before installing the harness.",
       "Install resistor harness A0010070719 between wires 194, 23 and ground at TB3; on liquid-cooled units note the Wago block layout.",
+      "Generac instruction sheet A0013329636 Rev A (09/28/2026) gives the same fix: the false 2099 can start a while after install because the T1 load current changes, and it stops the unit backing up the house in an outage. Its drawing is for 32-48 kW units - the Wago block layout on the unit in front of you may differ.",
       "Warranty: A0010070719 as primary failed part, 0.25 hr, PIB25-15-XG in comments."
     ],
     priority: "normal", confidential: true,
-    source: "Generac PIB25-15-XG (A0010386799) Rev A, Jan 2026"
+    source: "Generac PIB25-15-XG (A0010386799) Rev A, Jan 2026; Generac instruction sheet A0013329636 Rev A, Sep 2026 (GENservice, posted 11/23/26)"
   },
   {
     id: "gen-30l-battery-transition", brand: "Generac", number: "Support article (30L battery)", docNo: "A0010137451 / A0010137452 battery, G00735230 tray kit", rev: "", date: "2026-07", type: "Product",
@@ -633,9 +634,9 @@ const BULLETINS = [
     source: "Generac SIB16-01-I90N (10000002093) Rev A, Jun 2016"
   },
   {
-    id: "gen-sib-a0013147290", brand: "Generac", number: "SIB A0013147290", docNo: "A0013147290", rev: "B", date: "2026-11", type: "Service",
-    title: "Rework pushrod guide plates and pushrods on the 817 cc engine (14 / 18 kW Next Gen)",
-    applies: { genFamilies: ["gen-generac-next-gen-10-28"], modelRe: ["^G?00(7258|7259|7323|7324)0?$"],
+    id: "gen-sib-a0013147290", brand: "Generac", number: "SIB A0013147290", docNo: "A0013147290", rev: "C", date: "2026-11", type: "Service",
+    title: "Rework pushrod guide plates and pushrods on the 817 cc engine + add 2099 mis-wire resistors (14 / 18 kW Next Gen)",
+    applies: { genFamilies: ["gen-generac-next-gen-10-28"], modelRe: ["^G?00(7258|7259|7323|7324)0?$"], codes: ["2099"],
       serialRanges: [
       ["3019604370", "3019604871"], ["3019677986", "3019677989"], ["3019677991", "3019678235"], ["3019949237", "3019949486"],
       ["3019949495", "3019949744"], ["3019653181", "3019653344"], ["3019653346", "3019653360"], ["3019653606", "3019653785"],
@@ -654,27 +655,30 @@ const BULLETINS = [
       ["3019682962", "3019683130"], ["3019683135", "3019683434"]
       ] },
     appliesText: "Only these Next Gen 817 cc units: G0072580 (14 kW), G0072590 (18 kW), G0073230 (14 kW with switch) and G0073240 (18 kW with switch), and only the serial numbers listed in the bulletin's Appendix A (the serial check here uses that list). Other 10-28 kW Next Gen units and serials outside the list are not covered.",
-    summary: "Pushrods on some 817 cc engines can sit out of line and wear the valve train, causing abnormal engine noise and lost performance. Generac wants affected units fixed before they fail: replace both pushrod guide plates and all 4 pushrods with kit A0013156384.",
+    summary: "Pushrods on some 817 cc engines can sit out of line and wear the valve train, causing abnormal engine noise and lost performance. Generac wants affected units fixed before they fail: replace both pushrod guide plates and all 4 pushrods with kit A0013156384. Rev C (late Nov 2026) adds a second job on the same visit: two 120k ohm resistors at the customer connection block (kit A0013336370) to stop false 2099 mis-wire alarms.",
     steps: [
-      "Parts / tools: kit A0013156384 (guide plate replacement, includes lubricant A0013178429), new rocker cover gaskets, an inch-pound torque wrench.",
+      "Parts / tools: kit A0013156384 (guide plate replacement, includes lubricant A0013178429), kit A0013336370 (mis-wire alarm resistor kit), new rocker cover gaskets, about 2 inches of 3/16 in heat shrink, an inch-pound torque wrench.",
       "Make safe: generator OFF at the controller, pull the fuse, disconnect the battery.",
       "Remove the air box: cover off, filter out, the 2 bolts inside the base that hold it to the mixer (the mixer is then loose - don't damage it), the base bolts at the head, and ease the breather hose off.",
       "Rocker covers off both sides (throw the gaskets away), plug boots and both spark plugs out.",
-      "Remove all 4 rocker studs and rocker arms; set the old guide plates and pushrods aside. Mark each rocker arm and stud so it goes back in the same spot. Tag the old parts with the generator serial for return.",
-      "Front cylinder to TDC on the intake stroke. Check all 4 valve stem tips and the rocker contact areas - they must be flat with no wear. Any wear: STOP and call Generac tech support from the site, 800-883-7535.",
+      "Remove all 4 rocker studs and rocker arms; set the old guide plates and pushrods aside. Mark each rocker arm and stud so it goes back in the same spot. Tag the old parts with BOTH the unit serial and the engine serial for return (Rev C).",
+      "Front cylinder to TDC on the intake stroke. Check all 4 valve stem tips and the rocker contact areas - they must be flat with no wear. Any wear: the head needs a cylinder head replacement kit (Rev C - see the parts manual for the part number; call Generac tech support, 800-883-7535, if unsure).",
       "Front cylinder: lube the pushrod bottoms, fit 2 new pushrods seated in their lifter cups, fit the new guide plate, apply the kit lubricant where pushrods meet the plate and at the rocker contact, fit the rocker arms, torque studs 70-80 in-lb (7.5-9.1 Nm).",
-      "Back cylinder to TDC on the intake stroke and repeat the same way, studs 70-80 in-lb (7.5-9.1 Nm). (The bulletin's back-cylinder note says 'valve stems' seated in the lifter cup - it means the pushrods.)",
+      "Back cylinder to TDC on the intake stroke and repeat the same way, studs 70-80 in-lb (7.5-9.1 Nm).",
       "Flashlight check: all 4 pushrods seated in the lifters.",
       "Rocker covers back on with NEW gaskets. The bulletin prints the torque as '57.5 in-lb (6.5-7.5 Nm)' - those two numbers don't match (6.5-7.5 Nm is about 58-66 in-lb); call tech support if in doubt.",
       "Spark plugs 15-22 ft-lb (20-30 Nm), boots on. Air box back in reverse order: air box to mixer bolts 7.4-8.5 ft-lb (10-11.5 Nm), air box mounting bolts 4.8-5.5 ft-lb (6.5-7.5 Nm).",
-      "Reconnect, start it and confirm it runs right.",
-      "Warranty: new claim in GENService with A0013147290 as the primary failed part, comment 'SIB Guide Plate Replacement'. Pays 1 hr labor + 1 trip charge; list A0013156384 under purchased parts if bought. Return the old guide plates and pushrods bagged and tagged with the serial and a copy of the claim to Generac Warranty Parts Return, Waukesha WI.",
-      "Do NOT charge the customer - it is a warranty field campaign. Order the kit (A0013156384) through Generac 360.",
+      "Fuse in, battery on, panels back on, start it and confirm it runs right.",
+      "2099 resistors (Rev C, same visit): unit fully de-energized first - no utility and no battery power in the unit. Slide about 1 inch of 3/16 in heat shrink over each resistor so it cannot short or shock.",
+      "At the customer connection block: one 120k ohm 1 watt resistor (A0000069883) between wire 194 and 0, and a second one between wire 23 and 0.",
+      "Warranty: new claim in GENService with A0013147290 as the primary failed part, comment 'SIB Guide Plate Replacement'. Pays 1 hr labor + 1 trip charge (covers both jobs); list A0013156384 and A0013336370 under purchased parts if bought. Return the old guide plates and pushrods bagged and tagged with the unit and engine serials and a copy of the claim to Generac Warranty Parts Return, Waukesha WI.",
+      "Do NOT charge the customer - it is a warranty field campaign. Order the kits (A0013156384, A0013336370) through Generac 360.",
       "Not installed yet? Check the serial against the list first. If it is listed, do this repair BEFORE installing the unit.",
+      "Already did the Rev B guide-plate job on a listed unit? Rev C only adds the resistors - go back and add them (our reading; the bulletin does not say this in words).",
       "Generac notifies affected owners on Mon Nov 16, 2026. Owners with a Fleet dealer are told to call that dealer; others are sent to a Generac.com service request or the dealer locator, so expect calls from owners we didn't sell. If we monitor an affected unit in Fleet, call that customer now to book it."
     ],
     priority: "high", confidential: true,
-    source: "Generac SIB A0013147290 Rev B, Nov 2026 (GENservice); Generac dealer email on the field campaign, Nov 2026"
+    source: "Generac SIB A0013147290 Rev C, Nov 2026 (GENservice, posted 11/25/26; serial list same as Rev B); Generac dealer email on the field campaign, Nov 2026"
   },
   {
     id: "gen-fieldpro-offline", brand: "Generac", number: "Field Pro Offline Mode Preparation", docNo: "", rev: "", date: "", type: "Technical",
