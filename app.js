@@ -8607,14 +8607,16 @@ function manualSearch(all, q) {
     const fam = [...new Set(ents.flatMap(e => (e.match || []).map(manualNorm)).filter(t => t.length >= 4 && /[0-9]/.test(t)))];
     if (fam.length) for (const m of all) {
       const toks = manualModelTokens(m);
-      if (toks.some(t => fam.some(f => t.startsWith(f) || f.startsWith(t) && t.length >= 4))) add(m, 5);
+      // v486: a Honeywell-badge edition found only through the family ranks under the family's own
+      // manuals (its own Honeywell models still reach it by their match lists, scored higher).
+      if (toks.some(t => fam.some(f => t.startsWith(f) || f.startsWith(t) && t.length >= 4))) add(m, /^Honeywell-badged/.test(m.model || "") ? 4 : 5);
     }
   }
   let closestTo = "";
   if (!scored.size && /[0-9]/.test(qn) && qn.length > 4) {
     for (let L = qn.length - 1; L >= 4 && !scored.size; L--) {
       const p = qn.slice(0, L);
-      for (const m of all) if (manualModelTokens(m).some(t => t.startsWith(p))) add(m, 2);
+      for (const m of all) if (manualModelTokens(m).some(t => t.startsWith(p))) add(m, /^Honeywell-badged/.test(m.model || "") ? 1 : 2);
       if (scored.size) closestTo = p + "…";
     }
   }
@@ -16016,7 +16018,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v485";
+const APP_VERSION = "v486";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
