@@ -15168,9 +15168,11 @@ if ("serviceWorker" in navigator) {
   }
   // v489 (Andy 2026-11-30: "lets make it a 5 sec screen even if there is not an update"): while the
   // holiday greeting is on, opening the app (a fresh start, or back after 30 s+ away) shows it for 5 s
-  // even with no update. A tap closes it sooner. At most once every 30 minutes, never on top of work in
-  // progress, and never twice when an update follows (the Updating screen carries the same greeting).
-  const GREET_MS = 5000, GREET_GAP_MS = 30 * 60 * 1000;
+  // even with no update. A tap closes it sooner. Never on top of work in progress, and never twice when an
+  // update follows (the Updating screen carries the same greeting).
+  // v490 (Andy: "second time went straight to menu no 5 sec screen first"): every open, not once per
+  // 30 minutes - the gap is now only long enough to skip the reopen right after an update.
+  const GREET_MS = 5000, GREET_GAP_MS = 60 * 1000;
   let greetEl = null, greetTimer = 0;
   function greetSeenRecently() { try { return Date.now() - (+localStorage.getItem("bfcGreetAt") || 0) < GREET_GAP_MS; } catch (e) { return false; } }
   function markGreet() { try { localStorage.setItem("bfcGreetAt", String(Date.now())); } catch (e) {} }
@@ -16134,7 +16136,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v489";
+const APP_VERSION = "v490";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
