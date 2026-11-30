@@ -15079,24 +15079,50 @@ if ("serviceWorker" in navigator) {
   const TEAM_NOTE = { id: "", text: "" };
   // v489 (Andy 2026-11-30: "put our mascot with a bubble that says Happy Holidays. Put a santa hat on him").
   // The waving mascot (icons/brackett-mascot-wave.png, already cached) in a Santa hat drawn over his roof,
-  // with a speech bubble. Shows through Jan 1 2027, then the screen goes back to plain on its own.
-  const HOLIDAY_UNTIL = new Date(2027, 0, 2);
-  const holidayOn = () => Date.now() < HOLIDAY_UNTIL.getTime();
-  function holidayHtml() {
-    if (!holidayOn()) return "";
-    // hat drawn in the picture's own 280 x 276 units: roof peak at (144,14), eaves at (51,96) and (193,86),
-    // eyes start at y 75. Andy: "bigger santa hat to cover his roof" - the hat covers the whole roof and its
-    // fur brim follows the roof's tilt, stopping just above his eyes.
-    const hat = `<svg viewBox="0 0 280 276" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible">
+  // v491 (Andy 2026-11-30: "make it Happy new year from 1st to 10th of january without a santa hat but with
+  // a 2027 Hat on"): Happy Holidays in a Santa hat through Dec 31 2026, then Happy New Year in a "2027" party
+  // hat Jan 1-10 2027, then the screen goes back to plain on its own.
+  // For testing only: ?greetday=2027-01-05 in the address pretends it is that day.
+  const HOLIDAY_SEASONS = [
+    { kind: "xmas", until: new Date(2027, 0, 1) },
+    { kind: "newyear", from: new Date(2027, 0, 1), until: new Date(2027, 0, 11) },
+  ];
+  function greetNow() {
+    const m = /[?&]greetday=(\d{4})-(\d\d)-(\d\d)/.exec(location.search);
+    return m ? new Date(+m[1], +m[2] - 1, +m[3], 12).getTime() : Date.now();
+  }
+  const holidayKind = () => { const t = greetNow(); const s = HOLIDAY_SEASONS.find(x => (!x.from || t >= x.from.getTime()) && t < x.until.getTime()); return s ? s.kind : ""; };
+  const holidayOn = () => !!holidayKind();
+  // Hats are drawn in the picture's own 280 x 276 units: roof peak at (144,14), eaves at (51,96) and
+  // (193,86), eyes start at y 75. Both hats cover the whole roof ("bigger santa hat to cover his roof"),
+  // with the band following the roof's tilt and stopping just above his eyes.
+  const SANTA_HAT = `
       <path d="M30,66 C26,-2 108,-58 238,-42 C212,-20 204,2 214,32 Z" fill="#C8102E" stroke="#101820" stroke-width="5" stroke-linejoin="round"/>
       <path d="M58,42 C72,0 138,-36 210,-36" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="7" stroke-linecap="round"/>
       <rect x="23" y="39" width="200" height="30" rx="15" transform="rotate(-12 123 54)" fill="#fff" stroke="#101820" stroke-width="5"/>
-      <circle cx="244" cy="-44" r="19" fill="#fff" stroke="#101820" stroke-width="5"/>
-    </svg>`;
+      <circle cx="244" cy="-44" r="19" fill="#fff" stroke="#101820" stroke-width="5"/>`;
+  // New Year: a navy party cone with gold stripes and "2027" across it, a gold band, a gold star on top
+  // and a few bits of confetti.
+  const NEWYEAR_HAT = `
+      <path d="M30,66 L112,-96 L214,32 Z" fill="#003A70" stroke="#101820" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M86,-45 L140,-61 M60,6 L178,-18" stroke="#FDD26E" stroke-width="7" stroke-linecap="round" opacity=".55"/>
+      <text x="122" y="22" transform="rotate(-12 122 10)" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="46" font-weight="900" fill="#FDD26E" stroke="#101820" stroke-width="2" paint-order="stroke">2027</text>
+      <rect x="23" y="39" width="200" height="30" rx="15" transform="rotate(-12 123 54)" fill="#FDD26E" stroke="#101820" stroke-width="5"/>
+      <path d="M112,-124 L119,-107 L137,-106 L123,-95 L128,-77 L112,-87 L96,-77 L101,-95 L87,-106 L105,-107 Z" fill="#FDD26E" stroke="#101820" stroke-width="4" stroke-linejoin="round"/>
+      <circle cx="40" cy="-30" r="6" fill="#C4622D"/><circle cx="200" cy="-62" r="6" fill="#C8102E"/>
+      <rect x="226" y="-6" width="12" height="7" rx="2" fill="#FDD26E" transform="rotate(30 232 -2)"/><rect x="58" y="-74" width="12" height="7" rx="2" fill="#003A70" transform="rotate(-25 64 -70)"/>`;
+  function holidayHtml() {
+    const kind = holidayKind();
+    if (!kind) return "";
+    const ny = kind === "newyear";
+    const hat = `<svg viewBox="0 0 280 276" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible">${ny ? NEWYEAR_HAT : SANTA_HAT}</svg>`;
+    const words = ny ? "Happy<br>New Year!" : "Happy<br>Holidays!";
+    const alt = ny ? "Brackett mascot in a 2027 party hat" : "Brackett mascot in a Santa hat";
+    const topRoom = ny ? 84 : 44;   // the party hat stands taller than the Santa hat
     // on a light card: his outlines and limbs are near-black and vanish on the dark-mode background
-    return `<div class="holiday-greet" style="display:flex;align-items:flex-start;justify-content:center;gap:4px;margin-top:10px;padding:44px 14px 14px;background:#F5F2E8;border-radius:20px;box-shadow:0 1px 4px rgba(0,0,0,.12)">
-      <div style="position:relative;width:170px;flex:none"><img src="icons/brackett-mascot-wave.png" alt="Brackett mascot in a Santa hat" style="display:block;width:170px;height:auto">${hat}</div>
-      <div style="position:relative;margin-top:-8px;padding:12px 16px;background:#fff;color:#003A70;border:3px solid #003A70;border-radius:18px;font-size:24px;font-weight:800;line-height:1.15;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.18)">Happy<br>Holidays!<span style="position:absolute;left:-15px;top:52%;width:0;height:0;border-top:10px solid transparent;border-bottom:10px solid transparent;border-right:15px solid #003A70"></span><span style="position:absolute;left:-10px;top:calc(52% + 3px);width:0;height:0;border-top:7px solid transparent;border-bottom:7px solid transparent;border-right:11px solid #fff"></span></div>
+    return `<div class="holiday-greet" style="display:flex;align-items:flex-start;justify-content:center;gap:4px;margin-top:10px;padding:${topRoom}px 14px 14px;background:#F5F2E8;border-radius:20px;box-shadow:0 1px 4px rgba(0,0,0,.12)">
+      <div style="position:relative;width:170px;flex:none"><img src="icons/brackett-mascot-wave.png" alt="${alt}" style="display:block;width:170px;height:auto">${hat}</div>
+      <div style="position:relative;margin-top:-8px;padding:12px 16px;background:#fff;color:#003A70;border:3px solid #003A70;border-radius:18px;font-size:24px;font-weight:800;line-height:1.15;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.18)">${words}<span style="position:absolute;left:-15px;top:52%;width:0;height:0;border-top:10px solid transparent;border-bottom:10px solid transparent;border-right:15px solid #003A70"></span><span style="position:absolute;left:-10px;top:calc(52% + 3px);width:0;height:0;border-top:7px solid transparent;border-bottom:7px solid transparent;border-right:11px solid #fff"></span></div>
     </div>`;
   }
   const FORCE_UPDATE_BEHIND = 5;
@@ -15182,7 +15208,7 @@ if ("serviceWorker" in navigator) {
     const el = document.createElement("div");
     el.id = "holidayScreen";
     el.setAttribute("role", "dialog");
-    el.setAttribute("aria-label", "Happy Holidays");
+    el.setAttribute("aria-label", holidayKind() === "newyear" ? "Happy New Year" : "Happy Holidays");
     el.style.cssText = "position:fixed;inset:0;z-index:10001;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:var(--bg);color:var(--text);font-size:18px;cursor:pointer";
     el.innerHTML = `<img src="icons/brackett-logo.png" alt="" style="width:120px;height:auto">${holidayHtml()}<div style="margin-top:14px;font-size:14px;opacity:.7">Tap to continue</div>`;
     el.addEventListener("click", hideGreet);
@@ -16136,7 +16162,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v490";
+const APP_VERSION = "v491";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
