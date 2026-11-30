@@ -15083,15 +15083,19 @@ if ("serviceWorker" in navigator) {
   // a 2027 Hat on"): Happy Holidays in a Santa hat through Dec 31 2026, then Happy New Year in a "2027" party
   // hat Jan 1-10 2027, then the screen goes back to plain on its own.
   // For testing only: ?greetday=2027-01-05 in the address pretends it is that day.
+  // v492 (Andy 2026-11-30: "after the 10th get rid of hat and text bubble that says Don't forget the packets
+  // or the signs"): from Jan 11 2027 the mascot stays, with no hat, and that reminder in the bubble.
+  // No end date: it stays until it is changed here.
   const HOLIDAY_SEASONS = [
     { kind: "xmas", until: new Date(2027, 0, 1) },
     { kind: "newyear", from: new Date(2027, 0, 1), until: new Date(2027, 0, 11) },
+    { kind: "reminder", from: new Date(2027, 0, 11) },
   ];
   function greetNow() {
     const m = /[?&]greetday=(\d{4})-(\d\d)-(\d\d)/.exec(location.search);
     return m ? new Date(+m[1], +m[2] - 1, +m[3], 12).getTime() : Date.now();
   }
-  const holidayKind = () => { const t = greetNow(); const s = HOLIDAY_SEASONS.find(x => (!x.from || t >= x.from.getTime()) && t < x.until.getTime()); return s ? s.kind : ""; };
+  const holidayKind = () => { const t = greetNow(); const s = HOLIDAY_SEASONS.find(x => (!x.from || t >= x.from.getTime()) && (!x.until || t < x.until.getTime())); return s ? s.kind : ""; };
   const holidayOn = () => !!holidayKind();
   // Hats are drawn in the picture's own 280 x 276 units: roof peak at (144,14), eaves at (51,96) and
   // (193,86), eyes start at y 75. Both hats cover the whole roof ("bigger santa hat to cover his roof"),
@@ -15114,15 +15118,17 @@ if ("serviceWorker" in navigator) {
   function holidayHtml() {
     const kind = holidayKind();
     if (!kind) return "";
-    const ny = kind === "newyear";
-    const hat = `<svg viewBox="0 0 280 276" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible">${ny ? NEWYEAR_HAT : SANTA_HAT}</svg>`;
-    const words = ny ? "Happy<br>New Year!" : "Happy<br>Holidays!";
-    const alt = ny ? "Brackett mascot in a 2027 party hat" : "Brackett mascot in a Santa hat";
-    const topRoom = ny ? 84 : 44;   // the party hat stands taller than the Santa hat
+    const ny = kind === "newyear", rem = kind === "reminder";
+    const hat = rem ? "" : `<svg viewBox="0 0 280 276" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible">${ny ? NEWYEAR_HAT : SANTA_HAT}</svg>`;
+    const words = rem ? "Don't forget the packets or the signs." : ny ? "Happy<br>New Year!" : "Happy<br>Holidays!";
+    const alt = rem ? "Brackett mascot" : ny ? "Brackett mascot in a 2027 party hat" : "Brackett mascot in a Santa hat";
+    const topRoom = rem ? 18 : ny ? 84 : 44;   // the party hat stands taller than the Santa hat; no hat needs no room
+    const wordSize = rem ? "20px" : "24px";   // the reminder is longer: smaller text
+    const mw = rem ? 136 : 170;                // ...and a smaller mascot, so the bubble has room for it
     // on a light card: his outlines and limbs are near-black and vanish on the dark-mode background
     return `<div class="holiday-greet" style="display:flex;align-items:flex-start;justify-content:center;gap:4px;margin-top:10px;padding:${topRoom}px 14px 14px;background:#F5F2E8;border-radius:20px;box-shadow:0 1px 4px rgba(0,0,0,.12)">
-      <div style="position:relative;width:170px;flex:none"><img src="icons/brackett-mascot-wave.png" alt="${alt}" style="display:block;width:170px;height:auto">${hat}</div>
-      <div style="position:relative;margin-top:-8px;padding:12px 16px;background:#fff;color:#003A70;border:3px solid #003A70;border-radius:18px;font-size:24px;font-weight:800;line-height:1.15;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.18)">${words}<span style="position:absolute;left:-15px;top:52%;width:0;height:0;border-top:10px solid transparent;border-bottom:10px solid transparent;border-right:15px solid #003A70"></span><span style="position:absolute;left:-10px;top:calc(52% + 3px);width:0;height:0;border-top:7px solid transparent;border-bottom:7px solid transparent;border-right:11px solid #fff"></span></div>
+      <div style="position:relative;width:${mw}px;flex:none"><img src="icons/brackett-mascot-wave.png" alt="${alt}" style="display:block;width:${mw}px;height:auto">${hat}</div>
+      <div style="position:relative;margin-top:-8px;padding:12px 16px;background:#fff;color:#003A70;border:3px solid #003A70;border-radius:18px;font-size:${wordSize};font-weight:800;line-height:1.15;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.18)">${words}<span style="position:absolute;left:-15px;top:52%;width:0;height:0;border-top:10px solid transparent;border-bottom:10px solid transparent;border-right:15px solid #003A70"></span><span style="position:absolute;left:-10px;top:calc(52% + 3px);width:0;height:0;border-top:7px solid transparent;border-bottom:7px solid transparent;border-right:11px solid #fff"></span></div>
     </div>`;
   }
   const FORCE_UPDATE_BEHIND = 5;
@@ -15208,7 +15214,7 @@ if ("serviceWorker" in navigator) {
     const el = document.createElement("div");
     el.id = "holidayScreen";
     el.setAttribute("role", "dialog");
-    el.setAttribute("aria-label", holidayKind() === "newyear" ? "Happy New Year" : "Happy Holidays");
+    el.setAttribute("aria-label", { newyear: "Happy New Year", reminder: "Reminder: don't forget the packets or the signs" }[holidayKind()] || "Happy Holidays");
     el.style.cssText = "position:fixed;inset:0;z-index:10001;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:var(--bg);color:var(--text);font-size:18px;cursor:pointer";
     el.innerHTML = `<img src="icons/brackett-logo.png" alt="" style="width:120px;height:auto">${holidayHtml()}<div style="margin-top:14px;font-size:14px;opacity:.7">Tap to continue</div>`;
     el.addEventListener("click", hideGreet);
@@ -16162,7 +16168,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v491";
+const APP_VERSION = "v492";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
