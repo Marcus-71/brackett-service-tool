@@ -15075,14 +15075,38 @@ if ("serviceWorker" in navigator) {
   // Office note shown in bold on the "Updating the app..." screen techs see when they open the app after a
   // new version is pushed (Andy 2026-11-06). The screen is drawn by the version already on the phone, so a
   // changed note first shows at the update AFTER the one that carries it. "" = no note.
-  const TEAM_NOTE = { id: "time-2026-11", text: "Log your time on every job accurately - clock in when you start and out when you finish." };
+  // v489 (Andy 2026-11-30): the time-logging note is taken down; the holiday greeting below replaces it.
+  const TEAM_NOTE = { id: "", text: "" };
+  // v489 (Andy 2026-11-30: "put our mascot with a bubble that says Happy Holidays. Put a santa hat on him").
+  // The waving mascot (icons/brackett-mascot-wave.png, already cached) in a Santa hat drawn over his roof,
+  // with a speech bubble. Shows through Jan 1 2027, then the screen goes back to plain on its own.
+  const HOLIDAY_UNTIL = new Date(2027, 0, 2);
+  const holidayOn = () => Date.now() < HOLIDAY_UNTIL.getTime();
+  function holidayHtml() {
+    if (!holidayOn()) return "";
+    // hat drawn in the picture's own 280 x 276 units: roof peak at (144,14), eaves at (51,96) and (193,86),
+    // eyes start at y 75. Andy: "bigger santa hat to cover his roof" - the hat covers the whole roof and its
+    // fur brim follows the roof's tilt, stopping just above his eyes.
+    const hat = `<svg viewBox="0 0 280 276" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible">
+      <path d="M30,66 C26,-2 108,-58 238,-42 C212,-20 204,2 214,32 Z" fill="#C8102E" stroke="#101820" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M58,42 C72,0 138,-36 210,-36" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="7" stroke-linecap="round"/>
+      <rect x="23" y="39" width="200" height="30" rx="15" transform="rotate(-12 123 54)" fill="#fff" stroke="#101820" stroke-width="5"/>
+      <circle cx="244" cy="-44" r="19" fill="#fff" stroke="#101820" stroke-width="5"/>
+    </svg>`;
+    // on a light card: his outlines and limbs are near-black and vanish on the dark-mode background
+    return `<div class="holiday-greet" style="display:flex;align-items:flex-start;justify-content:center;gap:4px;margin-top:10px;padding:44px 14px 14px;background:#F5F2E8;border-radius:20px;box-shadow:0 1px 4px rgba(0,0,0,.12)">
+      <div style="position:relative;width:170px;flex:none"><img src="icons/brackett-mascot-wave.png" alt="Brackett mascot in a Santa hat" style="display:block;width:170px;height:auto">${hat}</div>
+      <div style="position:relative;margin-top:-8px;padding:12px 16px;background:#fff;color:#003A70;border:3px solid #003A70;border-radius:18px;font-size:24px;font-weight:800;line-height:1.15;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.18)">Happy<br>Holidays!<span style="position:absolute;left:-15px;top:52%;width:0;height:0;border-top:10px solid transparent;border-bottom:10px solid transparent;border-right:15px solid #003A70"></span><span style="position:absolute;left:-10px;top:calc(52% + 3px);width:0;height:0;border-top:7px solid transparent;border-bottom:7px solid transparent;border-right:11px solid #fff"></span></div>
+    </div>`;
+  }
   const FORCE_UPDATE_BEHIND = 5;
   const WAKE_AFTER_MS = 30000, WAKE_SCREEN_MAX_MS = 30000, WAKE_SKIP_AFTER_MS = 5000;
   let updateReady = false, updateBehind = 0, latestVersion = 0, swReg = null;
   let wakeAt = Date.now(), touchedSinceWake = false, lastTouch = 0, hiddenAt = 0;
   let wakeScreen = null, wakeScreenTimer = 0, wakeChecking = false, wakeShownAt = 0;
   const hadControllerAtLoad = !!navigator.serviceWorker.controller;   // false on a first-ever install
-  ["pointerdown", "keydown"].forEach(ev => window.addEventListener(ev, () => { touchedSinceWake = true; lastTouch = Date.now(); }, true));
+  // (a tap that only closes the holiday greeting is not the tech starting work)
+  ["pointerdown", "keydown"].forEach(ev => window.addEventListener(ev, (e) => { if (e.target && e.target.closest && e.target.closest("#holidayScreen")) return; touchedSinceWake = true; lastTouch = Date.now(); }, true));
   const versionNum = (v) => parseInt(String(v).replace(/\D/g, ""), 10) || 0;
   async function checkLatestVersion() {
     try {
@@ -15120,8 +15144,8 @@ if ("serviceWorker" in navigator) {
     if (reloading) return;
     reloading = true;
     trackEvent("forced update " + APP_VERSION + " -> " + (latestVersion ? "v" + latestVersion : "new") + " (" + how + ")");
-    // Leave the Updating screen up at least 4 s when it carries an office note, so it can be read.
-    const wait = wakeScreen && TEAM_NOTE.text ? Math.max(0, wakeShownAt + 4000 - Date.now()) : 0;
+    // Leave the Updating screen up at least 4 s when it carries an office note or the holiday greeting, so it can be read.
+    const wait = wakeScreen && (TEAM_NOTE.text || holidayOn()) ? Math.max(0, wakeShownAt + 4000 - Date.now()) : 0;
     setTimeout(() => location.reload(), wait);
   }
   function tryForcedUpdate() {
@@ -15142,13 +15166,38 @@ if ("serviceWorker" in navigator) {
     trackEvent("update screen " + why + " " + APP_VERSION + " -> v" + latestVersion);
     hideWakeScreen();   // the pill shows once the update is actually in (offerUpdate)
   }
+  // v489 (Andy 2026-11-30: "lets make it a 5 sec screen even if there is not an update"): while the
+  // holiday greeting is on, opening the app (a fresh start, or back after 30 s+ away) shows it for 5 s
+  // even with no update. A tap closes it sooner. At most once every 30 minutes, never on top of work in
+  // progress, and never twice when an update follows (the Updating screen carries the same greeting).
+  const GREET_MS = 5000, GREET_GAP_MS = 30 * 60 * 1000;
+  let greetEl = null, greetTimer = 0;
+  function greetSeenRecently() { try { return Date.now() - (+localStorage.getItem("bfcGreetAt") || 0) < GREET_GAP_MS; } catch (e) { return false; } }
+  function markGreet() { try { localStorage.setItem("bfcGreetAt", String(Date.now())); } catch (e) {} }
+  function hideGreet() { clearTimeout(greetTimer); if (greetEl) { greetEl.remove(); greetEl = null; } }
+  function showGreet() {
+    if (!holidayOn() || greetEl || wakeScreen || greetSeenRecently() || !safeToReload()) return;
+    const el = document.createElement("div");
+    el.id = "holidayScreen";
+    el.setAttribute("role", "dialog");
+    el.setAttribute("aria-label", "Happy Holidays");
+    el.style.cssText = "position:fixed;inset:0;z-index:10001;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:var(--bg);color:var(--text);font-size:18px;cursor:pointer";
+    el.innerHTML = `<img src="icons/brackett-logo.png" alt="" style="width:120px;height:auto">${holidayHtml()}<div style="margin-top:14px;font-size:14px;opacity:.7">Tap to continue</div>`;
+    el.addEventListener("click", hideGreet);
+    greetEl = el;
+    markGreet();
+    greetTimer = setTimeout(hideGreet, GREET_MS);
+    document.body.appendChild(el);
+  }
   function showWakeScreen() {
     if (wakeScreen) return;
+    hideGreet();
+    if (holidayOn()) markGreet();
     const el = document.createElement("div");
     el.id = "updateScreen";
     el.setAttribute("role", "alertdialog");
     el.style.cssText = "position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:var(--bg);color:var(--text);font-size:18px";
-    el.innerHTML = `<img src="icons/brackett-logo.png" alt="" style="width:120px;height:auto"><div><b>Updating the app${latestVersion ? " to v" + latestVersion : ""}...</b></div><div style="font-size:15px;opacity:.8">This takes a few seconds. It reopens by itself.</div><div data-up-progress style="font-size:14px;opacity:.75;min-height:1.3em"></div>${TEAM_NOTE.text ? `<div style="margin-top:6px;max-width:420px;font-size:19px;font-weight:800;color:var(--brand-orange)">${TEAM_NOTE.text}</div>` : ""}<button type="button" style="visibility:hidden;margin-top:10px;padding:10px 18px;font-size:15px;border-radius:8px;border:1px solid var(--brand-orange);background:transparent;color:var(--text)">Use this version for now</button>`;
+    el.innerHTML = `<img src="icons/brackett-logo.png" alt="" style="width:120px;height:auto"><div><b>Updating the app${latestVersion ? " to v" + latestVersion : ""}...</b></div><div style="font-size:15px;opacity:.8">This takes a few seconds. It reopens by itself.</div><div data-up-progress style="font-size:14px;opacity:.75;min-height:1.3em"></div>${TEAM_NOTE.text ? `<div style="margin-top:6px;max-width:420px;font-size:19px;font-weight:800;color:var(--brand-orange)">${TEAM_NOTE.text}</div>` : ""}${holidayHtml()}<button type="button" style="visibility:hidden;margin-top:10px;padding:10px 18px;font-size:15px;border-radius:8px;border:1px solid var(--brand-orange);background:transparent;color:var(--text)">Use this version for now</button>`;
     const skip = el.querySelector("button");
     skip.onclick = () => giveUpWakeScreen("skipped");
     setTimeout(() => { skip.style.visibility = "visible"; }, WAKE_SKIP_AFTER_MS);
@@ -15219,7 +15268,7 @@ if ("serviceWorker" in navigator) {
   }
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) { hiddenAt = Date.now(); tryForcedUpdate(); return; }
-    if (hiddenAt && Date.now() - hiddenAt > WAKE_AFTER_MS) { wakeAt = Date.now(); touchedSinceWake = false; wakeUpdateCheck(); }
+    if (hiddenAt && Date.now() - hiddenAt > WAKE_AFTER_MS) { wakeAt = Date.now(); touchedSinceWake = false; showGreet(); wakeUpdateCheck(); }
     tryForcedUpdate();
   });
   setInterval(tryForcedUpdate, 15000);
@@ -15318,6 +15367,7 @@ lockPhonePortrait();
       document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
       window.addEventListener("online", check);
     }).catch(() => {});
+    showGreet();
     wakeUpdateCheck();
   });
 
@@ -16084,7 +16134,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v488";
+const APP_VERSION = "v489";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
