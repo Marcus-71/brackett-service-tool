@@ -2579,6 +2579,36 @@ function askQueryUnits(rq) {
   units.rq = rq || "";   // askCodeToks reads "code" / "error" from here - the units have dropped those words
   return units;
 }
+// v485 (scan review 11-30): "generac error 1100" was answered from a Lennox EL195UH page because "1100"
+// was printed on it. When the question names a brand, a manual of ANOTHER brand is not the answer.
+// Brands are grouped by maker so sister brands still count (Bryant question, Carrier manual).
+// A manual whose brand is in no group (Copeland, White-Rodgers parts docs ...) is never dropped.
+const ASK_BRAND_GROUPS = [
+  ["carrier", "bryant", "payne", "heil", "tempstar", "comfortmaker", "arcoaire", "icp", "keeprite", "day & night", "day and night"],
+  ["goodman", "amana", "daikin"], ["lennox", "armstrong", "allied", "ducane", "concord", "aire-flo", "airease"],
+  ["rheem", "ruud", "weatherking", "weather king"], ["york", "coleman", "luxaire"], ["trane", "american standard", "ameristar"],
+  ["nortek", "frigidaire", "maytag", "nordyne", "intertherm", "westinghouse", "broan", "gibson"],
+  // no "nest" group: "bird nest in the flue" would drop every manual
+  ["generac"], ["kohler", "rehlko"], ["honeywell", "resideo"], ["ecobee"], ["mitsubishi"], ["fujitsu"], ["samsung"],
+  ["gree"], ["midea"], ["bosch"], ["lg"], ["panasonic"], ["emerson", "white-rodgers", "white rodgers"], ["venstar"], ["braeburn"], ["aprilaire"]];
+function askBrandGroupsOf(text) {
+  const t = " " + String(text || "").toLowerCase().replace(/[^a-z0-9&\- ]+/g, " ") + " ";
+  const out = new Set();
+  ASK_BRAND_GROUPS.forEach((g, i) => { if (g.some(w => t.includes(" " + w + " "))) out.add(i); });
+  return out;
+}
+function askAskedBrandGroups(units) {
+  const out = new Set();
+  for (const u of units || []) for (const a of u.alts || []) ASK_BRAND_GROUPS.forEach((g, i) => { if (g.includes(a)) out.add(i); });
+  // multi-word brands ("american standard", "day & night") never arrive as one alt - read the question too
+  if (units && units.rq) for (const i of askBrandGroupsOf(units.rq)) out.add(i);
+  return out;
+}
+function askOtherBrandManual(asked, brand) {
+  if (!asked || !asked.size) return false;
+  const own = askBrandGroupsOf(brand);
+  return own.size > 0 && ![...own].some(i => asked.has(i));
+}
 async function askManualPassages(q, limit, rqGiven) {
   const rq = rqGiven || askRetrievalQ(q);
   const units = askQueryUnits(rq);
@@ -2590,9 +2620,11 @@ async function askManualPassages(q, limit, rqGiven) {
   try { recs = await manualTextGetAll(); } catch (e) { recs = []; }
   const scored = [];
   const localIds = new Set();
+  const askedBrands = askAskedBrandGroups(units);
   for (const rec of recs) {
     if (rec.tv !== TEXT_INDEX_VERSION || !rec.pages) continue;
     localIds.add(rec.id);
+    if (askOtherBrandManual(askedBrands, rec.brand)) continue;
     for (const h of askRankPages(units, rec.pages, threshold, rec.brand)) scored.push({ id: rec.id, title: rec.title, page: h.page, sc: h.sc, own: h.own, w: h.w, raw: rec.pages[h.page - 1] });
   }
   scored.sort((a, b) => b.sc - a.sc || b.w - a.w);
@@ -3039,7 +3071,8 @@ async function askRemotePassages(q, units, threshold, limit, skipIds) {
   const work = (async () => {
     let index = null;
     try { index = await remoteTextIndex(); } catch (e) {}
-    const cands = askRemoteCandidates(q, units, index, skipIds);
+    const askedBrands = askAskedBrandGroups(units);
+    const cands = askRemoteCandidates(q, units, index, skipIds).filter(row => !askOtherBrandManual(askedBrands, row.brand));
     await Promise.all(cands.map(async (row, ci) => {
       let pages = null;
       try { pages = await remoteTextPages(row); } catch (e) {}
@@ -5491,6 +5524,23 @@ function bulModelForms(model) {
   if (!u) return [];
   return [...new Set([u, u.replace(/[\s-]+/g, ""), u.replace(/[^A-Z0-9]/g, "")].filter(Boolean))];
 }
+// The literal start of a model pattern ("^26RCAL?" -> "26RCA", "^G00(706..." -> "G00"), as a digit/letter shape.
+function bulReShape(src) {
+  const lit = (String(src).replace(/^\^/, "").match(/^[A-Za-z0-9]+/) || [""])[0];
+  // a trailing letter or digit followed by ? * { is optional - drop it
+  const opt = /^[?*{]/.test(String(src).replace(/^\^/, "").slice(lit.length)) ? lit.slice(0, -1) : lit;
+  return opt.length >= 2 ? opt.toUpperCase().replace(/\d/g, "9").replace(/[A-Z]/g, "A") : "";
+}
+// True when the bulletin names models of the same kind as this one and none of them is this one.
+function bulOtherModel(modelRe, forms) {
+  const res = (modelRe || []).filter(Boolean);
+  if (!res.length) return false;
+  // A Generac revision digit (G0070771 vs the listed G0070770) is not another model: try every last digit.
+  const tries = forms.flatMap(f => /\d$/.test(f) ? [f, ..."0123456789".split("").map(d => f.slice(0, -1) + d)] : [f]);
+  if (res.some(src => { const re = bulRe(src); return !!re && tries.some(f => re.test(f)); })) return false;
+  const f0 = forms[forms.length - 1];
+  return res.some(src => { const sh = bulReShape(src); return !!sh && f0.length >= sh.length && f0.slice(0, sh.length).replace(/\d/g, "9").replace(/[A-Z]/g, "A") === sh; });
+}
 const bulNormCode = (s) => String(s || "").toLowerCase().replace(/[\s\-–]+/g, "");
 function bulCodeSet(codes) {
   const out = new Set();
@@ -5512,6 +5562,13 @@ function bulletinsFor(o) {
     const a = b.applies || {};
     let why = "";
     if (fams.size && (a.genFamilies || []).some(f => fams.has(f))) why = "family";
+    // v485 (scan review 11-30): Vern's 20RCA was shown four 26RCA-only Kohler bulletins (SB-819 first) because
+    // the family match won before modelRe. When the model is known and the bulletin's model patterns are the
+    // same kind as it (20RCA vs ^26RCA, G0070423 vs ^G00(70643|...)) but none match, it is another model's.
+    // Patterns of another kind (^RTS transfer switches on a generator family) still go by the family.
+    // applies.modelReOpen: the bulletin's text covers more than its listed models ("and later models", "any
+    // liquid-cooled", "all engines using 0C8127") - the family still decides.
+    if (why === "family" && forms.length && !a.modelReOpen && bulOtherModel(a.modelRe, forms)) why = "";
     if (!why && forms.length && (a.modelRe || []).some(src => { const re = bulRe(src); return !!re && forms.some(f => re.test(f)); })) why = "model";
     if (!why && qCodes.size && (a.codes || []).length) {
       const hit = [...bulCodeSet(a.codes)].find(t => qCodes.has(t));
@@ -8517,7 +8574,9 @@ function manualTokenScore(m, qn) {
   for (const t of manualModelTokens(m)) {
     if (qn.length >= 3 && t.startsWith(qn)) best = Math.max(best, 10 + qn.length);       // typed the start of the model
     else if (t.length >= 4 && qn.startsWith(t)) best = Math.max(best, 10 + t.length);    // scanned the whole model
-    else {
+    else if (!/^G?00\d{4,5}$/.test(t)) {
+      // v485: not for a full Generac model number - G0070422 and G0070423 are different units with
+      // different manuals (Generac lookup 2026-11-30), so the near-match below must not join them.
       // Family names that differ from the tag only in a trailing letter or two
       // ("EL296UHV" for a scanned EL296UH110XV60C) rank as the family manual.
       let c = 0;
@@ -15957,7 +16016,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v484";
+const APP_VERSION = "v485";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
