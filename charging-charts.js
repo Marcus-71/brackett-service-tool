@@ -5179,6 +5179,91 @@ const CHARGING_CHARTS = [
   ],
   "notes": "Table title as printed: Table 6 - Superheat Charging (Heat Pump Only). For units with INDOOR PISTONS (superheat method), valid when indoor airflow is within 21 percent of rated CFM: run at least 10 minutes, read suction pressure and suction line temperature at the service valve, outdoor dry bulb, and indoor entering wet bulb (sling psychrometer); the intersection is the target superheat at the low-side port, tolerance 3 F; indoor dry bulb 70-80 F. Where a dash is printed do not charge by superheat (refrigerant slugging may occur) - weigh the charge in, 0.6 oz per ft of 3/8 liquid line above or below 15 ft. The optimum point is printed at 82 F outdoor / 67 F WB (6 F, marked with an asterisk). Higher suction line temperature than charted: add refrigerant; lower: recover.",
   "source": "Carrier CH14NB, CH16NA Split-System Heat Pump Installation Instructions, Cat. No. CH14NB-16NA-03SI (08/17), in the app library as carrier-ch14nb-install.pdf - Table 6, page 10. Verified by pdftotext -layout, -raw and -table (all 13 rows x 14 columns agree); row labels from the -raw text (the -layout text offsets them); the asterisked optimum point sits at 82 F / 67 F WB as the footnote says."
+ },
+ {
+  "id": "cc-daikin-r32-dc-dh-single-stage-charging-targets",
+  "brand": "Daikin (Daikin Comfort Technologies)",
+  "refrigerant": "R-32",
+  "meteringDevice": "both (TXV coil: subcooling; piston coil: superheat table) - pick the indoor coil's metering device",
+  "models": "DC3SE, DC3SQ, DC4SE, DC4SQ, DC5SE air conditioners and DH4SE, DH4SQ, DH5SE heat pumps (e.g. DC4SEA, DH5SEA60) Daikin R-32 split outdoor units",
+  "chartType": "target-subcooling-fixed",
+  "rowAxis": "family and nominal tons (TXV indoor coil, cooling)",
+  "colAxis": "setting (as printed)",
+  "units": "F (superheat at the compressor, subcooling at the outdoor liquid line)",
+  "rows": [
+   {
+    "row": "DC3SE or DC3SQ, 1.5-2.5T",
+    "values": {
+     "SH at Compressor": "10-14F",
+     "SC at OD Liq": "7-9F"
+    }
+   },
+   {
+    "row": "DC3SE or DC3SQ, 3.0-5.0T",
+    "values": {
+     "SH at Compressor": "10-12F",
+     "SC at OD Liq": "7-9F"
+    }
+   },
+   {
+    "row": "DC4SE or DC4SQ, 1.5-2.5T",
+    "values": {
+     "SH at Compressor": "10-14F",
+     "SC at OD Liq": "7-9F"
+    }
+   },
+   {
+    "row": "DC4SE or DC4SQ, 3.0-5.0T",
+    "values": {
+     "SH at Compressor": "9-11F",
+     "SC at OD Liq": "7-9F"
+    }
+   },
+   {
+    "row": "DC5SE, 1.5-4.0T",
+    "values": {
+     "SH at Compressor": "10-12F",
+     "SC at OD Liq": "7-9F"
+    }
+   },
+   {
+    "row": "DC5SE, 5.0T (6010, two-stage - charge at low stage)",
+    "values": {
+     "SH at Compressor": "10-12F",
+     "SC at OD Liq": "5-7F"
+    }
+   },
+   {
+    "row": "DH4SE, DH4SQ, DH5SE heat pumps, TXV coil (cooling)",
+    "values": {
+     "SH at Compressor": "per IOD-4064A (names no models): 1.5T 19 F, 2.0T 18 F, 2.5T 15 F, 3.0-4.0T 16 F, each +/- 1 F",
+     "SC at OD Liq": "7-9F (8 F +/- 1 F)"
+    }
+   },
+   {
+    "row": "DH5SE 5 ton (6010, two-stage) - see caution",
+    "values": {
+     "SH at Compressor": "16 F +/- 1 F at low stage per IOD-4064A",
+     "SC at OD Liq": "6 F +/- 1 F at low stage per IOD-4064A; 8 F +/- 1 F per RS6200301 - use the unit's charging label if it prints one"
+    }
+   },
+   {
+    "row": "Piston (fixed orifice) indoor coil",
+    "values": {
+     "SH at Compressor": "System Superheat Targets for Piston table - pick fixed orifice/piston below and enter outdoor temp + indoor wet bulb",
+     "SC at OD Liq": "-"
+    }
+   },
+   {
+    "row": "Heat pump, heating cycle",
+    "values": {
+     "SH at Compressor": "TXV outdoor units: 8 F +/- 1 F at 4-6 in. from the compressor (RS6200301)",
+     "SC at OD Liq": "charge by weight (plus line-length adjustment); final adjustment in cooling"
+    }
+   }
+  ],
+  "notes": "Air conditioners (DC3SE/DC3SQ, DC4SE/DC4SQ, DC5SE): the TXV superheat and subcooling rows are printed per family in Daikin's R-32 AC installation manual IOD-4048E, page 11 (\"Superheat setting for TXV systems for DC3SE and DC3SQ family\", \"... DC4SE and DC4SQ family\", \"Superheat / Subcool Setting for TXV systems for DC5SE Family\"). Heat pumps (DH4SE/DH4SQ/DH5SE): the service manual that names them (RS6200301, July 2024, PDF page 39) prints \"TXV-based systems should have a Subcooling value of 8°F +/- 1°F\" and \"Units matched with indoor coils equipped with a TXV should be charged by Subcooling only.\" Subcooling = saturated liquid line temperature minus liquid line temperature. Run at least 10 minutes (10-15 minutes for expansion valves) so pressures settle; outdoor temperature 60 F or higher; thermostat COOL, fan AUTO, set point well below room temperature. Add refrigerant to raise subcooling, remove to lower it. Piston indoor coils are charged by superheat with the System Superheat Targets for Piston table (RS6200301 PDF page 37). \"for two-stage models, unit will need to be charged at low stage.\" The DC5SE/DH5SE 5 ton (6010) is listed as two-stage on the spec sheets - confirm on the plate. CAUTION for the DH5SE 5 ton: Daikin's heat pump installation guide IOD-4064A (11/2024, filed in Daikin's DH5SE literature) prints a two-stage 5-ton target of 6 F +/- 1 F subcool and 16 F +/- 1 F cooling superheat, both at low stage; that guide prints no model numbers, so if the unit's own charging label gives a number, use the label. Heat pumps in heating: \"The proper method of charging a heat pump in the heat mode is by weight\"; RS6200301 page 40 gives superheat 8 F +/- 1 F at 4-6 in. from the compressor on outdoor units with TXVs (IOD-4064A prints 8 F +/- 1 F for single-stage and 5 F +/- 1 F high stage for the two-stage 5 ton). Make final charge adjustments in the cooling cycle.",
+  "source": "Daikin Condensing Unit Air Conditioning Installation & Service Reference IOD-4048E (12/2025), library copy daikin-r32-ac-install.pdf, page 11 (DC3SE/DC3SQ, DC4SE/DC4SQ and DC5SE TXV tables). Daikin Service and Troubleshooting RS6200301 (July 2024) for DC3SQN/DC3SEN/DC4SQA/DC4SEA/DC5SEA and DH4SQA/DH4SEA/DH5SEA, library copy daikin-r32-singlestage-service.pdf - PDF page 39 (8 F +/- 1 F, two-stage at low stage), page 37 (piston table), page 40 (heating cycle). Daikin heat pump Installation & Service Reference IOD-4064A (11/2024) page 11, https://daikincomfort.com/docs/default-source/dh5se/im-iod-4064a.pdf (two-stage 5-ton caution). Added 2026-11-30 after Dave's DH5SEA6010AA Charging Calc scans found no chart."
  }
 
 ];
