@@ -5166,7 +5166,8 @@ function genIncludes(fields, q) {
 function genSyncBrandTabs() {
   document.querySelectorAll("#genBrandTabs [data-brand]").forEach(b => b.classList.toggle("active", b.dataset.brand === genState.brand));
   const generac = genState.brand === "Generac";
-  for (const id of ["genClEntry", "genClEntryRecent", "genMultiAts"]) { const el = document.getElementById(id); if (el) el.classList.toggle("hidden", !generac); }
+  // v488: the Annual Maintenance Checklist box shows on the Kohler tab too (Kohler air-cooled sets); multi-ATS stays Generac.
+  for (const id of ["genMultiAts"]) { const el = document.getElementById(id); if (el) el.classList.toggle("hidden", !generac); }
   const d = document.getElementById("genBrandNote");
   if (d) d.textContent = generac
     ? "Generac air-cooled home standby: alarm and warning codes, specs, maintenance and manuals, from Generac's own manuals and support articles. Check the unit's tag and controller screen - code lists change from one controller to the next."
@@ -5325,6 +5326,8 @@ function openGenDetail(id, focusModel, opts) {
   // Kohler: highlight only the longest matching prefix (a 14RESAL nameplate is 14RESAL, not also 14RES).
   const kNorm = (k) => String(k || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
   const kHit = kFocus ? (g.models || []).map(m => kNorm(m.k)).filter(k => k && kFocus.startsWith(k)).sort((a, b) => b.length - a.length)[0] || "" : "";
+  // v488: the Kohler model the card was opened on (the checklist button and the last-scan serial use it).
+  const focusK = kHit ? ((g.models || []).find(m => kNorm(m.k) === kHit) || {}).k || "" : "";
   const modelRows = genBrandOf(g) !== "Generac" ? (g.models || []).map(m => `<tr class="${kHit && kNorm(m.k) === kHit ? "hit" : ""}"><td class="tstat-term short">${escapeHtml(m.k || "")}</td><td>${escapeHtml(m.desc || "")}</td></tr>`).join("") : (g.models || []).map(m => `<tr class="${focus && m.digits === focus ? "hit" : ""}"><td class="tstat-term short">${escapeHtml(m.digits || "")}</td><td>${escapeHtml(m.g || "")}${m.desc ? `<div class="tstat-note">${escapeHtml(m.desc)}</div>` : ""}</td></tr>`).join("");
   const generac = genBrandOf(g) === "Generac";
   const nAlarms = (g.alarms || []).length, nWarnings = (g.warnings || []).length;
@@ -5352,10 +5355,10 @@ function openGenDetail(id, focusModel, opts) {
     ${(() => { try {
       // Bulletins for this family / model sit above everything else (Andy 2026-10-06). The serial comes
       // from the scan that opened the card, or from the last plate read for this exact model.
-      const serial = opts.serial || (typeof genLastScan !== "undefined" && genLastScan && focusG && genLastScan.modelG === focusG ? genLastScan.serial : "");
+      const serial = opts.serial || (typeof genLastScan !== "undefined" && genLastScan && (focusG || focusK) && genLastScan.modelG === (focusG || focusK) ? genLastScan.serial : "");
       return bulletinsHtml(bulletinsFor({ genFamily: g.id, model: focusModel || "" }), { where: opts.where || "generator card", serial, model: focusModel || "" });
     } catch (e) { return ""; } })()}
-    ${genIsAirCooled(g) ? `<div class="detail-section">${genChecklistBtnHtml(g.id, focusG)}${genTuneupEntry(g) ? `<button type="button" class="gcl-start-btn gen-tuneup-btn" data-tuneup="${escapeHtml(focusG || (genTuneupEntry(g).match || [])[0] || "")}">🔧 Tune-up figures (oil, plug, filters, kit)</button>` : ""}</div>` : ""}
+    ${genIsAirCooled(g) ? `<div class="detail-section">${genChecklistBtnHtml(g.id, focusG || focusK)}${genTuneupEntry(g) ? `<button type="button" class="gcl-start-btn gen-tuneup-btn" data-tuneup="${escapeHtml(focusG || (genTuneupEntry(g).match || [])[0] || "")}">🔧 Tune-up figures (oil, plug, filters, kit)</button>` : ""}</div>` : ""}
     ${modelRows ? `<div class="detail-section"><h3>Models</h3><table class="tstat-table">${modelRows}</table></div>` : ""}
     ${specRows ? `<div class="detail-section" data-sec="specs"><h3>Specs</h3><table class="tstat-table">${specRows}</table></div>` : ""}
     ${resetHtml}
@@ -5979,8 +5982,33 @@ if (typeof renderMaint === "function") {
 // Liquid-cooled Protector families (and the code quick-lookup) never get the
 // air-cooled checklist.
 function genIsAirCooled(g) {
-  return !!g && genBrandOf(g) === "Generac" && !/protector/i.test(g.id || "") && (g.models || []).length > 0 &&
-    !(g.models || []).some(m => m.lc);
+  if (!g || !(g.models || []).length) return false;
+  // v488 (Andy 2026-11-30: "kohl generators don't annual maintenance avaiable in app" / "wont let him click next"):
+  // Kohler air-cooled home standby sets (RCA, RESA, RESB/RESD, RESV, RES, RESL, 6VSG) use the same checklist.
+  // Liquid-cooled Kohler (RCL, 15/30RES with coolant) and the transfer switches / OnCue (no kW) stay out.
+  if (genBrandOf(g) === "Kohler")
+    return (g.kw || []).length > 0 && !(g.specs || {}).coolant && !/liquid|water-cooled/i.test(String(g.engine || ""));
+  return genBrandOf(g) === "Generac" && !/protector/i.test(g.id || "") && !(g.models || []).some(m => m.lc);
+}
+// The checklist keys every model by .g; a Kohler model's id is its nameplate key (.k, e.g. 20RCA).
+// Copies only - the Generators cards still tell Kohler (.k) from Generac (.g) rows.
+function genClModels(g) {
+  // Kohler descs are paragraphs (alternators, spec numbers, sources): the sheet gets the first clause.
+  return ((g && g.models) || []).map(m => m.g ? m : Object.assign({}, m, { g: m.k, desc: String(m.desc || "").split(/[;(]/)[0].replace(/[,\s]+$/, "").replace(/^(.{0,80})(\s.*)?$/s, "$1") }));
+}
+// A Kohler nameplate (20RCAL-QS1, 14RESAL) -> the longest model key it starts with.
+function genKohlerResolve(raw) {
+  const u = String(raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (u.length < 3) return null;
+  let best = null;
+  for (const g of genEntries()) {
+    if (genBrandOf(g) !== "Kohler") continue;
+    for (const m of genClModels(g)) {
+      const k = String(m.k || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if (k && u.startsWith(k) && (!best || k.length > best.len)) best = { family: g, model: m, len: k.length };
+    }
+  }
+  return best;
 }
 
 // Manual / document numbers look like part numbers (0K5801, A0001846499).
@@ -6268,7 +6296,7 @@ function genModelFacts(family, modelG) {
   const g = typeof family === "string" ? genEntries().find(x => x.id === family) : family;
   if (!g) return null;
   const sp = g.specs || {};
-  const model = modelG ? (g.models || []).find(m => m.g === modelG) || null : null;
+  const model = modelG ? genClModels(g).find(m => m.g === modelG) || null : null;
   const mi = model ? genModelInfo(g, model) : { kw: null, cc: null };
   const multi = genMultiEngine(g);
   const conflicts = [];
@@ -6361,7 +6389,8 @@ function genModelFacts(family, modelG) {
 // and by the Maintenance Figures scan; never stored.
 let genLastScan = null;
 function genNoteScan(model, serial) {
-  const hit = genMaintResolve(model);
+  let hit = genMaintResolve(model);
+  if (!hit) { const k = genKohlerResolve(model); if (k && genIsAirCooled(k.family)) hit = { family: k.family, model: k.model }; }   // v488 Kohler
   genLastScan = hit && hit.model ? { modelG: hit.model.g, serial: String(serial || "").trim() } : null;
 }
 
@@ -6405,6 +6434,9 @@ function genMaintResolve(q) {
 
 // One line for the checklist box that replaces "Technician ID".
 function genClFactsLine(f) {
+  // v488: Kohler spec text is prose with per-size values the Generac parser misreads (20RCA oil 2.0 qt read as 1.9) -
+  // the sheet points to the verbatim figures instead of printing a parsed number.
+  if (f && f.kohler) return (f.plugGap ? "Plug gap " + f.plugGap : "Plug gap: see the Kohler manual") + " · Oil: fill to the F mark on the dipstick (capacity by size in the app)";
   if (!f || !f.model) return "Scan or pick the model";
   const confl = (field) => [...new Set(f.conflicts.filter(c => c.field === field).map(c => c.value))];
   const gapC = confl("plugGap");
@@ -6472,6 +6504,7 @@ function genMaintKit(family, model) {
 function genClKitLine(d) {
   const g = genClFamilyOf(d), m = genClModelOf(d);
   if (!m) return "";
+  if (genBrandOf(g) === "Kohler") return "";   // v488: Generac kits / GenService only
   const k = genMaintKit(g, m);
   return k ? "Tune-up kit " + k.pn + " (no oil)" : "Tune-up kit: not listed - check GenService";
 }
@@ -6519,7 +6552,7 @@ function genMaintCardHtml(hit) {
     <article class="card maint-card gen-maint-card">
       <div class="maint-head gen-maint-head">
         <div>
-          <div class="maint-title">Generac ${escapeHtml(m ? m.g : g.family)}${f.kw != null ? " · " + escapeHtml(f.kw + " kW") : ""}</div>
+          <div class="maint-title">${escapeHtml(genBrandOf(g))} ${escapeHtml(m ? m.g : g.family)}${f.kw != null ? " · " + escapeHtml(f.kw + " kW") : ""}</div>
           <div class="maint-sub">${escapeHtml(g.family)}${g.controller ? " · " + escapeHtml(g.controller) : ""}</div>
         </div>
       </div>
@@ -6540,7 +6573,7 @@ function genMaintCardHtml(hit) {
             ${row("Battery", f.battery, "battery")}
           </table>
         </div>
-        ${sched ? `<div class="maint-group"><div class="maint-group-title">Maintenance schedule (Schedule A / B)</div><table class="maint-table">${sched}</table></div>` : ""}
+        ${sched ? `<div class="maint-group"><div class="maint-group-title">Maintenance schedule${genBrandOf(g) === "Generac" ? " (Schedule A / B)" : ""}</div><table class="maint-table">${sched}</table></div>` : ""}
         ${(() => { const r = genMaintResetHtml(g); return r ? `<details class="gen-maint-more"><summary>How to reset the maintenance light</summary>${r}</details>` : ""; })()}
         <div class="maint-source">From the Generators library - ${escapeHtml(g.family)}. ${escapeHtml(g.years || "")} · Always confirm against the tag on the unit in front of you.</div>
         <button type="button" class="maint-manuals-btn" data-gen-open="${escapeHtml(g.id)}" data-gen-focus="${escapeHtml(m ? m.g : "")}">🔌 Open in Generators (codes, manuals)</button>
@@ -6573,6 +6606,8 @@ const GEN_CHECKLIST_RELAY = "https://script.google.com/macros/s/AKfycbzWBEytwbxS
 const GEN_CL_OFFICE_EMAIL = "carlaheck@brackettcomfort.com";
 const GEN_CL_DEALER = "Brackett Heating, AC and Plumbing";
 const GEN_CL_FOOTER = "Based on Generac checklist 10000046625 rev. B";
+// v488: a Kohler sheet is Brackett's own list - it is not "based on" the Generac form.
+function genClFooter(d) { const g = d ? genClFamilyOf(d) : null; return g && genBrandOf(g) === "Kohler" ? "Brackett annual maintenance checklist - Kohler air-cooled home standby" : GEN_CL_FOOTER; }
 const GEN_CL_DRAFT_PREFIX = "bfc-gencl-draft-";
 const GEN_CL_DB = "bfc-gencl-db";
 const GEN_CL_STORE = "checklists";
@@ -6728,7 +6763,7 @@ function openGenChecklist(opts) {
   const fam = opts.familyId ? genEntries().find(x => x.id === opts.familyId) : null;
   if (fam && !genIsAirCooled(fam)) return;   // liquid-cooled: not this form
   let modelG = opts.modelG || "";
-  if (!modelG && fam && (fam.models || []).length === 1) modelG = fam.models[0].g;
+  if (!modelG && fam && (fam.models || []).length === 1) modelG = genClModels(fam)[0].g;
   const scanSerial = genLastScan && modelG && genLastScan.modelG === modelG ? genLastScan.serial : "";
   const existing = modelG && !opts.fresh ? genClDrafts().find(d => d.modelG === modelG) : null;
   if (existing) {
@@ -6751,17 +6786,17 @@ function openGenChecklist(opts) {
 
 function genClModelOptions(selected, firstFamilyId) {
   const fams = genEntries().filter(genIsAirCooled).slice().sort((a, b) => (a.id === firstFamilyId ? -1 : b.id === firstFamilyId ? 1 : 0) || (a.sort || 0) - (b.sort || 0));
-  return `<option value="">Pick the model…</option>` + fams.map(g => `<optgroup label="${escapeHtml(g.family)}">${(g.models || []).map(m =>
+  return `<option value="">Pick the model…</option>` + fams.map(g => `<optgroup label="${escapeHtml(genBrandOf(g) === "Kohler" ? "Kohler " + g.family : g.family)}">${genClModels(g).map(m =>
     `<option value="${escapeHtml(g.id + "|" + m.g)}"${m.g === selected ? " selected" : ""}>${escapeHtml(m.g + " - " + (m.desc || ""))}</option>`).join("")}</optgroup>`).join("");
 }
 function genClFamilyOf(d) {
-  return genEntries().find(x => x.id === d.familyId && (!d.modelG || (x.models || []).some(m => m.g === d.modelG))) ||
-    (d.modelG ? genEntries().find(x => (x.models || []).some(m => m.g === d.modelG)) : null) ||
+  return genEntries().find(x => x.id === d.familyId && (!d.modelG || genClModels(x).some(m => m.g === d.modelG))) ||
+    (d.modelG ? genEntries().find(x => genClModels(x).some(m => m.g === d.modelG)) : null) ||
     genEntries().find(x => x.id === d.familyId) || null;
 }
 function genClModelOf(d) {
   const g = genClFamilyOf(d);
-  return g && d.modelG && genIsAirCooled(g) ? (g.models || []).find(m => m.g === d.modelG) || null : null;
+  return g && d.modelG && genIsAirCooled(g) ? genClModels(g).find(m => m.g === d.modelG) || null : null;
 }
 // Andy 2026-10-02: City, State and Zip are separate boxes on one line. Older
 // drafts typed all three into the city box - split those on the way out.
@@ -6777,6 +6812,7 @@ function genClCszLine(d) {
   return [z.city, [z.state, z.zip].filter(Boolean).join(" ")].filter(Boolean).join(", ");
 }
 function genClFacts(d) {
+  { const g0 = genClFamilyOf(d), m0 = genClModelOf(d); if (g0 && m0 && genBrandOf(g0) === "Kohler") { const gp = (genModelFacts(g0, m0.g) || {}).plugGap || ""; return { kohler: true, model: m0, familyName: g0.family, plugGap: gp, conflicts: [] }; } }
   const g = genClFamilyOf(d), m = genClModelOf(d);
   return g && m ? genModelFacts(g, m.g) : null;
 }
@@ -6789,8 +6825,12 @@ function genWizResolve(q) {
   const hit = genMaintResolve(raw);
   if (hit && hit.model) return { kind: "ok", family: hit.family, model: hit.model };
   if (hit) return { kind: "family", family: hit.family, ambiguous: hit.ambiguous };
+  // v488: Kohler nameplates (20RCA, 14RESAL-QS7). A liquid-cooled Kohler (RCL) gets the liquid-cooled answer;
+  // a switch or OnCue (no kW) is not a generator - unknown.
+  const kh = genKohlerResolve(raw);
+  if (kh && (kh.family.kw || []).length) return genIsAirCooled(kh.family) ? { kind: "ok", family: kh.family, model: kh.model } : { kind: "liquid", family: kh.family };
   const fam = genFamilyForModel(raw);
-  if (fam && !genIsAirCooled(fam)) return { kind: "liquid", family: fam };
+  if (fam && !genIsAirCooled(fam) && (genBrandOf(fam) !== "Kohler" || (fam.kw || []).length)) return { kind: "liquid", family: fam };
   return { kind: "unknown" };
 }
 function genWizApplyModel(d, text) {
@@ -6867,8 +6907,8 @@ function genWizScanMsg(r, model, serial, serialSource) {
   if (r.kind === "liquid") return { kind: "err", html: `Read model <b>${escapeHtml(model)}</b> - a liquid-cooled unit.` };
   if (r.kind === "family" && r.ambiguous) return { kind: "warn", html: `Read <b>${escapeHtml(model)}</b>: that number fits ${r.ambiguous.map(a => "<b>" + escapeHtml(a.model.g) + "</b>").join(" and ")} (different families). Pick the exact model from the MODEL line below.${serial ? sn : ""}` };
   if (r.kind === "family") return { kind: "warn", html: `Read <b>${escapeHtml(model)}</b>: a ${escapeHtml(r.family.family)} number, but not one in our model list. Pick the exact model below.${serial ? sn : ""}` };
-  const other = r.info && r.info.brand && r.info.brand !== "Generac" ? ` That reads as a ${escapeHtml(r.info.brand)} ${escapeHtml(String(r.info.equipment || "").toLowerCase())}, not a Generac generator.` : "";
-  return { kind: "warn", html: `Read <b>${escapeHtml(model)}</b>, which isn't a Generac air-cooled model we know.${other} Check the MODEL line, type it, or pick it from the list.${serial ? sn : ""}` };
+  const other = r.info && r.info.brand && r.info.brand !== "Generac" && r.info.brand !== "Kohler" ? ` That reads as a ${escapeHtml(r.info.brand)} ${escapeHtml(String(r.info.equipment || "").toLowerCase())}, not a generator.` : "";
+  return { kind: "warn", html: `Read <b>${escapeHtml(model)}</b>, which isn't a Generac or Kohler air-cooled model we know.${other} Check the MODEL line, type it, or pick it from the list.${serial ? sn : ""}` };
 }
 // What the Model box currently resolves to.
 function genWizResolveHtml(d) {
@@ -6880,7 +6920,7 @@ function genWizResolveHtml(d) {
   if (r.kind === "liquid") return `<div class="gwz-res err"><b>This checklist is for air-cooled units.</b> ${escapeHtml(String(d.modelInput || "").toUpperCase())} is a liquid-cooled generator (${escapeHtml(r.family.family)}) with a radiator, coolant and a water pump, so this form doesn't fit it. Open it in Generators for its own maintenance list.<div class="gwz-res-act"><button type="button" class="gwz-mini" data-gwz-open-gen="${escapeHtml(r.family.id)}">🔌 Open in Generators</button></div></div>`;
   if (r.kind === "family" && r.ambiguous) return `<div class="gwz-res warn">${r.ambiguous.map(a => escapeHtml(a.model.g)).join(" or ")}? Those 4 digits are in two families - pick the exact model on the MODEL line from the list.</div>`;
   if (r.kind === "family") return `<div class="gwz-res warn">${escapeHtml(r.family.family)} - pick the exact model from the list.</div>`;
-  if (r.kind === "unknown" && String(d.modelInput || "").replace(/[^A-Za-z0-9]/g, "").length >= 4) return `<div class="gwz-res warn">Not a Generac air-cooled model number we know. Use the number on the MODEL line (G0072600, 007260-0 or 7260), or pick it from the list.</div>`;
+  if (r.kind === "unknown" && String(d.modelInput || "").replace(/[^A-Za-z0-9]/g, "").length >= 4) return `<div class="gwz-res warn">Not a Generac or Kohler air-cooled model we know. Use the number on the MODEL line (Generac G0072600, 007260-0 or 7260; Kohler 20RCA, 14RESAL), or pick it from the list.</div>`;
   return `<div class="gwz-res">Scan the plate, type the model, or pick it from the list.</div>`;
 }
 function genWizSerialHint(d) {
@@ -6951,7 +6991,7 @@ function genWizScanHtml(d) {
     </div>
     <div class="gwz-card">
       <div class="gwz-card-h">What was read</div>
-      <label class="gcl-f"><span>Model</span><input type="text" id="gwzModel" value="${escapeHtml(d.modelInput || d.modelG || "")}" placeholder="G0072600, 007260-0 or 7260" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+      <label class="gcl-f"><span>Model</span><input type="text" id="gwzModel" value="${escapeHtml(d.modelInput || d.modelG || "")}" placeholder="G0072600, 7260 or Kohler 20RCA" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
       <div id="gwzResolve">${genWizResolveHtml(d)}</div>
       <label class="gcl-f"><span>Serial</span><input type="text" data-gcl-field="serial" value="${escapeHtml(d.serial || "")}" placeholder="From the SERIAL line on the plate" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
       <div id="gwzSerialHint">${genWizSerialHint(d)}</div>
@@ -6973,6 +7013,31 @@ function genWizScanHtml(d) {
 function genWizFiguresHtml(d) {
   const g = genClFamilyOf(d), m = genClModelOf(d);
   if (!g || !m) return `<div class="gwz-res warn">No model yet - go back to step 1.</div>`;
+  if (genBrandOf(g) === "Kohler") {
+    // v488: Kohler figures exactly as the Generators card prints them (per-size values and sources in one line).
+    const sp = g.specs || {};
+    const krow = (label, v, key) => `<div class="gwz-fl-row${key ? " key" : ""}${String(v || "").length > 90 ? " long" : ""}${v ? "" : " none"}"><div class="gwz-fl-k">${escapeHtml(label)}</div><div class="gwz-fl-v">${escapeHtml(v || "Not in our data - check the unit's manual")}</div></div>`;
+    const ksched = (g.maintenance || []).map(x => `<tr><td class="maint-label">${escapeHtml(x.interval)}</td><td class="maint-value">${escapeHtml(x.task)}</td></tr>`).join("");
+    const kreset = genMaintResetHtml(g);
+    return `
+    <article class="card maint-card gen-maint-card gwz-facts">
+      <div class="maint-head gen-maint-head"><div>
+        <div class="maint-title">Kohler ${escapeHtml(m.g)}</div>
+        <div class="maint-sub">${escapeHtml(g.family)}${m.desc ? " · " + escapeHtml(m.desc) : ""}</div>
+      </div></div>
+      <div class="gwz-fl">
+        ${krow("Spark plug gap", sp.plugGap, true)}
+        ${krow("Spark plug", sp.sparkPlug)}
+        ${krow("Oil capacity", sp.oilCapacity, true)}
+        ${krow("Oil type", sp.oil)}
+        ${krow("Air filter", sp.airFilter)}
+        ${krow("Valve clearance", sp.valveClearance)}
+        ${krow("Battery", sp.battery)}
+      </div>
+      <div class="maint-source gwz-fl-src">From the Generators library - Kohler ${escapeHtml(g.family)}, from Kohler's own manuals. Read the line for this model's size. Always confirm against the tag on the unit in front of you.</div>
+    </article>
+    ${ksched || kreset ? `<details class="gwz-full"><summary>Maintenance schedule${kreset ? " &amp; reset steps" : ""}</summary><div id="gwzFullCard">${ksched ? `<table class="maint-table">${ksched}</table>` : ""}${kreset || ""}</div></details>` : ""}`;
+  }
   const f = genModelFacts(g, m.g);
   const confl = (fields) => f.conflicts.filter(c => fields.includes(c.field))
     .map(c => `<div class="gen-conflict"><b>Manuals differ:</b> ${escapeHtml(c.value)}${c.field === "oil" && /^\d/.test(c.value) ? " qt" : ""} <span class="gen-conflict-src">- ${escapeHtml(c.src)}</span></div>`).join("");
@@ -6982,7 +7047,7 @@ function genWizFiguresHtml(d) {
   return `
     <article class="card maint-card gen-maint-card gwz-facts">
       <div class="maint-head gen-maint-head"><div>
-        <div class="maint-title">Generac ${escapeHtml(m.g)}${f.kw != null ? " · " + escapeHtml(f.kw + " kW") : ""}</div>
+        <div class="maint-title">${escapeHtml(genBrandOf(g))} ${escapeHtml(m.g)}${f.kw != null ? " · " + escapeHtml(f.kw + " kW") : ""}</div>
         <div class="maint-sub">${escapeHtml(g.family)}${kwLine ? " · " + escapeHtml(kwLine) : ""}</div>
       </div></div>
       <div class="gwz-fl">
@@ -7125,7 +7190,7 @@ function genWizReviewHtml(d) {
         ${field("Visit type", genClVisitLabel(d), 0, true)}
         ${field("Model", m ? m.g + " - " + (m.desc || "") : "", 0, true)}
         ${field("Serial", d.serial, 0, true)}
-        ${field("Tune-up kit", genClKitLine(d).replace(/^Tune-up kit:? /, ""), idx("figures"))}
+        ${genClKitLine(d) ? field("Tune-up kit", genClKitLine(d).replace(/^Tune-up kit:? /, ""), idx("figures")) : ""}
         ${field("Technician", d.tech, idx("customer"), true)}
         ${field("Date", d.date, idx("customer"))}
         ${field("Plug gap / Oil", genClFactsLine(genClFacts(d)), idx("figures"))}
@@ -7143,7 +7208,7 @@ function genWizReviewHtml(d) {
       <div id="gclResult"></div>
       <button type="button" class="gcl-link gcl-discard" id="gclDiscard">Discard this checklist</button>
     </div>
-    <div class="gcl-foot gwz-foot">${escapeHtml(GEN_CL_FOOTER)}</div>`;
+    <div class="gcl-foot gwz-foot">${escapeHtml(genClFooter(d))}</div>`;
 }
 
 // ---------- wiring ----------
@@ -7451,7 +7516,8 @@ async function genClLikelyMisread(d) {
     if (!r || r.id === d.id || new Date(r.ts).toDateString() !== today) continue;
     const rm = String(r.model || "").toUpperCase(), rs = String(r.serial || "").toUpperCase().trim();
     const sameSerial = serial && rs && serial === rs && model !== rm;
-    if (sameSerial || (model && rm && oneOff(model, rm))) {
+    // v488: only Generac G-numbers - Kohler pairs (20RCA/26RCA, 17RES/18RES) are one letter apart by design.
+    if (sameSerial || (model && rm && /^G\d/.test(model) && oneOff(model, rm))) {
       return "You already sent a checklist today for " + (rm || "a generator") + (rs ? " (serial " + rs + ")" : "") +
         (r.customerName ? " - " + r.customerName : "") + ".\n\nThis one says " + (model || "no model") + (serial ? " (serial " + serial + ")" : "") +
         ". That's usually the scanner misreading the tag.\n\nCheck the MODEL on the tag. Send this one anyway?";
@@ -7863,7 +7929,7 @@ async function genClBuildPdf(d) {
   for (let p = 1; p <= pages; p++) {
     doc.setPage(p);
     doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); setC(DIM);
-    doc.text(GEN_CL_FOOTER, M, H - 22);
+    doc.text(genClFooter(d), M, H - 22);
     doc.text(GEN_CL_DEALER + " · " + APP_VERSION + " · page " + p + " of " + pages, W - M, H - 22, { align: "right" });
     // Andy 2026-10-01: every page is watermarked with the visit type.
     const mark = genClIsVisual(d) ? "VISUAL CHECK" : d.visit === "maint" ? "MAINTENANCE" : "";
@@ -14228,7 +14294,7 @@ let lastScanInfo = null;
 
 function renderScanResult(info) {
   // v227: remember a Generac plate's serial for the generator checklist.
-  if (info && info.brand === "Generac" && typeof genNoteScan === "function") genNoteScan(info.model, info.serial);
+  if (info && (info.brand === "Generac" || info.brand === "Kohler") && typeof genNoteScan === "function") genNoteScan(info.model, info.serial);
   scanStatus(null);
   lastScanInfo = info;
   const box = document.getElementById("scanResult");
@@ -16018,7 +16084,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v487";
+const APP_VERSION = "v488";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
