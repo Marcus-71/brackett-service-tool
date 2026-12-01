@@ -874,6 +874,26 @@ function codeMatchRank(code, tok, whole) {
   return 4;
 }
 
+// v494: the unit of the last 15 minutes (askCtx: scanned, or named in an Ask question) for a bare code typed on
+// Error Codes - only when the search is just the code (with words like "flashes", "code", "error"), no brand
+// or model of its own. ids = that unit's code-family cards. Only the unit's OWN family moves up: a brand-wide
+// fallback put other products first (a Carrier rooftop scan led "33" with a furnace row - second check 12-01).
+const CODES_BARE_WORDS = /^(flash|flashes|flashing|blink|blinks|blinking|times|x|code|codes|error|errors|fault|faults|alarm|alarms|led|light|status|on|the|a|an|is|it|what|whats|means|mean|showing|says|blinking)$/i;
+function codesRecentUnit(all, search) {
+  if (!askCtx || Date.now() - askCtx.ts >= ASK_CTX_MS) return null;
+  const words = String(search || "").trim().split(/\s+/).filter(Boolean);
+  if (!words.length || ASK_BRAND_RE.test(String(search).toLowerCase())) return null;
+  if (!words.every(w => CODES_BARE_WORDS.test(w) || /\d/.test(w) && diagCodeToken(w))) return null;
+  const ids = new Set();
+  let label = "";
+  for (const m of askCtx.models || []) {
+    const fr = codeFamilyRows(m, all);
+    if (fr.pre) { for (const c of fr.rows) ids.add(c.id); label = label || m; }
+  }
+  if (!ids.size) return null;
+  return { ids, label, scan: askCtx.src === "scan" };
+}
+
 function renderCodes() {
   const all = getAllCodes();
   // Chip options reflect the OTHER active filter, so a brand/equipment with zero
@@ -908,6 +928,11 @@ function renderCodes() {
   const codeTok = codeSearchToken(codesState.search);
   const rankOf = new Map();
   if (codeTok) for (const c of filtered) rankOf.set(c, codeMatchRank(c.code, codeTok, codesState.search));
+  // v494 (Dustin 11-30 "6 flashes"; James 11-13 "E33"): a bare code names no unit. The unit scanned or named in
+  // Ask in the last 15 minutes puts its own family's cards first among equal matches, then its brand's.
+  const recent = codeTok && !viaPrefix ? codesRecentUnit(all, codesState.search) : null;
+  // The unit's own card for the code ("6 flashes" for a typed "6": rank 2) goes above every other brand's exact match.
+  if (recent) for (const c of filtered) if (recent.ids.has(c.id) && (rankOf.get(c) <= 2 || codeMatchRank(String(c.code).replace(/\s*(?:flash(?:es)?|blinks?)\b.*$/i, ""), codeTok, codesState.search) <= 1)) rankOf.set(c, -1);
   filtered.sort((a, b) => (codeTok ? rankOf.get(a) - rankOf.get(b) : 0) || a.brand.localeCompare(b.brand) || a.code.localeCompare(b.code));
   const nReal = codeTok ? filtered.filter(c => rankOf.get(c) <= 1).length : 0;
 
@@ -927,6 +952,12 @@ function renderCodes() {
     note.textContent = (nReal === 1 ? "1 card is code " + codeTok : nReal + " cards are code " + codeTok) + " - listed first." +
       (nBrands > 1 && codesState.brand === "All" ? " Pick the brand above to see only yours." : "") +
       (filtered.length > nReal ? (viaPrefix ? " The family's other " + (filtered.length - nReal) + " codes follow." : " The other " + (filtered.length - nReal) + " only mention it.") : "");
+    results.appendChild(note);
+  }
+  if (recent && filtered.length > 1 && rankOf.get(filtered[0]) === -1) {
+    const note = document.createElement("div");
+    note.className = "diag-fallback-note";
+    note.textContent = "The code for " + recent.label + (recent.scan ? " (the unit you scanned)" : " (from Ask)") + " comes first. Check the board on the unit.";
     results.appendChild(note);
   }
   if (viaPrefix) {
@@ -1666,7 +1697,15 @@ function askModelTokens(q) {
     (t.length >= 4 && /[A-Z]/.test(t) && /\d/.test(t) && !/^\d{2,4}CC$/.test(t) && typeof identifyModel === "function" && !!(identifyModel(t) || {}).brand));
 }
 const ASK_BRAND_RE = /\b(generac|kohler|rehlko|carrier|bryant|lennox|trane|goodman|daikin|amana|rheem|ruud|york|payne|heil|tempstar|comfortmaker|arcoaire|bosch|honeywell|ecobee|nest|mitsubishi|fujitsu|samsung|gree|midea|nortek|armstrong|allied|ducane|coleman|luxaire|weatherking|american standard|aire-flo|airease|concord|icp|day & night|keeprite|frigidaire|maytag|westinghouse|intertherm|nordyne|lux|venstar|emerson|white-rodgers|braeburn|pro1|sensi|aprilaire|ameristar)\b/;
-let askCtx = null;   // { models, codes, brand, fam, ts } from the last question that named a unit, brand or family
+let askCtx = null;   // { models, codes, brand, fam, ts, src } from the last question that named a unit, brand or family (src "scan": the unit the scanner identified)
+const ASK_CTX_MS = 15 * 60 * 1000;
+// v494: the scanner's identified unit becomes the Ask / Error Codes context; the 15 minutes run from the scan
+// (renderScanResult calls this once per new result, never for a redraw).
+let askScanNoted = null;
+function askNoteScannedUnit(info) {
+  const m = String(info.brand || "").toLowerCase().match(ASK_BRAND_RE);
+  askCtx = { models: [info.model], codes: [], brand: m ? m[1] : "", fam: "", ts: Date.now(), src: "scan", equip: info.equipment || "" };
+}
 // v302: a model typed with a letter for a lookalike digit searches as the real model -
 // Vern typed "goo73240" twice and got nothing (2026-10-14); identifyModel already knew G0073240.
 function askFixModelLookalikes(q) {
@@ -1725,7 +1764,7 @@ function askRetrievalQ(q) {
   // ("this", "it", "the unit", "still") or two words or fewer - name no brand or size of its own, and live
   // in the same world (generator / HVAC) as what it would inherit.
   const ownSize = /\b\d+(\.\d+)?\s*(kw|k|tons?)\b/i.test(r);
-  if (askCtx && Date.now() - askCtx.ts < 15 * 60 * 1000 && !ownSize) {
+  if (askCtx && Date.now() - askCtx.ts < ASK_CTX_MS && !ownSize) {
     const live = askLiveUnits(askPassageUnits(r));   // filler ("need") does not count as a word of its own
     // 11-12 audit: everyday words (unit, one, where, now, then, here, part, parts, replace, replacement, also,
     // too) no longer count as pointing back - "rooftop unit pressure are 300 over 50" borrowed an XP21.
@@ -1744,7 +1783,7 @@ function askRetrievalQ(q) {
       const carry = [...new Set([...askCtx.models, askCtx.brand, ...String(askCtx.fam || "").split(" ")].filter(Boolean))];
       const carryCodes = codes.length || !codeCue ? [] : (askCtx.codes || []);
       r += " " + carry.join(" ") + carryCodes.map(c => " " + c).join("");
-      askBorrowed = { words: carry, codes: carryCodes };
+      askBorrowed = { words: carry, codes: carryCodes, src: askCtx.src || "" };
       // the 15 minutes run from the question that NAMED the unit - a borrow no longer renews them
     }
   }
@@ -2329,7 +2368,7 @@ function renderAsk() {
     let bw = document.getElementById("askBorrow");
     if (!bw && ai0) { bw = document.createElement("div"); bw.id = "askBorrow"; bw.className = "ask-narrow-tags"; ai0.parentNode.insertBefore(bw, ai0); }
     if (bw) {
-      bw.innerHTML = borrowed ? `<button type="button" class="ask-narrow-tag" id="askBorrowDrop">Using ${escapeHtml([...borrowed.words, ...borrowed.codes.map(c => "code " + c)].join(" "))} from your last question <span class="x">✕</span></button>` : "";
+      bw.innerHTML = borrowed ? `<button type="button" class="ask-narrow-tag" id="askBorrowDrop">Using ${escapeHtml([...borrowed.words, ...borrowed.codes.map(c => "code " + c)].join(" "))} ${borrowed.src === "scan" ? "from the unit you scanned" : "from your last question"} <span class="x">✕</span></button>` : "";
       const drop = document.getElementById("askBorrowDrop");
       if (drop) drop.onclick = () => { trackEvent("Ask dropped borrowed unit: " + borrowed.words.join(" ")); askCtx = null; renderAsk(); };
     }
@@ -14299,6 +14338,16 @@ function renderScanResult(info) {
   lastScanInfo = info;
   const box = document.getElementById("scanResult");
   maintPanelHome();   // 11-12 merge: the figures block leaves the old unit page before the box is rewritten
+  // v494 (Dustin 11-30 typed "6 flashes" a minute after identifying a Trane Precedent rooftop and got a house
+  // furnace row; Andy 12-01 "fix dustin's problem"): a unit the scanner identified is the unit of the next short
+  // Ask question and of a bare code on Error Codes for 15 minutes, like a model named in Ask (askCtx). Only a NEW
+  // result counts (a redraw of the same result - back online, etc. - passes the same object and changes nothing);
+  // a new result with no sure unit (unknown model, OCR guess, cleared box) drops the last scan's context.
+  if (info !== askScanNoted) {
+    askScanNoted = info;
+    if (info && info.brand && info.model && !info.ocrGuess && !info.tailBad) askNoteScannedUnit(info);
+    else if (askCtx && askCtx.src === "scan") askCtx = null;
+  }
   if (!info) { box.innerHTML = ""; maintPanelBrowse(document.getElementById("scanModelInput").value.trim()); return; }
   const facts = [];
   if (info.brand) {
@@ -16168,7 +16217,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v493";
+const APP_VERSION = "v494";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
