@@ -3803,7 +3803,7 @@ const ERROR_CODES = [
   {
     id: "yk-dgaa-1",
     brand: "York",
-    family: "DGAA / DGAH (mobile home / downflow, single-stage)",
+    family: "DGAA / DGAH (mobile home / downflow, single-stage) - control board S1-03101932002 (5165697-BUM-C-0818 parts lists p.9-10, every DGAA / DGAH size); parts sellers also list it as 031-01932-002, and Johnstone Supply sells it as order no. L38-922",
     equipment: "Gas Furnace",
     code: "1 flash",
     title: "Ignition failure",
@@ -3821,7 +3821,7 @@ const ERROR_CODES = [
   {
     id: "yk-dgaa-2",
     brand: "York",
-    family: "DGAA / DGAH (mobile home / downflow, single-stage)",
+    family: "DGAA / DGAH (mobile home / downflow, single-stage) - control board S1-03101932002 (5165697-BUM-C-0818 parts lists p.9-10, every DGAA / DGAH size); parts sellers also list it as 031-01932-002, and Johnstone Supply sells it as order no. L38-922",
     equipment: "Gas Furnace",
     code: "2 flashes",
     title: "Combustion air pressure switch closed",
@@ -3839,7 +3839,7 @@ const ERROR_CODES = [
   {
     id: "yk-dgaa-3",
     brand: "York",
-    family: "DGAA / DGAH (mobile home / downflow, single-stage)",
+    family: "DGAA / DGAH (mobile home / downflow, single-stage) - control board S1-03101932002 (5165697-BUM-C-0818 parts lists p.9-10, every DGAA / DGAH size); parts sellers also list it as 031-01932-002, and Johnstone Supply sells it as order no. L38-922",
     equipment: "Gas Furnace",
     code: "3 flashes",
     title: "Combustion air pressure switch failed to close",
@@ -3861,7 +3861,7 @@ const ERROR_CODES = [
   {
     id: "yk-dgaa-4",
     brand: "York",
-    family: "DGAA / DGAH (mobile home / downflow, single-stage)",
+    family: "DGAA / DGAH (mobile home / downflow, single-stage) - control board S1-03101932002 (5165697-BUM-C-0818 parts lists p.9-10, every DGAA / DGAH size); parts sellers also list it as 031-01932-002, and Johnstone Supply sells it as order no. L38-922",
     equipment: "Gas Furnace",
     code: "4 flashes",
     title: "Limit switch open",
@@ -3885,7 +3885,7 @@ const ERROR_CODES = [
   {
     id: "yk-dgaa-5",
     brand: "York",
-    family: "DGAA / DGAH (mobile home / downflow, single-stage)",
+    family: "DGAA / DGAH (mobile home / downflow, single-stage) - control board S1-03101932002 (5165697-BUM-C-0818 parts lists p.9-10, every DGAA / DGAH size); parts sellers also list it as 031-01932-002, and Johnstone Supply sells it as order no. L38-922",
     equipment: "Gas Furnace",
     code: "5 flashes",
     title: "Gas flow with no call for heat",
@@ -3902,7 +3902,7 @@ const ERROR_CODES = [
   {
     id: "yk-dgaa-rapid",
     brand: "York",
-    family: "DGAA / DGAH (mobile home / downflow, single-stage)",
+    family: "DGAA / DGAH (mobile home / downflow, single-stage) - control board S1-03101932002 (5165697-BUM-C-0818 parts lists p.9-10, every DGAA / DGAH size); parts sellers also list it as 031-01932-002, and Johnstone Supply sells it as order no. L38-922",
     equipment: "Gas Furnace",
     code: "Rapid flashes",
     title: "Reversed line voltage polarity",
@@ -3918,7 +3918,7 @@ const ERROR_CODES = [
   {
     id: "yk-dgaa-steady",
     brand: "York",
-    family: "DGAA / DGAH (mobile home / downflow, single-stage)",
+    family: "DGAA / DGAH (mobile home / downflow, single-stage) - control board S1-03101932002 (5165697-BUM-C-0818 parts lists p.9-10, every DGAA / DGAH size); parts sellers also list it as 031-01932-002, and Johnstone Supply sells it as order no. L38-922",
     equipment: "Gas Furnace",
     code: "Steady ON",
     title: "Normal operation",
@@ -24458,7 +24458,7 @@ const ERROR_CODES = [
   {
     id: "car-58sc0a-11",
     brand: "Carrier",
-    family: "Carrier 58SC0A / 58SC1A 80% AFUE single-stage non-condensing gas furnace (58SC0A-05SI). Status Code LED flashes a TWO-DIGIT code - short flashes are the first digit, long flashes the second. Simplest member of the flash-code family: no staging and no setup switch bank. Limit-circuit codes here also cover a draft safeguard and a blocked vent switch used with the Chimney Adapter Kit.",
+    family: "Carrier 58SC0A / 58SC1A 80% AFUE single-stage non-condensing gas furnace (58SC0A-05SI). Status Code LED flashes a TWO-DIGIT code - short flashes are the first digit, long flashes the second. Simplest member of the flash-code family: no staging and no setup switch bank. Limit-circuit codes here also cover a draft safeguard and a blocked vent switch used with the Chimney Adapter Kit. Same status codes on the Carrier 58SB0A / 58SB1A 33-1/3 in. 80% furnace (58SB0A-03SI, 06/19, p.39 Fig. 44 service label A14637).",
     equipment: "Gas Furnace",
     code: "11",
     title: "NO PREVIOUS CODE",
@@ -24471,7 +24471,7 @@ const ERROR_CODES = [
   {
     id: "car-58sc0a-12",
     brand: "Carrier",
-    family: "Carrier 58SC0A / 58SC1A 80% AFUE single-stage non-condensing gas furnace (58SC0A-05SI). TWO-DIGIT short-flash/long-flash status code.",
+    family: "Carrier 58SC0A / 58SC1A 80% AFUE single-stage non-condensing gas furnace (58SC0A-05SI). TWO-DIGIT short-flash/long-flash status code. Same status codes on the Carrier 58SB0A / 58SB1A 33-1/3 in. 80% furnace (58SB0A-03SI, 06/19, p.39 Fig. 44 service label A14637).",
     equipment: "Gas Furnace",
     code: "12",
     title: "BLOWER ON AFTER POWER UP (115V OR 24V)",
@@ -24484,7 +24484,7 @@ const ERROR_CODES = [
   {
     id: "car-58sc0a-13",
     brand: "Carrier",
-    family: "Carrier 58SC0A / 58SC1A 80% AFUE single-stage non-condensing gas furnace (58SC0A-05SI). TWO-DIGIT short-flash/long-flash status code.",
+    family: "Carrier 58SC0A / 58SC1A 80% AFUE single-stage non-condensing gas furnace (58SC0A-05SI). TWO-DIGIT short-flash/long-flash status code. Same status codes on the Carrier 58SB0A / 58SB1A 33-1/3 in. 80% furnace (58SB0A-03SI, 06/19, p.39 Fig. 44 service label A14637).",
     equipment: "Gas Furnace",
     code: "13",
     title: "LIMIT CIRCUIT LOCKOUT",
@@ -24497,7 +24497,7 @@ const ERROR_CODES = [
   {
     id: "car-58sc0a-14",
     brand: "Carrier",
-    family: "Carrier 58SC0A / 58SC1A 80% AFUE single-stage non-condensing gas furnace (58SC0A-05SI). TWO-DIGIT short-flash/long-flash status code.",
+    family: "Carrier 58SC0A / 58SC1A 80% AFUE single-stage non-condensing gas furnace (58SC0A-05SI). TWO-DIGIT short-flash/long-flash status code. Same status codes on the Carrier 58SB0A / 58SB1A 33-1/3 in. 80% furnace (58SB0A-03SI, 06/19, p.39 Fig. 44 service label A14637).",
     equipment: "Gas Furnace",
     code: "14",
     title: "IGNITION LOCKOUT",
@@ -24510,7 +24510,7 @@ const ERROR_CODES = [
   {
     id: "car-58sc0a-21",
     brand: "Carrier",
-    family: "Carrier 58SC0A / 58SC1A 80% AFUE single-stage non-condensing gas furnace (58SC0A-05SI). TWO-DIGIT short-flash/long-flash status code.",
+    family: "Carrier 58SC0A / 58SC1A 80% AFUE single-stage non-condensing gas furnace (58SC0A-05SI). TWO-DIGIT short-flash/long-flash status code. Same status codes on the Carrier 58SB0A / 58SB1A 33-1/3 in. 80% furnace (58SB0A-03SI, 06/19, p.39 Fig. 44 service label A14637).",
     equipment: "Gas Furnace",
     code: "21",
     title: "GAS HEATING LOCKOUT",
@@ -24524,7 +24524,7 @@ const ERROR_CODES = [
   {
     id: "car-58sc0a-22",
     brand: "Carrier",
-    family: "Carrier 58SC0A / 58SC1A 80% AFUE single-stage non-condensing gas furnace (58SC0A-05SI). TWO-DIGIT short-flash/long-flash status code.",
+    family: "Carrier 58SC0A / 58SC1A 80% AFUE single-stage non-condensing gas furnace (58SC0A-05SI). TWO-DIGIT short-flash/long-flash status code. Same status codes on the Carrier 58SB0A / 58SB1A 33-1/3 in. 80% furnace (58SB0A-03SI, 06/19, p.39 Fig. 44 service label A14637).",
     equipment: "Gas Furnace",
     code: "22",
     title: "ABNORMAL FLAME-PROVING SIGNAL",
@@ -24537,7 +24537,7 @@ const ERROR_CODES = [
   {
     id: "car-58sc0a-23",
     brand: "Carrier",
-    family: "Carrier 58SC0A / 58SC1A 80% AFUE single-stage non-condensing gas furnace (58SC0A-05SI). TWO-DIGIT short-flash/long-flash status code.",
+    family: "Carrier 58SC0A / 58SC1A 80% AFUE single-stage non-condensing gas furnace (58SC0A-05SI). TWO-DIGIT short-flash/long-flash status code. Same status codes on the Carrier 58SB0A / 58SB1A 33-1/3 in. 80% furnace (58SB0A-03SI, 06/19, p.39 Fig. 44 service label A14637).",
     equipment: "Gas Furnace",
     code: "23",
     title: "PRESSURE SWITCH DID NOT OPEN",
@@ -24551,7 +24551,7 @@ const ERROR_CODES = [
   {
     id: "car-58sc0a-24",
     brand: "Carrier",
-    family: "Carrier 58SC0A / 58SC1A 80% AFUE single-stage non-condensing gas furnace (58SC0A-05SI). TWO-DIGIT short-flash/long-flash status code.",
+    family: "Carrier 58SC0A / 58SC1A 80% AFUE single-stage non-condensing gas furnace (58SC0A-05SI). TWO-DIGIT short-flash/long-flash status code. Same status codes on the Carrier 58SB0A / 58SB1A 33-1/3 in. 80% furnace (58SB0A-03SI, 06/19, p.39 Fig. 44 service label A14637).",
     equipment: "Gas Furnace",
     code: "24",
     title: "SECONDARY VOLTAGE FUSE IS OPEN",
@@ -24565,7 +24565,7 @@ const ERROR_CODES = [
   {
     id: "car-58sc0a-31",
     brand: "Carrier",
-    family: "Carrier 58SC0A / 58SC1A 80% AFUE single-stage non-condensing gas furnace (58SC0A-05SI). TWO-DIGIT short-flash/long-flash status code.",
+    family: "Carrier 58SC0A / 58SC1A 80% AFUE single-stage non-condensing gas furnace (58SC0A-05SI). TWO-DIGIT short-flash/long-flash status code. Same status codes on the Carrier 58SB0A / 58SB1A 33-1/3 in. 80% furnace (58SB0A-03SI, 06/19, p.39 Fig. 44 service label A14637).",
     equipment: "Gas Furnace",
     code: "31",
     title: "PRESSURE SWITCH DID NOT CLOSE OR REOPENED",
@@ -24582,7 +24582,7 @@ const ERROR_CODES = [
   {
     id: "car-58sc0a-33",
     brand: "Carrier",
-    family: "Carrier 58SC0A / 58SC1A 80% AFUE single-stage non-condensing gas furnace (58SC0A-05SI). TWO-DIGIT short-flash/long-flash status code.",
+    family: "Carrier 58SC0A / 58SC1A 80% AFUE single-stage non-condensing gas furnace (58SC0A-05SI). TWO-DIGIT short-flash/long-flash status code. Same status codes on the Carrier 58SB0A / 58SB1A 33-1/3 in. 80% furnace (58SB0A-03SI, 06/19, p.39 Fig. 44 service label A14637).",
     equipment: "Gas Furnace",
     code: "33",
     title: "LIMIT CIRCUIT FAULT",
@@ -24602,7 +24602,7 @@ const ERROR_CODES = [
   {
     id: "car-58sc0a-34",
     brand: "Carrier",
-    family: "Carrier 58SC0A / 58SC1A 80% AFUE single-stage non-condensing gas furnace (58SC0A-05SI). TWO-DIGIT short-flash/long-flash status code.",
+    family: "Carrier 58SC0A / 58SC1A 80% AFUE single-stage non-condensing gas furnace (58SC0A-05SI). TWO-DIGIT short-flash/long-flash status code. Same status codes on the Carrier 58SB0A / 58SB1A 33-1/3 in. 80% furnace (58SB0A-03SI, 06/19, p.39 Fig. 44 service label A14637).",
     equipment: "Gas Furnace",
     code: "34",
     title: "IGNITION PROVING FAILURE",
@@ -24618,7 +24618,7 @@ const ERROR_CODES = [
   {
     id: "car-58sc0a-45",
     brand: "Carrier",
-    family: "Carrier 58SC0A / 58SC1A 80% AFUE single-stage non-condensing gas furnace (58SC0A-05SI). TWO-DIGIT short-flash/long-flash status code.",
+    family: "Carrier 58SC0A / 58SC1A 80% AFUE single-stage non-condensing gas furnace (58SC0A-05SI). TWO-DIGIT short-flash/long-flash status code. Same status codes on the Carrier 58SB0A / 58SB1A 33-1/3 in. 80% furnace (58SB0A-03SI, 06/19, p.39 Fig. 44 service label A14637).",
     equipment: "Gas Furnace",
     code: "45",
     title: "CONTROL CIRCUITRY LOCKOUT",

@@ -9598,7 +9598,7 @@ const GENERATORS = [
    "20",
    "22"
   ],
-  "engine": "GH-426 426cc (9 kW); GTH-530 530cc (11 kW); GT-999 999cc (16/17/20/22 kW)",
+  "engine": "GH-426 426cc (9 kW); GTH-530 530cc (11 kW); GT-999 999cc (16/17/20/22 kW) (engine tag part number 0H4653 = the GT-999 999cc engine assembly, parts listings: ENGINE GTH999 HSB 2010; a 0H4653 tag is the engine, not the generator - the model is on the unit data plate)",
   "fuel": "Dual-fuel NG/LP carburetor; factory set to NG. Conversion valve rotates 180 degrees to switch to LP - see Install Manual 0L6630 'Converting to LP Vapor', p.~19-20 (also A0001846478 p.~20 for the reprint IM).",
   "years": "verify",
   "sort": 20,
@@ -12475,7 +12475,7 @@ const GENERATORS = [
    "16",
    "22"
   ],
-  "engine": "G-Force 1000 Series 2-cyl 999 cc (same GT-999 block as the Guardian 16-22 kW)",
+  "engine": "G-Force 1000 Series 2-cyl 999 cc (same GT-999 block as the Guardian 16-22 kW) (engine tag part number 0H4653 = the GT-999 999cc engine assembly, parts listings: ENGINE GTH999 HSB 2010; a 0H4653 tag is the engine, not the generator - the model is on the unit data plate)",
   "fuel": "Dual-fuel NG/LP, factory set to natural gas. Required pressure at the fuel inlet: NG 3.5-7.0 in water column (0.87-1.74 kPa), LP vapor 10-12 in water column (2.49-2.99 kPa).",
   "years": "2017-2025",
   "sort": 20,
@@ -14730,7 +14730,7 @@ const GENERATORS = [
   "kw": [
    "20"
   ],
-  "engine": "G-Force 1000 Series 2-cyl 999 cc - the same GT-999 engine as the Guardian 20 kW",
+  "engine": "G-Force 1000 Series 2-cyl 999 cc - the same GT-999 engine as the Guardian 20 kW (engine tag part number 0H4653 = the GT-999 999cc engine assembly, parts listings: ENGINE GTH999 HSB 2010; a 0H4653 tag is the engine, not the generator - the model is on the unit data plate)",
   "fuel": "Dual-fuel NG/LP, factory set to natural gas. Required pressure at the fuel inlet: NG 3.5-7.0 in water column (0.87-1.74 kPa), LP vapor 10-12 in water column (2.49-2.99 kPa).",
   "years": "2016-2025",
   "sort": 20,
@@ -19407,7 +19407,7 @@ const GENERATORS = [
    "20",
    "22"
   ],
-  "engine": "GT-999, 999 cc V-twin",
+  "engine": "GT-999, 999 cc V-twin (engine tag part number 0H4653 = the GT-999 999cc engine assembly, parts listings: ENGINE GTH999 HSB 2010; a 0H4653 tag is the engine, not the generator - the model is on the unit data plate)",
   "fuel": "Dual-fuel carburetor, factory-set NG, field-convertible to LP",
   "years": "2011-2016",
   "sort": 20,
@@ -20273,7 +20273,7 @@ const GENERATORS = [
   "kw": [
    "15"
   ],
-  "engine": "GT-999, 999 cc V-twin",
+  "engine": "GT-999, 999 cc V-twin (engine tag part number 0H4653 = the GT-999 999cc engine assembly, parts listings: ENGINE GTH999 HSB 2010; a 0H4653 tag is the engine, not the generator - the model is on the unit data plate)",
   "fuel": "Dual-fuel carburetor, factory-set NG, field-convertible to LP (rated same current at LP and NG per spec table, unlike standard Guardian line)",
   "years": "2012-2013",
   "sort": 20,
@@ -21330,7 +21330,7 @@ const GENERATORS = [
   "kw": [
    "20"
   ],
-  "engine": "GT-999, 999 cc V-twin driving a VSCF (variable-speed constant-frequency) alternator",
+  "engine": "GT-999, 999 cc V-twin driving a VSCF (variable-speed constant-frequency) alternator (engine tag part number 0H4653 = the GT-999 999cc engine assembly, parts listings: ENGINE GTH999 HSB 2010; a 0H4653 tag is the engine, not the generator - the model is on the unit data plate)",
   "fuel": "Dual-fuel carburetor, factory-set NG, field-convertible to LP",
   "years": "2011-2012",
   "sort": 30,
@@ -23914,7 +23914,7 @@ const GENERATORS = [
   "kw": [
    "20"
   ],
-  "engine": "GT-999, 999 cc, 2 cylinder V-twin, 36 HP @3600 RPM, 9.5:1 compression",
+  "engine": "GT-999, 999 cc, 2 cylinder V-twin, 36 HP @3600 RPM, 9.5:1 compression (engine tag part number 0H4653 = the GT-999 999cc engine assembly, parts listings: ENGINE GTH999 HSB 2010; a 0H4653 tag is the engine, not the generator - the model is on the unit data plate)",
   "fuel": "Dual-fuel carburetor, factory-set NG, field-convertible to LP",
   "years": "2010-2013",
   "sort": 30,
@@ -25890,7 +25890,7 @@ const GENERATORS = [
    "17",
    "20"
   ],
-  "engine": "GH-410 410cc (8); GT-530 530cc (10); GT-990 992cc (12-17); GT-999 999cc (20)",
+  "engine": "GH-410 410cc (8); GT-530 530cc (10); GT-990 992cc (12-17); GT-999 999cc (20) (engine tag part number 0H4653 = the GT-999 999cc engine assembly, parts listings: ENGINE GTH999 HSB 2010; a 0H4653 tag is the engine, not the generator - the model is on the unit data plate)",
   "fuel": "NG (factory default) or LP vapor-withdrawal, reconfigurable. Regulator fuel pressure: NG 5-7in wc (0.18-0.25psi), LP 10-12in wc (0.36-0.43psi); local gas supplier must keep supply pressure at or below 14in wc or contact them (0G8334 troubleshooting p.32, install guide 0G8679 p.7-8).",
   "years": "2008-2009",
   "sort": 30,

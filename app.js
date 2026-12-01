@@ -695,6 +695,9 @@ const CODE_FAMILY_GUARDS = [
   // 11-12 audit (accuracy #5): every family that names a 24ANB names the two-stage 24ANB7 / 24ANB1. A
   // single-stage 24ANB6 fell back to the five characters "24ANB" and got the two-stage tables.
   { re: /^24ANB[^17]/, min: 6 },
+  // v498: the 58SC0A family names the 58SB0A / 58SB1A (same service label A14637); a 58SB0B / 58SB1B shares the
+  // first five characters and must not take those rows unless a family names it in full.
+  { re: /^58SB[01][^A]/, min: 6 },
   // v443: Trane S9V2 - the PS (PSAA) furnace has its own code table (Installer's Guide 18-CE01D1-1E-EN);
   // an S9V2-VS or PSBB model shares the first ten characters (S9V2B080U4) and must not open it.
   { re: /^S9V2[A-D][0-9]{3}[UD][0-9]/, min: 14 },
@@ -959,6 +962,21 @@ function renderCodes() {
     note.className = "diag-fallback-note";
     note.textContent = "The code for " + recent.label + (recent.scan ? " (the unit you scanned)" : " (from Ask)") + " comes first. Check the board on the unit.";
     results.appendChild(note);
+  }
+  // v498 (James 11-13 typed "E33" on a furnace; a heat pump row led and he retyped "Furnace e33"): a bare
+  // code that is a card on more than one kind of equipment gets one tap per kind right above the list
+  // (the Equipment dropdown up top does the same, but it is easy to miss mid-call).
+  if (codeTok && nReal > 1 && codesState.equipment === "All" && !viaPrefix) {
+    const byEq = new Map();
+    for (const c of filtered) if (rankOf.get(c) <= 1) byEq.set(c.equipment, (byEq.get(c.equipment) || 0) + 1);
+    if (byEq.size > 1) {
+      const row = document.createElement("div");
+      row.className = "ask-chip-row";
+      row.innerHTML = `<span class="ask-chip-label">Code ${escapeHtml(codeTok)} is on:</span>` +
+        [...byEq].sort((a, b) => b[1] - a[1]).map(([e, n]) => `<button type="button" class="ask-chip" data-eq="${escapeHtml(e)}">${escapeHtml(e)} (${n})</button>`).join("");
+      row.querySelectorAll("[data-eq]").forEach(b => { b.onclick = () => { trackEvent("codes bare code -> equipment: " + b.dataset.eq); codesState.equipment = b.dataset.eq; renderCodes(); }; });
+      results.appendChild(row);
+    }
   }
   if (viaPrefix) {
     const note = document.createElement("div");
@@ -1712,7 +1730,15 @@ function askFixModelLookalikes(q) {
   if (typeof identifyModel !== "function") return q;
   return String(q || "").replace(/(?<![A-Za-z0-9])(?=[A-Za-z0-9]*\d)(?=[A-Za-z0-9]*[OoIi])[A-Za-z0-9]{5,}(?![A-Za-z0-9])/g, (t) => {
     const info = identifyModel(t) || {};
-    return info.brand && info.ocrGuess && info.model ? info.model : t;
+    if (info.brand && info.ocrGuess && info.model) return info.model;
+    // v498 (Cameron "carrier 31 58sboa", Vern "oh4653"): a letter O typed for a zero in a number the unit
+    // library does not decode. The 0 spelling wins only when the app's own text has it and not the O one.
+    if (/[Oo]/.test(t) && askIndexCache) {
+      const lo = t.toLowerCase(), zero = lo.replace(/o/g, "0");
+      const has = (s) => askIndexCache.some(it => it.hay && it.hay.includes(s)) || (typeof MANUAL_SEEDS !== "undefined" && MANUAL_SEEDS.some(m => [m.model, m.title, ...(m.match || [])].join(" ").toLowerCase().includes(s)));
+      if (!has(lo) && has(zero)) return zero.toUpperCase();
+    }
+    return t;
   });
 }
 // v422 (audit 11-12, every question techs typed since August): spellings the typo fixer got wrong or could not
@@ -2348,6 +2374,17 @@ function renderAsk() {
   const qBranded = ASK_BRAND_RE.test(normalizeQuery(rq));
   const branded = (it) => (it.brand || ASK_BRAND_RE.test(String(it.title).toLowerCase())) ? 1 : 0;
   hits.sort((a, b) => b.sc - a.sc || b.tsc - a.tsc || askGeneralTie(units, a, b) || (qBranded ? 0 : branded(a.it) - branded(b.it)) || a.it.title.length - b.it.title.length || a.it.title.localeCompare(b.it.title));
+  // v498 (Vern 11-12 "1200 code on gemerqc 0067300": the Guardian unit card led, the 1200 Overspeed row was 2nd and
+  // the unit card has no overspeed steps): a question with a 3-4 digit code and a generator model puts the code
+  // card first - the best-ranked code card of the same brand that IS that code, within the top 6. The unit card
+  // stays right under it.
+  {
+    const qCodes = (normalizeQuery(rq).match(/(?<![\d.])\d{3,4}(?![\d.])(?!\s*(?:kw|k\b|cc|v\b|volts?|amps?|a\b|rpm|hz|psi|cfh|btu|lbs?|ft\b|hours?|hrs?\b|gal|gallons?|watts?|w\b|degrees?))/gi) || []).filter(n => !/^(19|20)\d\d$/.test(n) || /\b(code|error|fault|alarm|warning)\b/i.test(rq));
+    if (qCodes.length && hits.length > 1 && hits[0].it.kind === "gen") {
+      const k = hits.findIndex((h, i) => i > 0 && i < 6 && h.it.kind === "code" && h.it.brand === hits[0].it.brand && (h.it.codes || []).some(c => qCodes.includes(c)));
+      if (k > 0) { const [h] = hits.splice(k, 1); hits.unshift(h); }
+    }
+  }
 
   // ----- Narrowing question -----
   // After a broad first search, ask ONE follow-up (brand, then equipment type)
@@ -12147,6 +12184,12 @@ const OCR_TAIL_FORMATS = [
   // letters (left as read). The last input digit is always 0 or 5, so a spotted 0 read as G or 9 is the 0.
   // keepTo 9: when the cabinet / NOx letters break, the read through the blower digit (GMH950703 =
   // 70,000 Btuh, 1200 CFM) is kept and shown as "check the tag" instead of the garbled whole.
+  // v498 (Jon's Trane TUD furnace, 11-17, read "TUDOB0CS6H3" and shown with no figures): every TUD in the
+  // library is TUD, input 040-140, a cabinet letter, 9, then blower size 24-60 (TUD040C924 ... TUD140C960 in
+  // maint.js). A read that breaks after the cabinet letter keeps the sound part (TUD080C) as "check the tag".
+  // Only the old layout (a LETTER 4th after TUD): TUD1B080A9421AA / TUD2B060A9V3VB (a generation digit after
+  // TUD) are a different nomenclature and are left alone.
+  { fam: /^TUD[0-9A-Z]{3}[A-Z]/, pos: ["T", "U", "D", "01", "02468", "0", "@", "9", "23456V", "0345689"], open: true, keepTo: 7 },   // V = variable-speed XV80 (TUD080R9V3K)
   { fam: /^G[CDHKM][VHSE]95[0-9A-Z]{3}/, pos: ["G", "CDHKM", "VHSE", "9", "5", "01", "0146789", "05", "345", "ABCD", "NX"], open: true, swap: { 7: { G: "0", "9": "0" } }, keepTo: 9 },
 ];
 function ocrCheckTail(model) {
@@ -16231,7 +16274,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v497";
+const APP_VERSION = "v498";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
