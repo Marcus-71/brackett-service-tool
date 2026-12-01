@@ -12140,6 +12140,14 @@ const OCR_TAIL_FORMATS = [
   // digit 2-5, then P|V and S|C|D|T (every S8B1 / S8V2 / S8X1 / S8X2 / S9B1 / S9V2 model in the
   // 2026 Trane catalog and the S9V2 IOM FNR-SVX001B-EN). A 4 read as A or L in the width spot is the 4.
   { fam: /^S[89][BVX][12][A-D][0-9A-Z]{3}/, pos: ["S", "89", "BVX", "12", "ABCD", "01", "02468", "06", "MUD", "2345", "PV", "SCDT"], open: true, swap: { 9: { A: "4", L: "4" } } },
+  // v496 (James's GMH950703BXAF, 11/30, a brown spot on the second 0: read "GMH9507G3X2" and
+  // "GMH9507938X", shown as a sure Goodman ID): Goodman / Amana 95% furnaces are G, airflow
+  // C|D|H|K|M, stage V|H|S|E, AFUE 95, input 040-140 (045 070 090 115 140 on SS-GMH95 p2; 040 060
+  // 080 100 on the GME95 list in IO-299O), max CFM 3|4|5, cabinet A-D, NOx N|X, then the revision
+  // letters (left as read). The last input digit is always 0 or 5, so a spotted 0 read as G or 9 is the 0.
+  // keepTo 9: when the cabinet / NOx letters break, the read through the blower digit (GMH950703 =
+  // 70,000 Btuh, 1200 CFM) is kept and shown as "check the tag" instead of the garbled whole.
+  { fam: /^G[CDHKM][VHSE]95[0-9A-Z]{3}/, pos: ["G", "CDHKM", "VHSE", "9", "5", "01", "0146789", "05", "345", "ABCD", "NX"], open: true, swap: { 7: { G: "0", "9": "0" } }, keepTo: 9 },
 ];
 function ocrCheckTail(model) {
   const f = OCR_TAIL_FORMATS.find(x => x.fam.test(model));
@@ -12151,7 +12159,12 @@ function ocrCheckTail(model) {
   for (let i = 0; i < Math.min(s.length, f.pos.length); i++) {
     if (ok(s[i], f.pos[i])) continue;
     const swaps = ((/[A-Z]/.test(s[i]) ? (OCR_LETTER_TO_DIGIT[s[i]] || "") : (OCR_DIGIT_TO_LETTER[s[i]] || "")) + ((f.swap && f.swap[i] && f.swap[i][s[i]]) || "")).split("").filter((c, k, a) => c && ok(c, f.pos[i]) && a.indexOf(c) === k);
-    if (swaps.length !== 1) return { model, fixed: false, bad: true };
+    if (swaps.length !== 1) {
+      // v496: a format with keepTo keeps the part read soundly (through position keepTo - 1) when a later
+      // position breaks - still "check the tag", but the size part is shown instead of the garbled tail.
+      if (f.keepTo && i >= f.keepTo) { const kept = s.slice(0, i).join(""); if (ocrLibraryPattern(kept)) return { model: kept, fixed: false, bad: true, cut: true }; }
+      return { model, fixed: false, bad: true };
+    }
     s[i] = swaps[0]; fixed = true;
   }
   // past a closed format only a revision suffix (-01, 02) may follow
@@ -12166,6 +12179,7 @@ function ocrCleanModel(raw) {
   if (!r.lib) return r;
   const t = ocrCheckTail(r.model);
   if (t.fixed) return { ...r, model: t.model, exact: false, fixedFrom: r.fixedFrom || ocrNormDashes((raw || "").toUpperCase()).replace(/\s+/g, "") };
+  if (t.bad && t.cut) return { ...r, model: t.model, exact: false, tailBad: true, fixedFrom: r.fixedFrom || ocrNormDashes((raw || "").toUpperCase()).replace(/\s+/g, "") };
   if (t.bad) return { ...r, tailBad: true };
   return r;
 }
@@ -16217,7 +16231,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v495";
+const APP_VERSION = "v496";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
