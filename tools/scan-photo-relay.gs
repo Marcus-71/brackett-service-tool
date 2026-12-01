@@ -59,6 +59,9 @@
  *   Upload (the default — any body without an `action` field):
  *     { token, id, tech, ts, kind, read, version, mime, b64 }
  *     Reply: { ok:true, name, fileId, dup? }  or  { ok:false, error }
+ *   Trash by id (2026-12-01; the triage job's Drive connector is read-only):
+ *     { token, action:"trash", ids:[driveFileId, ...] }
+ *     Reply: { ok:true, action:"trash", trashed:[{id,name}], failed:[{id,name,error}] }
  *   Sweep (see CLEANUP below):
  *     { token, action:"sweep" }
  *     Reply: { ok:true, action:"sweep", trashed:[{id,name}], failed:[{id,name,error}] }
@@ -110,6 +113,13 @@ function doPost(e) {
     if (body.action === "sweep") {
       var swept = sweepResolved_(getFolder_(props));
       return json_({ ok: true, action: "sweep", trashed: swept.trashed, failed: swept.failed });
+    }
+    // 2026-12-01: the Claude Drive connector became read-only (no rename), so the
+    // triage job names the finished photos by Drive file id instead of renaming
+    // them RESOLVED_. Same safety: only files in this relay's folder, Trash only.
+    if (body.action === "trash") {
+      var done = trashIds_(getFolder_(props), body.ids);
+      return json_({ ok: true, action: "trash", trashed: done.trashed, failed: done.failed });
     }
 
     var id = sanitize_(body.id, 40);
@@ -235,6 +245,32 @@ function sweepResolved_(folderId) {
       trashed.push(targets[j]);
     } catch (err) {
       failed.push({ id: targets[j].id, name: targets[j].name, error: String(err && err.message || err) });
+    }
+  }
+  return { trashed: trashed, failed: failed };
+}
+
+/**
+ * Moves the given Drive file ids to Trash, but only files whose parent is the
+ * relay folder (anything else is reported as failed, untouched). At most
+ * SWEEP_CAP ids per call. Returns { trashed:[{id,name}], failed:[{id,name,error}] }.
+ */
+function trashIds_(folderId, ids) {
+  var trashed = [];
+  var failed = [];
+  var list = Array.isArray(ids) ? ids.slice(0, SWEEP_CAP) : [];
+  for (var i = 0; i < list.length; i++) {
+    var fid = String(list[i] || "").replace(/[^A-Za-z0-9_-]/g, "");
+    if (!fid) continue;
+    try {
+      var f = Drive.Files.get(fid, { fields: "id,name,parents,trashed" });
+      var parents = (f && f.parents) || [];
+      if (parents.indexOf(folderId) === -1) { failed.push({ id: fid, name: f && f.name || "", error: "not in the relay folder" }); continue; }
+      if (f.trashed) { trashed.push({ id: fid, name: f.name, already: true }); continue; }
+      Drive.Files.update({ trashed: true }, fid);
+      trashed.push({ id: fid, name: f.name });
+    } catch (err) {
+      failed.push({ id: fid, name: "", error: String(err && err.message || err) });
     }
   }
   return { trashed: trashed, failed: failed };
