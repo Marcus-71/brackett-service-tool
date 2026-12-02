@@ -11069,7 +11069,12 @@ const MODEL_PATTERNS = [
 // v450: Generac Fuse Control Module transfer switches - the rating is a lookup, not readable from the digits (each model's own
 // column in its spec sheet and its line on p.2 of its owner's manual; G0099430: the two documents count circuits differently).
 const GENERAC_ATS_AMPS = { "35": "100 A, 120/240 V single-phase, non-service entrance", "34": "100 A, 120/240 V single-phase, service entrance rated", "33": "100 A, 120/240 V single-phase, service entrance rated, with surge protection device", "32": "150 A, 120/240 V single-phase, service entrance rated", "31": "150 A, 120/240 V single-phase, service entrance rated, with surge protection device", "30": "200 A, 120/240 V single-phase, non-service entrance", "29": "200 A, 120/240 V single-phase, service entrance rated", "28": "200 A, 120/240 V single-phase, service entrance rated, with surge protection device", "78": "300 A, 120/240 V single-phase, service entrance rated, with surge protection device", "79": "400 A, 120/240 V single-phase, service entrance rated, with surge protection device", "67": "400 A, 120/240 V single-phase, non-service entrance", "68": "600 A, 120/240 V single-phase, non-service entrance", "69": "800 A, 120/240 V single-phase, non-service entrance", "39": "200 A, 120/240 V single-phase, service entrance rated, 20 space / 40 circuit load center, NEMA 3R, with surge protection device", "43": "200 A, 120/240 V single-phase, service entrance rated, load center (owner's manual 42 circuit; spec sheet 42 space, up to 60 circuits), NEMA 1 indoor only, with surge protection device", "47": "100 A, 120/240 V single-phase, non-service entrance, 16 circuit load center", "41": "200 A, 120/240 V single-phase, service entrance rated, integrated meter socket" };
-function decodeCapacity(model, equipment) {
+function decodeCapacity(model, equipment, series) {
+  // v500 (Andy 2026-12-02: a tech priced the wrong units off a guessed rooftop size): a PACKAGED / ROOFTOP unit gets a size
+  // only from a family rule below that is checked against the maker's model-number chart. The general digit guess at the end
+  // (and the furnace-input guess) never runs for one - their digits are often the gas heat (PGD324060 = 2 ton, 60,000 heat)
+  // or a series code (48FC, 48NG, 48VL read as "~4/5 ton"). A blank beats a wrong size.
+  const packaged = /packag|rooftop|\bRTU\b/i.test(String(series || ""));
   // Generator digits are kW (QT048 = 48 kW), not cooling tonnage.
   if (equipment === "Generator") return null;
   // v453: Trane / American Standard R-454B air handlers print a rated capacity RANGE per model, not one size (AHR-PSD / DLR-PSD product data).
@@ -11145,6 +11150,7 @@ function decodeCapacity(model, equipment) {
     const b = model.match(/^395CAV[0-9]{3}([0-9]{3})/);
     if (b) return `~${parseInt(b[1],10)},000 BTU/h input (furnace sizes are input BTU)`;
     // 054/072/096/108/126/144 are Nortek (Frigidaire/Maytag/Gibson/Intertherm) furnace input codes.
+    if (packaged) return null;
     const f = model.match(/(040|045|054|060|070|072|080|090|096|100|108|110|115|120|126|130|140|144)(?=[A-Z0-9]|$)/);
     if (f) return `~${parseInt(f[1],10)},000 BTU/h input (furnace sizes are input BTU)`;
     return null;
@@ -11209,13 +11215,41 @@ function decodeCapacity(model, equipment) {
   // v471 (Dave's 48TCED08A2A6A0A0A0 showed "~4 ton" off the 48 = gas-heat prefix): Carrier 48TC rooftops print the
   // cooling tons in positions 7-8 (48TC-3SM Appendix I p.86: 08 = 7.5, 12 = 10, 14 = 12.5 Ton; heat size D/E/F/S/R/T,
   // refrigerant system D). Other 48/50 light-commercial rooftop families have no sourced size key here: no line, not a wrong one.
-  const ctc = model.match(/^48TC[DEFSRT]D(08|12|14)/);
-  if (ctc) return { "08": "7.5", "12": "10", "14": "12.5" }[ctc[1]] + " ton nominal cooling (Carrier 48TC size " + ctc[1] + ")";
+  // v500 (Andy 2026-12-02 "Yes, add them"): every sourced light-commercial rooftop size key, tons in positions 7-8.
+  //  48TC: heat D/E/F/S/R/T, refrigerant A/B/D/E/M; 04 = 3, 05 = 4, 06 = 5, 07 = 6, 08 = 7.5, 09 = 8.5, 12 = 10, 14 = 12.5,
+  //        16 = 15 (48TC-1SM / 48TC-2SM nomenclature: 04-12; 48TC 07-16 Installation Instructions 48TC-7-16-02SI p.4: 07-16).
+  //  48FE: heat D/E/F/L/S/R/T, refrigerant A/B/M/N; 04-07 (48FE-04-07-02SI p.4) and 08 = 7.5, 09 = 8.5, 12 = 10, 14 = 12.5,
+  //        16 = 15 (48FE-08-16-02SM, 48-50FE-8-16-01PD p.4). 50FE: position 5 is "-" (no heat), refrigerant M/N (same PD p.5).
+  //  Product Data p.4 nomenclature (shareddocs.com), each checked against the printed chart:
+  //  50TC (no heat "-") refrigerant A/B/D/E, 04-16 (50TC-19PD) and 17 = 15, 20 = 17.5, 24 = 20, 28 = 25, 30 = 27.5 (50TC-20PD);
+  //  50TCQ heat pump (Q) A/D: 04-14 (50TCQ-07PD), 17 and 24 (50TCQ-08PD).
+  //  48HC heat D/E/F/L/M/N/S/R/T, refrigerant A/B/D/E/F/G: 04-14 plus 11 = 10 ton 12.0 EER (48HC-15PD), 17-28 (48HC-16PD).
+  //  50HC heat "-"/A/B/C, same refrigerant letters: 04-14 + 11 (50HC-15PD), 17-28 (50HC-12PD; 50HC-16PD misprints 24 as 10 ton).
+  //  Bryant 580J / 558J / 581J (17 positions): voltage E/J/P/T in position 5, tons in 6-7 (PDS580J-10, PDS580J-15, PDS558J-14,
+  //  PDS581J-4-14-04). 581J's 12 line prints only "(11.5 EER)", no tonnage, so 581J 12 gets no size. 559J: no source, none.
+  const RTU_TONS = { "04": "3", "05": "4", "06": "5", "07": "6", "08": "7.5", "09": "8.5", "11": "10", "12": "10", "14": "12.5",
+                     "16": "15", "17": "15", "20": "17.5", "24": "20", "28": "25", "30": "27.5" };
+  const rtu = model.match(/^(48TC)[DEFSRT][ABDEM](0[4-9]|12|14|16)/) || model.match(/^(48FE)[DEFLSRT][ABMN](0[4-9]|12|14|16)/) ||
+              model.match(/^(50FE)-?[MN](08|09|12|14|16)/) ||
+              model.match(/^(50TC)-?[ABDE](0[4-9]|12|14|16|17|20|24|28|30)/) || model.match(/^(50TCQ)[AD](0[4-9]|12|14|17|24)/) ||
+              model.match(/^(48HC)[DEFLMNSRT][ABDEFG](0[4-9]|11|12|14|17|20|24|28)/) ||
+              model.match(/^(50HC)[-ABC][ABDEFG](0[4-9]|11|12|14|17|20|24|28)/);
+  if (rtu && RTU_TONS[rtu[2]]) {
+    const eer = rtu[2] === "11" ? ", 12.0 EER model" : "";
+    return RTU_TONS[rtu[2]] + " ton nominal cooling (Carrier " + rtu[1] + " size " + rtu[2] + eer + ")";
+  }
+  const bj = model.match(/^(580J|558J|581J)[EJPT](0[4-9]|11|12|14|16|17|20|24|28|30)/);
+  if (bj && !(bj[1] === "581J" && bj[2] === "12")) {
+    const ok = { "580J": /^(0[4-9]|12|14|16|17|20|24|28|30)$/, "558J": /^(0[4-9]|12|14|16|17|20|24|28|30)$/, "581J": /^(0[4-9]|11|14|17|20|24|28)$/ }[bj[1]];
+    if (ok.test(bj[2])) return RTU_TONS[bj[2]] + " ton nominal cooling (Bryant " + bj[1] + " size " + bj[2] + (bj[2] === "11" ? ", 12.0 EER model" : "") + ")";
+  }
+  if (/^(580J|558J|581J|559J)[EJPT]/.test(model)) return null;
   if (/^(48|50)(TC|HC|LC|FE|GE)[A-Z0-9]/.test(model)) return null;
   // v454: Rheem / Ruud RDFXYC and RGE(A/X)YC packaged - 3 digits = cooling size, then A + voltage + V, then the gas heat code
   // 06 / 08 / 10 (P11-858 p.4, R11-888 p.4; 1st / 2nd-stage input P11-858 p.9-12, R11-888 p.11-16).
   const rhpk = model.match(/^R(?:DFX|GE[AX])YC(024|036|048|060)A[JCD]V(06|08|10)[2T]/);
   if (rhpk) { const btu = parseInt(rhpk[1], 10), heat = { "06": "42,000 / 60,000", "08": "56,000 / 80,000", "10": "70,000 / 100,000" }[rhpk[2]]; return `${btu / 12} ton (${btu},000 BTU/h nominal cooling), gas heat input ${heat} BTU/h (1st / 2nd stage)`; }
+  if (packaged) return null;   // v500: no unchecked size guess on a packaged / rooftop unit (see the top of this function)
   let m = model.match(/(018|024|030|036|042|048|060)(?=[A-Z0-9-]|$)/);
   // Some brands (Carrier 24VNA936, 25VNA836) embed 2-digit tonnage codes instead.
   if (!m) m = model.match(/(18|24|30|36|42|48|60)(?=[A-Z])/);
@@ -11504,7 +11538,7 @@ function identifyModel(rawModel, rawSerial, brandHint, photoId, opts) {
       return {
         model, serial,
         brand: p.brand, equipment: p.equipment, series: p.series,
-        capacity: decodeCapacity(model, p.equipment),
+        capacity: decodeCapacity(model, p.equipment, p.series),
         age: decodeSerialAge(p.brand, serial, p.equipment),
         notes: p.notes,
       };
@@ -11522,7 +11556,7 @@ function identifyModel(rawModel, rawSerial, brandHint, photoId, opts) {
         return {
           model: cand, serial,
           brand: p.brand, equipment: p.equipment, series: p.series,
-          capacity: decodeCapacity(cand, p.equipment),
+          capacity: decodeCapacity(cand, p.equipment, p.series),
           age: decodeSerialAge(p.brand, serial, p.equipment),
           notes: p.notes,
           ocrGuess: true, rawModel: model,
@@ -16281,7 +16315,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v499";
+const APP_VERSION = "v500";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
