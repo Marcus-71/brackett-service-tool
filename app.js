@@ -12191,6 +12191,13 @@ const OCR_TAIL_FORMATS = [
   // TUD) are a different nomenclature and are left alone.
   { fam: /^TUD[0-9A-Z]{3}[A-Z]/, pos: ["T", "U", "D", "01", "02468", "0", "@", "9", "23456V", "0345689"], open: true, keepTo: 7 },   // V = variable-speed XV80 (TUD080R9V3K)
   { fam: /^G[CDHKM][VHSE]95[0-9A-Z]{3}/, pos: ["G", "CDHKM", "VHSE", "9", "5", "01", "0146789", "05", "345", "ABCD", "NX"], open: true, swap: { 7: { G: "0", "9": "0" } }, keepTo: 9 },
+  // 12-01 (James's American Standard ADH1B065A9421AA barcode label, read "ADH1BDBSAS421AA" on the phone and
+  // "ADHIR0SSASA21AA" on the bench, both shown as a sure Trane ID): the XR95 single-stage furnaces are
+  // A|T, U|D, H, 1, cabinet B|C|D, input code 040 060 065 080 085 100 110 120, design letter, 9 (every
+  // T/AUH1 and T/ADH1 model in Trane Product Data 22-1836-12 and in maint.js). strict: no lookalike swap in
+  // the size - B is 8 or 6 and S is 5 or 9 there (065 vs 085 are both real) - so a broken size keeps only the
+  // sound part (ADH1B) as "check the tag" instead of a guessed size. Only an I/L/T read for the 1 is re-read.
+  { fam: /^[AT][UD]H[1ILT][BCD0-9A-Z]/, pos: ["AT", "UD", "H", "1", "BCD", "01", "012468", "05", "@", "9"], open: true, strict: true, swap: { 3: { I: "1", L: "1", T: "1" } }, keepTo: 5 },
 ];
 function ocrCheckTail(model) {
   const f = OCR_TAIL_FORMATS.find(x => x.fam.test(model));
@@ -12201,7 +12208,7 @@ function ocrCheckTail(model) {
   let fixed = false;
   for (let i = 0; i < Math.min(s.length, f.pos.length); i++) {
     if (ok(s[i], f.pos[i])) continue;
-    const swaps = ((/[A-Z]/.test(s[i]) ? (OCR_LETTER_TO_DIGIT[s[i]] || "") : (OCR_DIGIT_TO_LETTER[s[i]] || "")) + ((f.swap && f.swap[i] && f.swap[i][s[i]]) || "")).split("").filter((c, k, a) => c && ok(c, f.pos[i]) && a.indexOf(c) === k);
+    const swaps = ((f.strict ? "" : /[A-Z]/.test(s[i]) ? (OCR_LETTER_TO_DIGIT[s[i]] || "") : (OCR_DIGIT_TO_LETTER[s[i]] || "")) + ((f.swap && f.swap[i] && f.swap[i][s[i]]) || "")).split("").filter((c, k, a) => c && ok(c, f.pos[i]) && a.indexOf(c) === k);
     if (swaps.length !== 1) {
       // v496: a format with keepTo keeps the part read soundly (through position keepTo - 1) when a later
       // position breaks - still "check the tag", but the size part is shown instead of the garbled tail.
@@ -16274,7 +16281,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v498";
+const APP_VERSION = "v499";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form

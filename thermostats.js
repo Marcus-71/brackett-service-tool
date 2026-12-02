@@ -918,7 +918,7 @@ const THERMOSTATS = [
   "id": "tst-honeywell-t6-pro-wifi",
   "brand": "Honeywell Home",
   "family": "T6 Pro Wi-Fi / T6 Pro Smart",
-  "aka": "TH6220WF / TH6320WF (Lyric T6 Pro)",
+  "aka": "TH6220WF / TH6320WF (Lyric T6 Pro) (ProSeries)",
   "models": [
    "TH6220WF2006",
    "TH6320WF2003"
@@ -2540,7 +2540,7 @@ const THERMOSTATS = [
   "id": "tst-honeywell-t4-pro",
   "brand": "Honeywell Home",
   "family": "T4 Pro",
-  "aka": "TH4110U / TH4210U",
+  "aka": "TH4110U / TH4210U (ProSeries)",
   "models": [
    "TH4110U2005",
    "TH4210U2002"
@@ -2801,7 +2801,7 @@ const THERMOSTATS = [
   "id": "tst-honeywell-t6-pro",
   "brand": "Honeywell Home",
   "family": "T6 Pro (programmable)",
-  "aka": "TH6210U / TH6220U / TH6320U",
+  "aka": "TH6210U / TH6220U / TH6320U (ProSeries)",
   "models": [
    "TH6210U",
    "TH6220U",
@@ -4487,7 +4487,7 @@ const THERMOSTATS = [
   "id": "tst-honeywell-pro-1000-2000dv",
   "brand": "Honeywell Home",
   "family": "PRO 1000 / 2000 DV",
-  "aka": "TH1100DV / TH1110DV / TH2110DV",
+  "aka": "TH1100DV / TH1110DV / TH2110DV (ProSeries)",
   "models": [
    "TH1100DV1000",
    "TH1110DV1009",
@@ -4659,7 +4659,7 @@ const THERMOSTATS = [
   "id": "tst-honeywell-pro-3000",
   "brand": "Honeywell Home",
   "family": "PRO 3000",
-  "aka": "TH3110D / TH3210D",
+  "aka": "TH3110D / TH3210D (ProSeries)",
   "models": [
    "TH3110D1008",
    "TH3210D1004"
@@ -4841,7 +4841,7 @@ const THERMOSTATS = [
   "id": "tst-honeywell-pro-4000",
   "brand": "Honeywell Home",
   "family": "PRO 4000",
-  "aka": "TH4110D / TH4210D",
+  "aka": "TH4110D / TH4210D (ProSeries)",
   "models": [
    "TH4110D1007",
    "TH4210D1005"
@@ -7465,7 +7465,7 @@ const THERMOSTATS = [
   "id": "tst-honeywell-pro-1000-2000",
   "brand": "Honeywell Home",
   "family": "PRO 1000 / PRO 2000 (horizontal)",
-  "aka": "TH1100D / TH1110D / TH1210D non-programmable, TH2110D / TH2210D programmable (locking-screw wallplate); PRO 2000 TH2110DH / TH2210DH",
+  "aka": "TH1100D / TH1110D / TH1210D non-programmable, TH2110D / TH2210D programmable (locking-screw wallplate); PRO 2000 TH2110DH / TH2210DH (ProSeries)",
   "models": [
    "TH1100D",
    "TH1110D",
@@ -8866,7 +8866,7 @@ const THERMOSTATS = [
   "id": "tst-honeywell-t1-pro",
   "brand": "Honeywell Home",
   "family": "T1 Pro",
-  "aka": "TH1110D / TH1010D non-programmable (UWP)",
+  "aka": "TH1110D / TH1010D non-programmable (UWP) (ProSeries)",
   "models": [
    "TH1110D2009",
    "TH1010D2000"
@@ -9065,7 +9065,7 @@ const THERMOSTATS = [
   "id": "tst-honeywell-t3-pro",
   "brand": "Honeywell Home",
   "family": "T3 Pro",
-  "aka": "TH3110U / TH3210U non-programmable (UWP)",
+  "aka": "TH3110U / TH3210U non-programmable (UWP) (ProSeries)",
   "models": [
    "TH3110U2008",
    "TH3210U2004"
