@@ -11075,6 +11075,18 @@ function decodeCapacity(model, equipment, series) {
   // (and the furnace-input guess) never runs for one - their digits are often the gas heat (PGD324060 = 2 ton, 60,000 heat)
   // or a series code (48FC, 48NG, 48VL read as "~4/5 ton"). A blank beats a wrong size.
   const packaged = /packag|rooftop|\bRTU\b/i.test(String(series || ""));
+  // v501 (size audit 2026-12-02, Fable + checked): Daikin / Goodman indoor coils. 5-letter coils (CAPEA, CAPFA, CHPTA ...):
+  // positions 6-7 = nominal capacity, 8-9 = cased height (Daikin nomenclature PF-R32-Nomenclature-D p.1 "COILS"; NOM-Coils
+  // chart; PMN D-NP-CA-2783: CAPEA4830C3 = 4.0 ton). The guess read the HEIGHT (CAPEA4830 showed 2.5 ton for a 4 ton).
+  // 4-letter coils (CAUF, CAPF, CAPE ...): a 4-digit capacity RANGE code (NOM-Coils chart "Nominal Capacity Range").
+  const coil5 = model.match(/^C[AHS][CPU][EFT][AS](18|24|30|36|42|48|60)(14|18|22|26|30)/);
+  if (coil5) return { "18": "1.5", "24": "2", "30": "2.5", "36": "3", "42": "3.5", "48": "4", "60": "5" }[coil5[1]] + " ton nominal coil (size " + coil5[1] + "; " + coil5[2] + " = cased height in inches)";
+  const coil4 = model.match(/^C[AHS][CPU][EFT](1824|3030|3131|3137|3636|3642|3743|4860|4961)/);
+  if (coil4) return { "1824": "1.5 to 2", "3030": "2.5", "3131": "2.5", "3137": "2.5 to 3", "3636": "3", "3642": "3 to 3.5", "3743": "3 to 3.5", "4860": "4 to 5", "4961": "4 to 5" }[coil4[1]] + " ton nominal capacity range (coil code " + coil4[1] + ")";
+  // Daikin branch provider box: 048 / 049 are model codes, not a capacity (SiUS181305E p.16).
+  if (/^BPMKS04[89]/.test(model)) return null;
+  // A series name with only a SEER number and no size digits (DX18TC, DZ18TC, GSX13): the 18 / 13 is SEER, not a size.
+  if (/^(?:D[XZ]|GS[XZ]C?|AS[XZ]C?|AVZC|GLZS)\d{2}[A-Z]{0,3}$/.test(model)) return null;
   // Generator digits are kW (QT048 = 48 kW), not cooling tonnage.
   if (equipment === "Generator") return null;
   // v453: Trane / American Standard R-454B air handlers print a rated capacity RANGE per model, not one size (AHR-PSD / DLR-PSD product data).
@@ -11150,12 +11162,22 @@ function decodeCapacity(model, equipment, series) {
     const b = model.match(/^395CAV[0-9]{3}([0-9]{3})/);
     if (b) return `~${parseInt(b[1],10)},000 BTU/h input (furnace sizes are input BTU)`;
     // 054/072/096/108/126/144 are Nortek (Frigidaire/Maytag/Gibson/Intertherm) furnace input codes.
+    // v501 (size audit 2026-12-02): Goodman GMH95 codes are nominal - 045 = 46,000, 070 = 69,000, 090 = 92,000 BTU/h
+    // (SS-GMH95 p.3 "GMH95 0453BXA 46,000"); GMVC95 090 = 92,000 high fire (SS-GMVC95 specifications).
+    const gmh = model.match(/^GMH95(045|070|090|115)/);
+    if (gmh) return { "045": "46,000", "070": "69,000", "090": "92,000", "115": "115,000" }[gmh[1]] + " BTU/h input (Goodman SS-GMH95)";
+    if (/^[GA][MC]VC95090/.test(model)) return "92,000 BTU/h input on high fire (Goodman SS-GMVC95)";
     if (packaged) return null;
     const f = model.match(/(040|045|054|060|070|072|080|090|096|100|108|110|115|120|126|130|140|144)(?=[A-Z0-9]|$)/);
     if (f) return `~${parseInt(f[1],10)},000 BTU/h input (furnace sizes are input BTU)`;
     return null;
   }
   if (equipment === "Mini-Split") {
+    // v501 (size audit 2026-12-02): LG L-nomenclature - the FIRST two digits are the capacity, the third the generation
+    // (LG Single Zone Ducted Engineering Manual p.4 "24 = 24,000"; p.9 LHN248HV = 24,000 Btu/h). The rule below read
+    // LHN248HV as 48,000.
+    const lg = /\bLG\b/.test(String(series || "")) && model.match(/^L[ACDHSUV][NU]?(09|12|15|18|24|30|36|42|48)[0-9](?=[A-Z])/);
+    if (lg) return `~${parseInt(lg[1], 10)},000 BTU/h nominal (LG size ${lg[1]})`;
     // v451: Daikin multi-zone outdoor units start with the port count (2MXS18, 4MXL36) and a few 07 heads print a 7,000 class
     // (reference guide PM-DCRG_07-24 p38, p65, p72, p74; SiUS122410ED p27). Daikin-only, ahead of the general rule.
     const dk = model.match(/^(?:[2-5]MX[A-Z]{0,2}(18|24|36|48)(?=[A-Z])|C(?:TX|TXV|TXS|DMQ|DMA)(07)(?=(?:AX?|WM?)VJU))/);
@@ -13735,6 +13757,8 @@ function scanStatus(msg) {
 const FAILED_SCANS_DB = "bfc-failed-scans-db";
 const FAILED_SCANS_STORE = "scans";
 const FAILED_SCANS_KEEP = 20;
+// v501: good Tag Scanner scans upload their photo (kind "audit") until the end of Sat 2026-12-05, Central time.
+const SCAN_AUDIT_UNTIL = Date.parse("2026-12-06T06:00:00Z");
 function openFailedScansDb() {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(FAILED_SCANS_DB, 1);
@@ -14388,6 +14412,10 @@ async function scanTagPhoto(file) {
         saveFailedScan(file, { id: photoId, kind: "check-tag", read: (info.rawModel || fields.model) + " -> shown " + info.model + (fields.serial ? " / " + fields.serial : "") }).catch(() => {});
       } else if (noFigures) {
         saveFailedScan(file, { id: photoId, kind: "maint-no-figures", read: fields.model + (fields.serial ? " / " + fields.serial : "") }).catch(() => {});
+      } else if (info && info.brand && Date.now() < SCAN_AUDIT_UNTIL) {
+        // v501 (Andy 2026-12-02 "it needs to be tested for accuracy"): through Sat 12-05 a GOOD scan's photo goes in too,
+        // with what the app showed, so the hourly scan-accuracy check can compare model AND size line with the plate.
+        saveFailedScan(file, { id: photoId, kind: "audit", read: info.model + " | size: " + (info.capacity || "none") + (fields.serial ? " | serial " + fields.serial : "") }).catch(() => {});
       }
     }
   } catch (err) {
@@ -16315,7 +16343,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v500";
+const APP_VERSION = "v501";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
