@@ -12380,6 +12380,14 @@ const OCR_TAIL_FORMATS = [
   // the size - B is 8 or 6 and S is 5 or 9 there (065 vs 085 are both real) - so a broken size keeps only the
   // sound part (ADH1B) as "check the tag" instead of a guessed size. Only an I/L/T read for the 1 is re-read.
   { fam: /^[AT][UD]H[1ILT][BCD0-9A-Z]/, pos: ["AT", "UD", "H", "1", "BCD", "01", "012468", "05", "@", "9"], open: true, strict: true, swap: { 3: { I: "1", L: "1", T: "1" } }, keepTo: 5 },
+  // 12-02 scan check (Ron's Carrier 59TP6B080V17--16, plate photo read "59TPGBOBOVI7-16" and shown as a sure
+  // "59TP6B0B0V17-16" with no size; a second phone read "59TP6B080V1T7" also shown as sure): Carrier 59TP5A /
+  // 59TP6A-C / 59TP7A furnaces are 59TP, series 5|6|7, A|B|C, input 040 060 080 100 120, blower E|V, cabinet /
+  // width 14 17 21 24 (size tables in the Carrier 59TP5A/6A/6B/6C/7A Product Data, e.g. 59TP6B-05PD p5
+  // "040V14--10 ... 120V24--22"; Fable checker 12-02). What follows (voltage digit, minor series 1/2/3/--,
+  // airflow) varies and is left as read. valid: the cabinet code must be one of the four pairs (V1T7 is not V11);
+  // keepTo 9: a read that breaks after the input keeps 59TP6B080 (the size) as "check the tag".
+  { fam: /^59TP[0-9][A-Z0-9]/, pos: ["5", "9", "T", "P", "567", "ABC", "01", "02468", "0", "EV", "12", "147"], open: true, keepTo: 9, valid: /^59TP[567][ABC](040|060|080|100|120)[EV](14|17|21|24)/, validLen: 12 },
 ];
 function ocrCheckTail(model) {
   const f = OCR_TAIL_FORMATS.find(x => x.fam.test(model));
@@ -12403,6 +12411,12 @@ function ocrCheckTail(model) {
   if (!f.open && s.length > f.pos.length && !/^-?[0-9]{1,2}$/.test(s.slice(f.pos.length).join(""))) return { model, fixed: false, bad: true };
   let out = s.join("");
   if (slash >= 0) out = out.slice(0, slash) + "/" + out.slice(slash);
+  // 12-02: a format with valid checks the fixed read as a whole (e.g. 59TP cabinet pairs 14/17/21/24);
+  // a read that fails it keeps the part through keepTo as "check the tag", or is "check the tag" as read.
+  if (f.valid && out.length >= (f.validLen || 0) && !f.valid.test(out)) {
+    if (f.keepTo) { const kept = out.slice(0, f.keepTo); if (ocrLibraryPattern(kept)) return { model: kept, fixed: false, bad: true, cut: true }; }
+    return { model, fixed: false, bad: true };
+  }
   if (fixed && !ocrLibraryPattern(out)) return { model, fixed: false, bad: true };
   return { model: out, fixed, bad: false };
 }
@@ -16469,7 +16483,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v504";
+const APP_VERSION = "v505";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
