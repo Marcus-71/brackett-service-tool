@@ -11159,8 +11159,17 @@ function decodeCapacity(model, equipment, series) {
     const ml197 = model.match(/^ML197UH(030|060|080)/);
     if (ml197) return `${parseInt(ml197[1],10)},000 BTU/h input (Lennox Form 211302)`;
     // v312: Bryant 395CAV puts the blower size first (395CAV060136 = 060 blower, 136 input class).
-    const b = model.match(/^395CAV[0-9]{3}([0-9]{3})/);
-    if (b) return `~${parseInt(b[1],10)},000 BTU/h input (furnace sizes are input BTU)`;
+    // v502 (size audit 2026-12-02): the 395CAV input class is nominal - 045 = 44,000, 070 = 66,000, 091 = 88,000, 111 = 110,000,
+    // 135 = 132,000, 155 = 154,000 (PDS 395CAV.40.7 p.4-5 "Input Btuh"). It showed 395CAV036070 as ~70,000.
+    const b = model.match(/^395CAV[0-9]{3}(045|070|091|111|135|155)/);
+    if (b) return { "045": "44,000", "070": "66,000", "091": "88,000", "111": "110,000", "135": "132,000", "155": "154,000" }[b[1]] + " BTU/h input (Bryant PDS 395CAV)";
+    if (/^395CAV/.test(model)) return null;
+    // v502: Carrier 58TN0B / 58TP0B 80% furnaces: 045 = 44,000, 070 = 66,000, 090 = 88,000, 110 = 110,000, 135 = 132,000 high fire
+    // (58TN0B-02PD p.4, 58TP0B-01PD p.4). The low-NOx 58TN1B / 58TP1B upflow differs (42,000 / 63,000 ...), so no line for those.
+    const c58 = model.match(/^58T[NP]([01])B(045|070|090|110|135)/);
+    if (c58) return c58[1] === "0" ? { "045": "44,000", "070": "66,000", "090": "88,000", "110": "110,000", "135": "132,000" }[c58[2]] + " BTU/h input on high fire (Carrier 58TN0B / 58TP0B product data)" : null;
+    // v502: 026 = 26,000 (59SC5A026S1408, N9MSE0261408); the search below found the cabinet/airflow digits "140" first.
+    if (/^(?:59S[CP][56][AB]|N9MSE|915SA|9[0-9]{2}S[A-Z])0?26/.test(model) || /^[A-Z0-9]{3,6}026[0-9]{4}/.test(model)) return "26,000 BTU/h input";
     // 054/072/096/108/126/144 are Nortek (Frigidaire/Maytag/Gibson/Intertherm) furnace input codes.
     // v501 (size audit 2026-12-02): Goodman GMH95 codes are nominal - 045 = 46,000, 070 = 69,000, 090 = 92,000 BTU/h
     // (SS-GMH95 p.3 "GMH95 0453BXA 46,000"); GMVC95 090 = 92,000 high fire (SS-GMVC95 specifications).
@@ -11195,6 +11204,9 @@ function decodeCapacity(model, equipment, series) {
     const btu = parseInt(carrier[1], 10);
     return `~${Math.round((btu / 12) * 2) / 2} ton (${btu},000 BTU/h nominal)`;
   }
+  // v502 (size audit 2026-12-02): a bare Carrier / Bryant SERIES name has no size digits - the 24 / 48 in it is the series
+  // (24ANB6, 24VNA0, 24VAC, 148TAN, 248TAN0), and "018-060" names a whole 1.5-5 ton line (CH16NA018-060). No size line.
+  if (/^2[4567][A-Z]{2,3}[0-9]?$/.test(model) || /^[12]48TAN[0-9]?$/.test(model) || /\d{3}-\d{3}$/.test(model) && /^CH1[46]N/.test(model)) return null;
   // v448: Rheem / Ruud Endeavor AY / AZ models: SEER2 digits first, size AFTER the region + refrigerant letters
   // (R P 18 A Z 48 ...). The 2-digit search below read the SEER2 "18" of RD18AY / RA18AZ / RP18AZ as 18,000.
   // Model key: Rheem 92-104921-27-02 p.5; spec sheets P11-843 / P11-844 / P11-845 / P11-861 / A11-348 / A11-349 p.4.
@@ -11266,7 +11278,22 @@ function decodeCapacity(model, equipment, series) {
     if (ok.test(bj[2])) return RTU_TONS[bj[2]] + " ton nominal cooling (Bryant " + bj[1] + " size " + bj[2] + (bj[2] === "11" ? ", 12.0 EER model" : "") + ")";
   }
   if (/^(580J|558J|581J|559J)[EJPT]/.test(model)) return null;
-  if (/^(48|50)(TC|HC|LC|FE|GE)[A-Z0-9]/.test(model)) return null;
+  // v502 (size audit 2026-12-02, Carrier group - each chart re-read before use):
+  //  48FC (WeatherMaker, R-410A): pos 7-8 tons, same codes as 48TC (48FC-4-7-03SI p.4, 48FC-8-16-02SM p.78).
+  const fc = model.match(/^48FC[DEFLSRT][ABCMN](0[4-9]|12|14|16)/);
+  if (fc) return RTU_TONS[fc[1]] + " ton nominal cooling (Carrier 48FC size " + fc[1] + ")";
+  //  48XZ hybrid heat: 3 digits cooling (024-060) then 3 digits gas heat input (48XZ-04PD p.3).
+  //  48VL: series letter, 2 digits cooling (24-60), 3 digits heat input; 130 = "127,000 or 130,000" (48VL-20PD p.2).
+  //  ICP small package P[A/H/D/G][D/J/S][tier] and P[A/H/G]R5: pos 5-6 cooling (24 = 2 ton ... 60 = 5 ton), pos 7-9 heat
+  //  input (ICP Residential Model Nomenclatures guide p.15-16: PGD/PGS/PHD..., PGR5/PHR5/PAR5; 000 = no heat).
+  const HEAT_IN = { "040": "40,000", "060": "60,000", "090": "90,000", "115": "115,000", "120": "120,000", "130": "127,000 or 130,000" };
+  const pk = model.match(/^48XZ[-N]?(024|030|036|042|048|060)(040|060|090|115|130)/) || model.match(/^48VL[-N]?[CEF](24|30|36|42|48|60)(040|060|090|115|130)/) ||
+             model.match(/^P[AHDG][DJS][3-9](24|30|36|42|48|60)(000|040|060|090|115|120|130)/) || model.match(/^P[AHG]R5(24|30|36|42|48|60)(000|040|060|090|115|130)/);
+  if (pk) {
+    const btu = parseInt(pk[1], 10), heat = /^48XZ/.test(model) && pk[2] === "130" ? "130,000" : HEAT_IN[pk[2]];   // 48XZ-04PD prints 130,000
+    return `${btu / 12} ton (${btu},000 BTU/h nominal cooling)` + (heat ? `, ${heat} BTU/h gas heat input` : "");
+  }
+  if (/^(48|50)(TC|HC|LC|FE|GE|FC|XZ|VL)[A-Z0-9-]/.test(model)) return null;
   // v454: Rheem / Ruud RDFXYC and RGE(A/X)YC packaged - 3 digits = cooling size, then A + voltage + V, then the gas heat code
   // 06 / 08 / 10 (P11-858 p.4, R11-888 p.4; 1st / 2nd-stage input P11-858 p.9-12, R11-888 p.11-16).
   const rhpk = model.match(/^R(?:DFX|GE[AX])YC(024|036|048|060)A[JCD]V(06|08|10)[2T]/);
@@ -16343,7 +16370,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v501";
+const APP_VERSION = "v502";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
