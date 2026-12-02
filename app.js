@@ -11176,11 +11176,61 @@ function decodeCapacity(model, equipment, series) {
     const gmh = model.match(/^GMH95(045|070|090|115)/);
     if (gmh) return { "045": "46,000", "070": "69,000", "090": "92,000", "115": "115,000" }[gmh[1]] + " BTU/h input (Goodman SS-GMH95)";
     if (/^[GA][MC]VC95090/.test(model)) return "92,000 BTU/h input on high fire (Goodman SS-GMVC95)";
+    // v503 (size audit 2026-12-02, Lennox / Allied and Trane / York / Rheem groups):
+    //  Allied PRPGE14 / PRPGN packaged gas-electric: digits 8-9 = tonnage, 3 digits after the dash = heat input x 1,000
+    //  (PRPGE14 spec sheet model guide p.2). PRPGE1436-090 = 3 ton, 90,000 BTU/h heat.
+    const prp = model.match(/^PRPG[EN]1[46](24|30|36|42|48|60)-?(054|072|090|108|126)/);
+    if (prp) return `${parseInt(prp[1], 10) / 12} ton (${parseInt(prp[1], 10)},000 BTU/h nominal cooling), ${parseInt(prp[2], 10)},000 BTU/h gas heat input`;
+    // Allied spec-sheet form numbers ("A972E-100" = Form A972EK-100) and a 1964 GS6 with no rating table: no line.
+    if (/^A9\d{2}[A-Z]{1,2}-[12]00$/.test(model) || /^GS6-1(30|45)$/.test(model)) return null;
+    // Rheem / Ruud R92PA / R95PA / R95TA: the code is nominal - 040 = 42,000, 060 = 56,000, 070 = 70,000, 085 = 84,000,
+    // 100 = 98,000, 115 = 112,000 (Rheem Form G11-538 R95T; R92P / R95P install manuals list the same inputs).
+    const r9 = model.match(/^R9[25][PT]A(040|060|070|085|100|115)/);
+    if (r9) return { "040": "42,000", "060": "56,000", "070": "70,000", "085": "84,000", "100": "98,000", "115": "112,000" }[r9[1]] + " BTU/h input (Rheem R9x rating table)";
+    // York Diamond 90 P3UR: the digits after N are OUTPUT - 037 / 055 / 075 / 095 / 112 / 130 = 40 / 60 / 80 / 100 / 120 / 140
+    // thousand input (tech guide 036-21349-001 Rev. A). P1UR / P2UR tables not found: no line.
+    const p3 = model.match(/^P3UR[A-Z]\d{2}N(037|055|075|095|112|130)/);
+    if (p3) return { "037": "40,000", "055": "60,000", "075": "80,000", "095": "100,000", "112": "120,000", "130": "140,000" }[p3[1]] + " BTU/h input (York Diamond 90 tech guide; the model digits are output)";
+    if (/^P[12]UR/.test(model)) return null;
+    // Trane / American Standard XT95 "A9H" high-efficiency-motor furnaces (Product Data 22-1859-07): U-B080 = 77,000,
+    // U-C100 = 97,000, D-B065 = 60,000, D-C085 = 80,000.
+    const a9h = model.match(/^[AT]([UD])H1([BC])(065|080|085|100)A9H/);
+    if (a9h) { const v = { UB080: "77,000", UC100: "97,000", DB065: "60,000", DC085: "80,000" }[a9h[1] + a9h[2] + a9h[3]]; return v ? v + " BTU/h input (Trane Product Data 22-1859-07)" : null; }
     if (packaged) return null;
     const f = model.match(/(040|045|054|060|070|072|080|090|096|100|108|110|115|120|126|130|140|144)(?=[A-Z0-9]|$)/);
+    // Lennox / Allied (and Aire-Flo) furnace codes are nominal labels: 045 = 44,000, 070 = 66,000, 090 = 88,000,
+    // 135 = 132,000 BTU/h; 030, 040, 060, 080, 100 and 110 are exact (Lennox EL180DF EHB "045 = 44,000 Btuh / 070 = 66,000";
+    // Allied A80UH2E / A95UH1D / 80G2UH / 95G2 spec sheets; Aire-Flo 92AF1 / 95AF1 rating tables).
+    if (f && /Lennox|Allied|Aire-Flo|Armstrong|Ducane|AirEase|Concord/.test(String(series || ""))) {
+      const lx = { "045": "44,000", "070": "66,000", "090": "88,000", "135": "132,000" }[f[1]];
+      if (lx) return lx + " BTU/h input (the model's " + f[1] + " is a nominal label; maker rating table)";
+    }
     if (f) return `~${parseInt(f[1],10)},000 BTU/h input (furnace sizes are input BTU)`;
     return null;
   }
+  // v503: series names that hold a SEER / tier number and no size (Lennox EL18XCV, SL18XP1, EL18KCV, EL18KSLV and
+  // run-together names; Allied 4SHP18LX, 7SCP18V; Rheem / Ruud RA18AZ, RP18AZ, UA18AZ, RD18AY, RP19AY; Lennox CBK48M*
+  // where 48 is the series). The size is in the digits after the dash (or after the region digit).
+  if (/^(?:(?:EL|SL|XC|XP|ML)\d{2}[A-Z]{0,4}\d?)+$/.test(model) || /^[47]S[A-Z]{2}\d{2}[A-Z]{1,2}$/.test(model) ||
+      /^[RUW][APD]\d{2}A[YZ]$/.test(model) || /^CBK48M[A-Z]*(?:-\d{2})?$/.test(model)) return null;
+  // Lennox CBK48MV* air handler: the 3 digits after the dash are the size (Lennox R-454B air handler chart 38A68).
+  const cbk = model.match(/^CBK48M[A-Z]*-(018|024|030|036|042|048|060)/);
+  if (cbk) { const btu = parseInt(cbk[1], 10); return `${btu / 12} ton (${btu},000 BTU/h nominal)`; }
+  // One unit sold as two sizes, set on a DIP switch: Lennox EL18KSLV-060 ("060 = 4/5 tons", SW5) and Allied 7SCP18V60.
+  if (/^(?:EL18KSLV-?060|7SCP18V-?60)/.test(model)) return "4 or 5 ton (one unit; the size is set on its DIP switch - check the setting)";
+  // Bosch IDS outdoor: 36 is a 2-or-3-ton unit and 60 a 4-or-5-ton unit, set on the J2 jumper (IOM BTC 762003308 K, Table 12).
+  const bova = model.match(/^BOVA(36|60)/);
+  if (bova) return bova[1] === "36" ? "2 or 3 ton (set on the J2 jumper - check it)" : "4 or 5 ton (set on the J2 jumper - check it)";
+  // Allied split outdoor units: SEER, tier letters, a region digit, THEN the size (4SHP18LX 1 36, 4SCU13LE1 24 - Allied spec
+  // sheets). Odd codes 41 = 3.5, 47 = 4, 59 = 5 ton. The general rule below read the SEER "18" as 1.5 ton.
+  const alS = /Allied|Armstrong|Ducane|AirEase|Concord/.test(String(series || "")) && model.match(/^[47]S[A-Z]{2}\d{2}[A-Z]{1,2}\d(18|24|30|36|41|42|47|48|59|60)/);
+  if (alS) return { "18": "1.5", "24": "2", "30": "2.5", "36": "3", "41": "3.5", "42": "3.5", "47": "4", "48": "4", "59": "5", "60": "5" }[alS[1]] + " ton nominal (Allied size code " + alS[1] + ")";
+  // Trane blower-only P0V0A000M30: "000" = no coil, M30 = 3 ton airflow (catalog 22-8301-39 NOM-2). A coil sold for a range
+  // (Ameristar M4CXC cased coil, flyer 092-1004-03) and model RANGE strings (5HPL5024A1000A-060A1000A, A5PA3024A1000A-A5PA3060A1000A)
+  // get no single size.
+  const p0v = model.match(/^P0V0A000M([345])0/);
+  if (p0v) return `Blower only, no coil - ${p0v[1]} ton nominal airflow (Trane catalog 22-8301-39)`;
+  if (/^M4CXC/.test(model) || /\d{3}[A-Z]\d{4}[A-Z]-(?:[A-Z0-9]{4,5})?\d{3}[A-Z]/.test(model)) return null;
   if (equipment === "Mini-Split") {
     // v501 (size audit 2026-12-02): LG L-nomenclature - the FIRST two digits are the capacity, the third the generation
     // (LG Single Zone Ducted Engineering Manual p.4 "24 = 24,000"; p.9 LHN248HV = 24,000 Btu/h). The rule below read
@@ -11294,6 +11344,31 @@ function decodeCapacity(model, equipment, series) {
     return `${btu / 12} ton (${btu},000 BTU/h nominal cooling)` + (heat ? `, ${heat} BTU/h gas heat input` : "");
   }
   if (/^(48|50)(TC|HC|LC|FE|GE|FC|XZ|VL)[A-Z0-9-]/.test(model)) return null;
+  // v503 (size audit 2026-12-02, Trane / York / Rheem group; maker charts):
+  //  Rheem / Ruud RACAYB / RACSYB / RHPBYB / RHPSYB residential packaged: positions 7-9 = cooling (Forms S11-802, S33-806,
+  //  P11-854, P33-862); the trailing 000 / 101 are electric-heat codes.
+  //  Trane 5YCC / 5WCC / 5TCC / 5DCZ / 5WCZ / 5YCZ, RunTru / Ameristar A5PA3 / A5PG3 / A5PH3 and Ameristar M4PG4: digits 6-8
+  //  = "Capacity in 1000's (BTUH)", digits 11-13 = gas heat input (catalog 22-8301-39 NOM-4 / RTNOM-5).
+  //  York PC / PG / PH / PD 3 and 5 (R-454B): positions 5-6 cooling, 8-9 gas heat input code 05 = 50,000, 06 = 65,000,
+  //  07 = 75,000, 10 = 100,000, 12 = 125,000 (6651475-UIM-A-0425, 6598649-UIM-A-1225). York PCG4 / PHG4 / PCE4 / PHE4:
+  //  cabinet letter, 2 digits cooling, 3 digits gas input (5564033-YTG-A-0918).
+  const btuTon = (b) => `${Math.round((b / 12) * 2) / 2} ton (${b},000 BTU/h nominal cooling)`;
+  const rh = model.match(/^R[AH]P?[ABCS]YB(024|030|036|042|048|060)/) || model.match(/^R(?:AC[AS]|HP[BS])YB(024|030|036|042|048|060)/);
+  if (rh) return btuTon(parseInt(rh[1], 10));
+  const tp = model.match(/^(?:5[YWTD]C[CZ][45]|A5P[AGH]3|M4PG4)(024|030|036|042|048|060)[A-Z]\d(000|040|060|070|090|115)?/);
+  if (tp) return btuTon(parseInt(tp[1], 10)) + (tp[2] && tp[2] !== "000" ? `, ${parseInt(tp[2], 10)},000 BTU/h gas heat input` : "");
+  const yp = model.match(/^P[CGHD][35]E(24|30|36|42|48|60)[LUN](05|06|07|10|12)?/);
+  if (yp) return btuTon(parseInt(yp[1], 10)) + (yp[2] ? `, ${{ "05": "50,000", "06": "65,000", "07": "75,000", "10": "100,000", "12": "125,000" }[yp[2]]} BTU/h gas heat input` : "");
+  const yp4 = model.match(/^P[CH][GE][46][AB](24|30|36|42|48|60)(050|060|075|080|100|115|125)?/);
+  if (yp4) return btuTon(parseInt(yp4[1], 10)) + (yp4[2] ? `, ${parseInt(yp4[2], 10)},000 BTU/h gas heat input` : "");
+  //  Trane / American Standard Precedent (YSC/YHC/WSC/WHC/TSC/THC and R-454B YSK...): digits 4-6 = MBH, 037/047/067 and
+  //  074/092 are the legacy codes (catalog 22-8301-39 NOM pages).
+  const prec = model.match(/^[YWT][SH][CK](036|037|047|048|060|067|072|074|090|092|102|120|150|180|210|240|300)/);
+  if (prec) return { "036": "3", "037": "3", "047": "4", "048": "4", "060": "5", "067": "5", "072": "6", "074": "6", "090": "7.5", "092": "7.5", "102": "8.5", "120": "10", "150": "12.5", "180": "15", "210": "17.5", "240": "20", "300": "25" }[prec[1]] + " ton nominal cooling (Trane Precedent size " + prec[1] + ")";
+  //  York ZF / ZH / ZJ / ZR and XP rooftops: 3 digits nominal cooling 037 = 3, 049 = 4, 061 = 5, 078 = 6.5, 090 = 7.5,
+  //  102 = 8.5, 120 = 10, 150 = 12.5 ton (853404-YIM-D-0614, 5167795-YTG-O-0120, 5167824-YTG-C-0216).
+  const yz = model.match(/^(?:Z[FHJR]|XP)(037|049|061|078|090|102|120|150)/);
+  if (yz) return { "037": "3", "049": "4", "061": "5", "078": "6.5", "090": "7.5", "102": "8.5", "120": "10", "150": "12.5" }[yz[1]] + " ton nominal cooling (York size " + yz[1] + ")";
   // v454: Rheem / Ruud RDFXYC and RGE(A/X)YC packaged - 3 digits = cooling size, then A + voltage + V, then the gas heat code
   // 06 / 08 / 10 (P11-858 p.4, R11-888 p.4; 1st / 2nd-stage input P11-858 p.9-12, R11-888 p.11-16).
   const rhpk = model.match(/^R(?:DFX|GE[AX])YC(024|036|048|060)A[JCD]V(06|08|10)[2T]/);
@@ -16370,7 +16445,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v502";
+const APP_VERSION = "v503";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
