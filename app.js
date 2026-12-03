@@ -13621,6 +13621,70 @@ async function ocrTagTextPasses(file, onStatus) {
     }
     return null;
   };
+  // v509: the MODEL label's band, levelled by the label word's baseline (steps of 2 deg either
+  // side), flattened, read as a block. A library model counts only as an EXACT, full-length match
+  // (tier 2, no repaired tail), also when the line split it in two and the second piece starts
+  // with a look-alike letter ("g481AA" for "9481AA"). Never a guess: no match, no candidate.
+  const anchorModelLevelled = async () => {
+    // the SERIAL label also anchors it: the model line sits just above it, and the MODEL word is
+    // often misread on a shiny plate ("MODEE", "MOOE") while SERIAL still reads
+    const ok = (a) => !a.fr && !a.deg && a.passScale === 1 && !a.rad && a.base && a.base.x1 > a.base.x0;
+    const list = [...anchors.filter(a => a.kind === "model" && ok(a)).sort((a, b) => b.conf - a.conf).slice(0, 2),
+      ...anchors.filter(a => a.kind === "serial" && ok(a)).sort((a, b) => b.conf - a.conf).slice(0, 2)];
+    const LOOK = { G: "9", Q: "9", B: "8", S: "5", O: "0", Z: "2", I: "1", L: "1" };
+    for (const a of list) {
+      const M = a.box, mw = Math.max(20, M.x1 - M.x0), hh = Math.max(8, M.y1 - M.y0);
+      const slope = (a.base.y1 - a.base.y0) / (a.base.x1 - a.base.x0);
+      // a short label word's baseline only tells which way the print leans (3.7 deg on a plate
+      // that really leans 9), so the turn is tried at 6 / 8 / 10.5 deg that way
+      const r0 = -Math.atan(slope) * 180 / Math.PI;
+      if (Math.abs(r0) < 1.5) continue;
+      const sg = r0 < 0 ? -1 : 1;
+      const W = 5.4 * mw, above = (a.kind === "serial" ? 3.4 : 1.3) * hh, below = 1.3 * hh;
+      for (const r of [8 * sg, 10.5 * sg, 6 * sg]) {
+        if (ocrStopRequested) throw OCR_STOP;
+        // the print leans: room for the rise (or fall) over the band's width, plus the model line above SERIAL
+        const rise = W * Math.tan(Math.abs(r) * Math.PI / 180);
+        const yTop = M.y0 - above - (sg > 0 ? rise : 0), yBot = M.y1 + below + (sg < 0 ? rise : 0);
+        const raw = ocrBoxCrop(base, M.x0 - 0.4 * mw, yTop, M.x1 + 5 * mw, yBot, r, 0, 3);
+        if (!raw) continue;
+        let data = null;
+        try { data = (await ocrRecognize(worker, ocrFlatten(raw, 1), { tessedit_pageseg_mode: "6" })).data; } catch (e) { data = null; }
+        if (!data || !data.text) continue;
+        const text = ocrNormDashes(data.text.toUpperCase().replace(/!/g, "1").replace(/([A-Z0-9])@(?=[A-Z0-9])/g, "$10"));
+        const toks = text.split(/[^A-Z0-9-]+/).filter(t => t.length >= 4);
+        const tries = [];
+        // the line's value with its spaces closed up ("MODEL NO: ADH 1C085A 9481AA")
+        for (const ln of text.split(/\r?\n/)) {
+          const val = (ln.indexOf(":") >= 0 ? ln.slice(ln.lastIndexOf(":") + 1) : ln).replace(/\s+/g, "").replace(/[^A-Z0-9-]/g, "");
+          if (val.length >= 9 && val.length <= 24) tries.push(val);
+        }
+        for (let k = 0; k < toks.length; k++) {
+          tries.push(toks[k]);
+          const nx = toks[k + 1];
+          if (nx && /[0-9]/.test(toks[k]) && /[0-9]/.test(nx)) {
+            tries.push(toks[k] + nx);
+            if (LOOK[nx[0]]) tries.push(toks[k] + LOOK[nx[0]] + nx.slice(1));
+          }
+        }
+        for (const t of tries) {
+          if (t.length < 9 || !/[0-9]/.test(t)) continue;
+          const zc = ocrCleanModel(t);
+          if (!(zc.lib && zc.tier === 2 && zc.exact && !zc.tailBad && zc.model.length >= 9)) continue;
+          if (ocrCarrierProdShape(zc.model)) continue;
+          const fields = best ? { ...best } : { model: "", serial: "", serialSource: "", brandHint: null, text: "", confidence: 0 };
+          fields.text = (fields.text || "") + " \n" + data.text;
+          if (!fields.brandHint) fields.brandHint = detectBrandInText(text);
+          const f = extractTagFields(data.text);
+          if (f.serial && f.serialSource === "label" && rank(fields) < 3) { fields.serial = f.serial; fields.serialSource = "label"; }
+          const ac = mkCand({ fields, box: null, deg: 0, zat: a, event: "tag read by levelled label zoom rotate " + Math.round(r) }, zc, data.confidence || 0);
+          if (vetoed(ac) || serialAsModel(ac)) continue;
+          return ac;
+        }
+      }
+    }
+    return null;
+  };
   // v443 (Andy 2026-11-17 "check tag scans that didn't work"; Vern's Generac plates h89xz2 and
   // ps9kki): a Generac plate prints the MODEL value inside a drawn box. The full-photo passes read
   // the box lines into the digits (0064620 came back 0064520) or read nothing (0058751). Tight
@@ -13843,6 +13907,13 @@ async function ocrTagTextPasses(file, onStatus) {
     if (anchors.some(a => a.kind === "model")) {
       if (onStatus) onStatus("Reading beside the MODEL label...");
       z = await anchorModel();
+      if (z) return await finish(z);
+    }
+    // v509 (Bryce 12-03, XR95 plate ADH1C085A9481AA shot from 1.2 m with the print rising 9 deg):
+    // the label zoom is only levelled by Tesseract's own guess. Level the band by the label
+    // word's own baseline, flatten it, and join a model the line splits ("ADH1C085A g481AA").
+    if (anchors.length) {
+      z = await anchorModelLevelled();
       if (z) return await finish(z);
     }
     // Nothing settled: the best candidate still wins if it is a trusted library
@@ -16505,7 +16576,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v508";
+const APP_VERSION = "v509";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
