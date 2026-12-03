@@ -11015,6 +11015,7 @@ const MODEL_PATTERNS = [
   { re: /^2TEC3F[0-9]{2}[A-C]1000A/, brand: "Trane", equipment: "Air Handler", series: "Trane/American Standard 2TEC convertible air handler (R-22 twin of the 4TEC, prior generation)", notes: ["Fully convertible (upflow, downflow, horizontal) multi-speed PSC air handler; 2TEC ships for R-22, 4TEC is the R-410A twin.", "2TEC3F42C1000A: 3-1/2 ton (42,000 Btuh nominal), factory non-bleed TXV.", "Source: Trane Installer's Guide 18-GE08D1-7 (2008), which lists 2/4TEC3F42C1000A; nomenclature from Product Data 22-1774-18 p2."] },
   // v443 (Andy 2026-11-17 "pull the models that we didn't have"): Cameron's two 1993-94 ICP plates (photos bcni95 11/16, CA9024VKA2 10/9). No ICP literature for these exists publicly (three searches), so the entry holds only what the rating plates print; no tonnage is shown (decodeCapacity).
   { re: /^N?CA90(?:24VKA2|36VKC1)/, brand: "ICP", equipment: "Condenser/Heat Pump", series: "Inter-City Products split-system air conditioner (cooling only), R-22, built 1993-94 in LaVergne TN - known only from two rating plates; no ICP literature found", notes: ["The plate shows two forms of one number: MODEL NO. CA9036VKC1 and MFR. NO. NCA9036VKC1 (CA9024VKA2 / NCA9024VKA2 on the 1993 plate).", "Use the rating plate for charge and electrical data. CA9036VKC1 plate (6/94): R-22 shipping charge 97 oz; 208/230 V 1 ph; minimum circuit ampacity 20.6; max fuse or HACR breaker 35 A; compressor RLA 15.4, LRA 88; fan 1/3 HP, 1.4 FLA; design pressure high 300 / low 150 psig.", "Read the CA9024VKA2 figures from its own plate - they are different, and that plate is faded.", "The plate does not print capacity or SEER. For the total operating charge the plate points to the tech sheet or installation instructions, which could not be found.", "Not the 2012-on (C,H,T)CA9 two-stage R-410A air conditioner - that is a different unit with a longer model number (CCA936GKA100).", "WARNING printed on the 1993 plate: single pole contactor - it does not break all power. All disconnects must be off to remove power from this unit and the indoor unit.", "Source: unit rating plates, Inter-City Products Corporation (USA), LaVergne TN."] },
+  { re: /^N[DS][VH]\d{3}[AB]1[0134][0-3][CN][TSEBR][LR](AP)?$/, brand: "WaterFurnace", equipment: "Condenser/Heat Pump", series: "Envision residential geothermal (water-source) packaged heat pump", notes: ["N = Envision; D = Dual Capacity, S = Single Speed; V = Vertical, H = Horizontal; next 3 digits = unit capacity","Then vintage A/B, voltage 1 = 208-230/60/1, hot water option 0/1/3/4, fan 0-3, coax C/N, discharge, return, optional AP filter","Longer NDV/NSV model numbers (16 characters) are the later 5 Series 500A11 with Aurora controls, not this series","Source: WaterFurnace Envision Residential Installation Manual IM1000AN 12/09, Model Nomenclature p.4"] },
   // --- end triage additions ---
   // ---- v312: library gap audit (Andy 2026-10-16, "push the gaps when tests pass") - each family checked against its manual's model list or nomenclature ----
   { re: /^28[69]BNA0(24|36|48|60)/, brand: "Carrier", equipment: "Condenser/Heat Pump", series: "Bryant Evolution Series 286B / 289B 2-stage heat pump with Puron (R-410A), 2 to 5 tons - 286BNA / 289BNA 024-060", notes: ["Table 5 lists one model plug per size: 286BNA024 HK70EZ041 through 289BNA060 HK70EZ016. Source: Bryant II286-289B-07 p10.","On 286B the outdoor fan is a PSC motor. On 289B it is an ECM motor run by PWM outputs from the control board. Source: II286-289B-07 p7.","Can be wired to an Evolution control or a standard 2-stage thermostat. Source: II286-289B-07 p1."] },
@@ -11606,6 +11607,14 @@ const OCR_LETTER_TO_DIGIT = { O: "0", D: "0", Q: "0", I: "1", L: "1", T: "1", Z:
 // Plausible re-reads of a garbled model: every combination of turning the
 // digit-lookalike letters back into digits, fewest changes first (most likely
 // re-read first). Bounded so a long string can't explode.
+// 1202 (James's old Rheem RGDD-08EE-GR furnace read RGDD08EEGR): turning its D into 0 landed
+// on the Generac RG liquid-cooled pattern as "RG0008EEGR" - a furnace shown as a generator.
+// A Generac RG model always carries its kW after RG0 (RG022 ... RG080), never "00", so a
+// re-read that makes RG00 is not a Generac. Re-reads only; an exact library match is untouched.
+function ocrRereadOk(cand, p) {
+  if (p && p.brand === "Generac" && /^RG00/.test(cand)) return false;
+  return true;
+}
 function ocrModelCandidates(model) {
   const chars = model.split("");
   const pos = [];
@@ -11699,7 +11708,7 @@ function identifyModel(rawModel, rawSerial, brandHint, photoId, opts) {
   // nothing, so this can never invent a unit.
   for (const cand of ocrModelCandidates(model)) {
     for (const p of MODEL_PATTERNS) {
-      if (p.re.test(cand)) {
+      if (p.re.test(cand) && ocrRereadOk(cand, p)) {
         if (log) trackEvent("OCR re-read: " + model + " -> " + cand + " = " + p.brand + " " + p.series);
         return {
           model: cand, serial,
@@ -12448,7 +12457,7 @@ function ocrCleanModelPrefix(raw) {
     for (const cand of ocrModelCandidates(s)) {
       p = ocrLibraryPattern(cand);
       // the same digit-for-letter re-read identifyModel() makes (O->0, S->5...)
-      if (!p) continue;
+      if (!p || !ocrRereadOk(cand, p)) continue;
       const n = cand.match(p.re)[0].length;
       let edits = 0;
       for (let k = 0; k < n; k++) if (cand[k] !== s[k]) edits++;
@@ -16483,7 +16492,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v505";
+const APP_VERSION = "v506";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
