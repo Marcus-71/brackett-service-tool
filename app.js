@@ -11016,6 +11016,10 @@ const MODEL_PATTERNS = [
   // v443 (Andy 2026-11-17 "pull the models that we didn't have"): Cameron's two 1993-94 ICP plates (photos bcni95 11/16, CA9024VKA2 10/9). No ICP literature for these exists publicly (three searches), so the entry holds only what the rating plates print; no tonnage is shown (decodeCapacity).
   { re: /^N?CA90(?:24VKA2|36VKC1)/, brand: "ICP", equipment: "Condenser/Heat Pump", series: "Inter-City Products split-system air conditioner (cooling only), R-22, built 1993-94 in LaVergne TN - known only from two rating plates; no ICP literature found", notes: ["The plate shows two forms of one number: MODEL NO. CA9036VKC1 and MFR. NO. NCA9036VKC1 (CA9024VKA2 / NCA9024VKA2 on the 1993 plate).", "Use the rating plate for charge and electrical data. CA9036VKC1 plate (6/94): R-22 shipping charge 97 oz; 208/230 V 1 ph; minimum circuit ampacity 20.6; max fuse or HACR breaker 35 A; compressor RLA 15.4, LRA 88; fan 1/3 HP, 1.4 FLA; design pressure high 300 / low 150 psig.", "Read the CA9024VKA2 figures from its own plate - they are different, and that plate is faded.", "The plate does not print capacity or SEER. For the total operating charge the plate points to the tech sheet or installation instructions, which could not be found.", "Not the 2012-on (C,H,T)CA9 two-stage R-410A air conditioner - that is a different unit with a longer model number (CCA936GKA100).", "WARNING printed on the 1993 plate: single pole contactor - it does not break all power. All disconnects must be off to remove power from this unit and the indoor unit.", "Source: unit rating plates, Inter-City Products Corporation (USA), LaVergne TN."] },
   { re: /^N[DS][VH]\d{3}[AB]1[0134][0-3][CN][TSEBR][LR](AP)?$/, brand: "WaterFurnace", equipment: "Condenser/Heat Pump", series: "Envision residential geothermal (water-source) packaged heat pump", notes: ["N = Envision; D = Dual Capacity, S = Single Speed; V = Vertical, H = Horizontal; next 3 digits = unit capacity","Then vintage A/B, voltage 1 = 208-230/60/1, hot water option 0/1/3/4, fan 0-3, coax C/N, discharge, return, optional AP filter","Longer NDV/NSV model numbers (16 characters) are the later 5 Series 500A11 with Aurora controls, not this series","Source: WaterFurnace Envision Residential Installation Manual IM1000AN 12/09, Model Nomenclature p.4"] },
+  // 12-03 scan check (Ron's ICP N9MP2075B12B1, Sep 2003 plate, no library entry - read as "NIMP2075B1281"): ICP *9MP
+  // multipoise 90%+ furnaces. Nomenclature from ICP Installation/TSM 440 01 1024 04 p.59; full model numbers on p.47-58
+  // (N9MP1050B12C2 ... N9MP2125J20C2, N9MPD100J20A2) and in 440 01 1021 02 p.47-58 (N9MP2075B12C1 etc.).
+  { re: /^[CHNT]9MP[12D](?:040|050|060|075|080|100|125)[BFJL]/, brand: "ICP", equipment: "Gas Furnace", series: "Heil / Tempstar / Comfortmaker / Arcoaire / Day & Night / KeepRite *9MP multipoise 90%+ condensing gas furnace (N9MP1 one pipe, N9MP2 two pipe, *9MPD one or two pipe)", notes: ["Read N9MP2075B12B1 as: N = ICP brand letter (C, H, T = other ICP brands), 9 = condensing 90%+, MP = multiposition (up / down / horizontal), 2 = two pipe (1 = one pipe, D = one or two pipe; the C2 manual lists the N9MP2 as dual certified), 075 = nominal input in MBtuh (75,000 BTU/h), B = cabinet width (B 15.5 in, F 19.1 in, J 22.8 in, L 24.5 in), 12 = cooling airflow (08 = 800, 12 = 1200, 14 = 1400, 16 = 1600, 20 = 2000 CFM), then the marketing letter (major change) and engineering revision digit.", "Inputs listed for this family: 040, 050, 060, 075, 080, 100, 125 (spec tables: 40,000 to 125,000 BTU/h input, the same as the code; 075 = 75,000 in, 68,000 out on the N9MP1 / N9MP2 C-series). The manuals found cover the C1 / C2 / A2 series; older A / B series plates follow the same layout.", "The marketing letter matters for parts: read the full model and serial from the rating plate before ordering.", "Source: ICP Installation, Start-up, Operating and Service and Maintenance Instructions 440 01 1024 04, Product Nomenclature p.59; model lists p.47-58; 440 01 1021 02 p.47-58."] },
   // --- end triage additions ---
   // ---- v312: library gap audit (Andy 2026-10-16, "push the gaps when tests pass") - each family checked against its manual's model list or nomenclature ----
   { re: /^28[69]BNA0(24|36|48|60)/, brand: "Carrier", equipment: "Condenser/Heat Pump", series: "Bryant Evolution Series 286B / 289B 2-stage heat pump with Puron (R-410A), 2 to 5 tons - 286BNA / 289BNA 024-060", notes: ["Table 5 lists one model plug per size: 286BNA024 HK70EZ041 through 289BNA060 HK70EZ016. Source: Bryant II286-289B-07 p10.","On 286B the outdoor fan is a PSC motor. On 289B it is an ECM motor run by PWM outputs from the control board. Source: II286-289B-07 p7.","Can be wired to an Evolution control or a standard 2-stage thermostat. Source: II286-289B-07 p1."] },
@@ -11159,6 +11163,10 @@ function decodeCapacity(model, equipment, series) {
     // v446: Lennox ML197: the digits are the true input, 030 included (Product Specifications Form 211302 p.11).
     const ml197 = model.match(/^ML197UH(030|060|080)/);
     if (ml197) return `${parseInt(ml197[1],10)},000 BTU/h input (Lennox Form 211302)`;
+    // 12-03 scan check (Ron's N9MP2075B12B1): ICP *9MP input digits are "Input (Nominal MBTUH)" (ICP 440 01 1024 04
+    // p.59). 050 / 075 / 125 were not in the general list below, so these showed no size at all.
+    const icp9mp = model.match(/^[CHNT]9MP[12D](040|050|060|075|080|100|125)[BFJL]/);
+    if (icp9mp) return `~${parseInt(icp9mp[1],10)},000 BTU/h input (ICP nomenclature: nominal input)`;
     // v312: Bryant 395CAV puts the blower size first (395CAV060136 = 060 blower, 136 input class).
     // v502 (size audit 2026-12-02): the 395CAV input class is nominal - 045 = 44,000, 070 = 66,000, 091 = 88,000, 111 = 110,000,
     // 135 = 132,000, 155 = 154,000 (PDS 395CAV.40.7 p.4-5 "Input Btuh"). It showed 395CAV036070 as ~70,000.
@@ -12397,6 +12405,11 @@ const OCR_TAIL_FORMATS = [
   // airflow) varies and is left as read. valid: the cabinet code must be one of the four pairs (V1T7 is not V11);
   // keepTo 9: a read that breaks after the input keeps 59TP6B080 (the size) as "check the tag".
   { fam: /^59TP[0-9][A-Z0-9]/, pos: ["5", "9", "T", "P", "567", "ABC", "01", "02468", "0", "EV", "12", "147"], open: true, keepTo: 9, valid: /^59TP[567][ABC](040|060|080|100|120)[EV](14|17|21|24)/, validLen: 12 },
+  // 12-03 scan check (Ron's ICP N9MP2075B12B1, read "NIMP2075B1281" and shown as a model): ICP *9MP furnaces are
+  // brand C|H|N|T, 9, MP, pipes 1|2|D, input 040 050 060 075 080 100 125, cabinet B|F|J|L, airflow 08 12 14 16 20,
+  // marketing letter, revision digit (ICP 440 01 1024 04 p.59 nomenclature). An I read for the 9 is the 9.
+  // keepTo 9: a read that breaks after the cabinet letter keeps N9MP2075B (the size) as "check the tag".
+  { fam: /^[CHNT][9I]MP[12D]/, pos: ["CHNT", "9", "M", "P", "12D", "01", "0245678", "05", "BFJL", "12", "02468", "@", "#"], open: true, swap: { 1: { I: "9" } }, keepTo: 9, valid: /^[CHNT]9MP[12D](040|050|060|075|080|100|125)[BFJL](08|12|14|16|20)/, validLen: 11 },
 ];
 function ocrCheckTail(model) {
   const f = OCR_TAIL_FORMATS.find(x => x.fam.test(model));
@@ -16492,7 +16505,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v507";
+const APP_VERSION = "v508";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
