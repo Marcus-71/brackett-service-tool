@@ -12309,6 +12309,17 @@ function ocrFuzzyLibrary(s) {
     for (const [i, ch] of edits) c[i] = ch;
     const cand = c.join(""), p = ocrLibraryPattern(cand);
     if (!p || ocrMatchTier(p) < 2) continue;
+    // 12-03 scan check (Ron's Lennox SLP99UH070XV36B-03, read "SLPISUHO70..." and shown as SLP98UH070...):
+    // a lookalike that could be two different characters at the same spot, both fitting the SAME family
+    // (S -> 8 or 9 in ^SLP9[89]), is a coin toss, not a read. A blank beats a wrong model.
+    // Only where the family lists that choice itself ([89]: SLP98 vs SLP99 are different units); a free
+    // [0-9] slot (59SC5B... read 59SCSB...) is left to the size checks as before.
+    const picks = (p.re.source.match(/\[[0-9]{2,4}\]/g) || []).map(k => k.slice(1, -1));
+    if (edits.some(([i, ch]) => OCR_CONFUSABLE[s[i]].split("").some(o => {
+      if (o === ch || !picks.some(k => k.includes(ch) && k.includes(o))) return false;
+      const c2 = c.slice(); c2[i] = o;
+      return ocrLibraryPattern(c2.join("")) === p;
+    }))) continue;
     // v350: I read for 9 (Vern's TM9E "TMIE080...", Nick's PG9MAA "PGIMAA...") only where the
     // family itself spells a 9 at that spot; the bits are then those of that spelled-out family.
     const nine = edits.filter(([i, ch]) => ch === "9" && s[i] === "I");
@@ -16576,7 +16587,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v509";
+const APP_VERSION = "v510";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
