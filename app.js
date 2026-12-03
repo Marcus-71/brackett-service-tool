@@ -12427,6 +12427,15 @@ const OCR_TAIL_FORMATS = [
   // product specifications Form 211080 p2 model number decode), then S or M. An E, G or B read for the 6 is the 6.
   // keepTo 8: a read that breaks after the S keeps MWLD009S (the size) as "check the tag".
   { fam: /^M[WM][LPH]D[0-9OIBSEG]{3}S/, pos: ["M", "WM", "LPH", "D", "#", "#", "#", "S", "6", "SM"], open: true, swap: { 8: { E: "6", G: "6", B: "6" } }, keepTo: 8 },
+  // 12-03 scan check (Ron's Daikin DM97MC0803BNAB plate, glare on the 3: the phone read "DM97MC00802BNAB" and the
+  // bench "DM97MC0802BNAB", both shown as a sure model): Daikin DM97MC / DC97MC modulating furnaces are D, M|C, 97MC,
+  // size 060 080 100 120 (input, by Goodman/Daikin convention), a digit 3|4|5 (airflow, same convention), cabinet
+  // B|C|D (17.5 / 21 in / D width, p.20-21), N, then revision letters. Only five combinations exist: 0603B 0803B
+  // 0804C 1005C 1205D (Daikin install manual IOD-2007: vent table p.17, filter table p.34, temperature-rise p.40,
+  // airflow p.41 - DM97MC0603BN* ... DM97MC1205DN*, DC97MC0603BN* ... DC97MC1005CN*; Fable checker 12-03). Only the
+  // format is checked (other manual revisions may list other combinations): a digit other than 3|4|5 after the size
+  // keeps DM97MC080 (the input size) as "check the tag" - 080 comes as 0803B and 0804C, so that digit is never guessed.
+  { fam: /^D[MC]97MC[0-9OIBS]/, pos: ["D", "MC", "9", "7", "M", "C", "01", "0268", "0", "345", "BCD", "N", "@", "@"], open: true, keepTo: 9 },
 ];
 function ocrCheckTail(model) {
   const f = OCR_TAIL_FORMATS.find(x => x.fam.test(model));
@@ -16593,7 +16602,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v512";
+const APP_VERSION = "v513";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
