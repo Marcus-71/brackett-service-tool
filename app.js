@@ -12421,6 +12421,12 @@ const OCR_TAIL_FORMATS = [
   // marketing letter, revision digit (ICP 440 01 1024 04 p.59 nomenclature). An I read for the 9 is the 9.
   // keepTo 9: a read that breaks after the cabinet letter keeps N9MP2075B (the size) as "check the tag".
   { fam: /^[CHNT][9I]MP[12D]/, pos: ["CHNT", "9", "M", "P", "12D", "01", "0245678", "05", "BFJL", "12", "02468", "@", "#"], open: true, swap: { 1: { I: "9" } }, keepTo: 9, valid: /^[CHNT]9MP[12D](040|050|060|075|080|100|125)[BFJL](08|12|14|16|20)/, validLen: 11 },
+  // 12-03 scan check (Ron's blurry Lennox MWLD009S6S-1P outdoor plate, read "MWLDO0SSES" / "MWLD009SES" and shown as a
+  // model with no 009 figures): Lennox "Powered by Samsung" 4th-gen mini-splits are M, W|M, L|P|H, D, a 3-digit size,
+  // S, 6 (the R-32 generation: MWLD009S6S-1P is "S" standard efficiency, "6" R-32, "S" single circuit - Lennox
+  // product specifications Form 211080 p2 model number decode), then S or M. An E, G or B read for the 6 is the 6.
+  // keepTo 8: a read that breaks after the S keeps MWLD009S (the size) as "check the tag".
+  { fam: /^M[WM][LPH]D[0-9OIBSEG]{3}S/, pos: ["M", "WM", "LPH", "D", "#", "#", "#", "S", "6", "SM"], open: true, swap: { 8: { E: "6", G: "6", B: "6" } }, keepTo: 8 },
 ];
 function ocrCheckTail(model) {
   const f = OCR_TAIL_FORMATS.find(x => x.fam.test(model));
@@ -16587,7 +16593,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v511";
+const APP_VERSION = "v512";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
