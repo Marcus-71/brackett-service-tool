@@ -10250,6 +10250,10 @@ const MODEL_PATTERNS = [
   { re: /^TRX-?JFNC/, brand: "Kohler", equipment: "Transfer Switch", series: "Kohler (Rehlko) Model TRX automatic transfer switch, 100-200 A (for RDC2 / DC2 generator sets)", notes: ["Model TRX: open in Generators - Kohler tab for the switch's wiring, lug torque, fault messages and manuals.", "The switch is controlled by the RDC2 / DC2 controller on the generator set over RBUS (A, B, PWR, COM). ATS faults show on the generator controller."] },
   // v450: Rehlko 25CCL / 30CCL industrial sets (spec sheets G4-326 / G4-327) were read as a Carrier 25-series unit. The lookahead leaves Carrier-shaped numbers alone.
   { re: /^(25|30)CCL(?![A-Z]*\d(18|24|30|36|42|48|60))/, brand: "Kohler", equipment: "Generator", series: "Rehlko (Kohler) 25CCL / 30CCL industrial gas generator set, 25-30 kW, APM402 controller", notes: ["Liquid-cooled industrial set with the APM402 controller - not a residential RDC2 unit. Spec sheets G4-326 (25CCL) and G4-327 (30CCL)."] },
+  // 12-04 scan check (Vern's Carrier standby generator plate, serial 1706V18558, barcode ASPCS1CCL025-A01): the phone read
+  // "ASPCS1CCL025" off the MODEL # box but dropped it because no pattern knew it. Only what the plate itself prints is used here;
+  // no Carrier document for this exact model was found, so no kW figure is given (the plate's KW box was out of frame).
+  { re: /^ASPCS1CCL025/, brand: "Carrier", equipment: "Generator", series: "Carrier / Bryant standby generator (plate maker CAC / BDP, Indianapolis IN)", notes: ["The plate names the maker as CAC / BDP (Carrier Corporation, Indianapolis), which builds for both Carrier and Bryant; check the cabinet badge for the brand.", "The plate reads 1PH, 60Hz, 1800 RPM, Class F insulation, rainproof enclosure, 'for standby service', max. load unbalance 50%.", "Read the kW, volts and amps from the boxes on the right side of the plate; no Carrier or Bryant spec sheet for ASPCS1CCL025 was found to confirm them.", "The bar code line on the plate reads ASPCS1CCL025-A01."] },
   // v450 (Andy 2026-11-17 "do the next five on the list"): Generac transfer switches of the Fuse Control Module line (G0099xxx) were being
   // called an air-cooled generator by the G0 lines far below. Amps are NOT readable from the digits - see GENERAC_ATS_AMPS in decodeCapacity.
   // Owner's manuals A0009313194 / A0010615792 / A0010615789 / A0010615780 / A0010615774 / A0010615785 (model lists on p.2 of each).
@@ -16622,7 +16626,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v516";
+const APP_VERSION = "v517";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
