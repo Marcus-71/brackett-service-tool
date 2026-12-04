@@ -11022,6 +11022,10 @@ const MODEL_PATTERNS = [
   // multipoise 90%+ furnaces. Nomenclature from ICP Installation/TSM 440 01 1024 04 p.59; full model numbers on p.47-58
   // (N9MP1050B12C2 ... N9MP2125J20C2, N9MPD100J20A2) and in 440 01 1021 02 p.47-58 (N9MP2075B12C1 etc.).
   { re: /^[CHNT]9MP[12D](?:040|050|060|075|080|100|125)[BFJL]/, brand: "ICP", equipment: "Gas Furnace", series: "Heil / Tempstar / Comfortmaker / Arcoaire / Day & Night / KeepRite *9MP multipoise 90%+ condensing gas furnace (N9MP1 one pipe, N9MP2 two pipe, *9MPD one or two pipe)", notes: ["Read N9MP2075B12B1 as: N = ICP brand letter (C, H, T = other ICP brands), 9 = condensing 90%+, MP = multiposition (up / down / horizontal), 2 = two pipe (1 = one pipe, D = one or two pipe; the C2 manual lists the N9MP2 as dual certified), 075 = nominal input in MBtuh (75,000 BTU/h), B = cabinet width (B 15.5 in, F 19.1 in, J 22.8 in, L 24.5 in), 12 = cooling airflow (08 = 800, 12 = 1200, 14 = 1400, 16 = 1600, 20 = 2000 CFM), then the marketing letter (major change) and engineering revision digit.", "Inputs listed for this family: 040, 050, 060, 075, 080, 100, 125 (spec tables: 40,000 to 125,000 BTU/h input, the same as the code; 075 = 75,000 in, 68,000 out on the N9MP1 / N9MP2 C-series). The manuals found cover the C1 / C2 / A2 series; older A / B series plates follow the same layout.", "The marketing letter matters for parts: read the full model and serial from the rating plate before ordering.", "Source: ICP Installation, Start-up, Operating and Service and Maintenance Instructions 440 01 1024 04, Product Nomenclature p.59; model lists p.47-58; 440 01 1021 02 p.47-58."] },
+  // 12-04 scan check (Vern's 1999 Amana GUCA115AX50 plate, P1228906F, shot sideways and soft - phone read nothing, and
+  // typing the model found nothing): Amana GUCA family. All six models and their P-numbers are printed on the cover of
+  // Amana parts manual RP6610016 Rev. 1 (September 1999), "GUCA Gas Furnace".
+  { re: /^GUCA(?:045AX30|070AX[34]0|090AX[45]0|115AX50)/, brand: "Amana", equipment: "Gas Furnace", series: "Amana GUCA gas furnace (late 1990s, Amana Heating and Air Conditioning, Fayetteville TN)", notes: ["Models in this family: GUCA045AX30, GUCA070AX30, GUCA070AX40, GUCA090AX40, GUCA090AX50, GUCA115AX50. Each model was built under two manufacturing numbers (P12275xxF or P12289xxF; GUCA115AX50 = P1227506F or P1228906F); the plate's NO./REFERENCE line shows the one for that unit.", "The GUCA115AX50 plate (serial 9912...) is marked Category IV (ANSI Z21.47 / CAN/CGA-2.3).", "Parts are listed by the manufacturing (P) number, so read it with the model before ordering.", "Use the rating plate for input, output, gas pressures and temperature rise; no Amana spec sheet for the GUCA was found.", "Source: Amana GUCA Gas Furnace Parts manual RP6610016 Rev. 1, September 1999, cover (models and manufacturing numbers)."] },
   // --- end triage additions ---
   // ---- v312: library gap audit (Andy 2026-10-16, "push the gaps when tests pass") - each family checked against its manual's model list or nomenclature ----
   { re: /^28[69]BNA0(24|36|48|60)/, brand: "Carrier", equipment: "Condenser/Heat Pump", series: "Bryant Evolution Series 286B / 289B 2-stage heat pump with Puron (R-410A), 2 to 5 tons - 286BNA / 289BNA 024-060", notes: ["Table 5 lists one model plug per size: 286BNA024 HK70EZ041 through 289BNA060 HK70EZ016. Source: Bryant II286-289B-07 p10.","On 286B the outdoor fan is a PSC motor. On 289B it is an ECM motor run by PWM outputs from the control board. Source: II286-289B-07 p7.","Can be wired to an Evolution control or a standard 2-stage thermostat. Source: II286-289B-07 p1."] },
@@ -16618,7 +16622,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v515";
+const APP_VERSION = "v516";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
