@@ -10534,7 +10534,9 @@ const MODEL_PATTERNS = [
   { re: /^(GMS|GDS|GHS|GME|GMH|GDH)8[0-9]/, brand: "Goodman", equipment: "Gas Furnace", series: "Goodman 80% furnace (GMS8/GDS8/GHS8 single-stage, GME8/GMH8/GDH8 two-stage — prior generation)", notes: ["Goodman flash codes in Error Codes apply."] },
   // 90-95% legacy lineup, confirmed against Goodman's own spec sheets
   // (SS-GMV95, SS-GMH95, SS-GKS9) and install manual GMH95/GCH95/GME95/GCH9.
-  { re: /^(GMV9|GCV9|GMH9|GCH9|GME9|GKS9)[0-9]?/, brand: "Goodman", equipment: "Gas Furnace", series: "Goodman 90-95% furnace (GKS9 single-stage, GMH95/GME95 two-stage, GMV95 variable-speed — prior generation)", notes: ["Goodman flash codes in Error Codes apply."] },
+  // 12-04 scan check (an Amana AMH950703BXAC plate, read nothing): Amana AMH95 is the Amana-brand GMH95 - same
+  // nomenclature and the same 46,000-115,000 inputs (Amana SS-AMH95 p.2 nomenclature, p.3 specifications).
+  { re: /^(GMV9|GCV9|GMH9|GCH9|GME9|GKS9|AMH95)[0-9]?/, brand: "Goodman", equipment: "Gas Furnace", series: "Goodman 90-95% furnace (GKS9 single-stage, GMH95/GME95 two-stage, GMV95 variable-speed; Amana AMH95 two-stage — prior generation)", notes: ["Goodman flash codes in Error Codes apply."] },
   { re: /^(GSC1[3-6]|GSH1[3-6])/, brand: "Goodman", equipment: "Condenser/Heat Pump", series: "Goodman GSC/GSH condenser or heat pump (13-16 SEER — prior generation, R-22 and early R-410A)", notes: ["Service manual RS6200006 family applies; check the data plate for refrigerant type before gauging up."] },
   { re: /^(CAPF|CAPT|CAUF|CHPF|CSCF)[0-9]/, brand: "Goodman", equipment: "Other", series: "Goodman/Amana/Daikin cased evaporator coil (CAPF/CAPT/CAUF/CHPF/CSCF)", notes: ["Coil-only tag: the matching outdoor unit's data plate carries the system charge and electrical specs.", "Metering device decides the charging method: piston/fixed orifice = charge by SUPERHEAT (chart method in Troubleshoot and the Charging Calc), TXV or EEV = charge by SUBCOOLING. Check which this coil actually has before pulling out gauges.", "CAPT models ship with a factory TXV (subcooling); the other families may be piston or field-added TXV - look at the liquid line entry."] },
   // Daikin-branded vertical cased coil — its install manual is in our library.
@@ -11182,8 +11184,9 @@ function decodeCapacity(model, equipment, series) {
     // 054/072/096/108/126/144 are Nortek (Frigidaire/Maytag/Gibson/Intertherm) furnace input codes.
     // v501 (size audit 2026-12-02): Goodman GMH95 codes are nominal - 045 = 46,000, 070 = 69,000, 090 = 92,000 BTU/h
     // (SS-GMH95 p.3 "GMH95 0453BXA 46,000"); GMVC95 090 = 92,000 high fire (SS-GMVC95 specifications).
-    const gmh = model.match(/^GMH95(045|070|090|115)/);
-    if (gmh) return { "045": "46,000", "070": "69,000", "090": "92,000", "115": "115,000" }[gmh[1]] + " BTU/h input (Goodman SS-GMH95)";
+    // 12-04: Amana AMH95 the same (SS-AMH95 p.3 "AMH95 0703BXA ... 69,000"; 0453BXA 46,000, 0904CXA 92,000, 1155DXA 115,000).
+    const gmh = model.match(/^([GA])MH95(045|070|090|115)/);
+    if (gmh) return { "045": "46,000", "070": "69,000", "090": "92,000", "115": "115,000" }[gmh[2]] + " BTU/h input (" + (gmh[1] === "A" ? "Amana SS-AMH95" : "Goodman SS-GMH95") + ")";
     if (/^[GA][MC]VC95090/.test(model)) return "92,000 BTU/h input on high fire (Goodman SS-GMVC95)";
     // v503 (size audit 2026-12-02, Lennox / Allied and Trane / York / Rheem groups):
     //  Allied PRPGE14 / PRPGN packaged gas-electric: digits 8-9 = tonnage, 3 digits after the dash = heat input x 1,000
@@ -12436,6 +12439,17 @@ const OCR_TAIL_FORMATS = [
   // format is checked (other manual revisions may list other combinations): a digit other than 3|4|5 after the size
   // keeps DM97MC080 (the input size) as "check the tag" - 080 comes as 0803B and 0804C, so that digit is never guessed.
   { fam: /^D[MC]97MC[0-9OIBS]/, pos: ["D", "MC", "9", "7", "M", "C", "01", "0268", "0", "345", "BCD", "N", "@", "@"], open: true, keepTo: 9 },
+  // 12-04 scan check (Ron's Lennox SLP98DF070XV36B-09, read "SLP98DF0070XV36B-09" with a doubled 0 and shown as a sure
+  // model): Lennox SLP98 / SLP99 furnaces are SL, P, 98|99, UH|DF, nominal gas heat input 070 090 110 135, then X (low
+  // NOx), V, cooling 36|48|60, cabinet B|C|D (Lennox Product Specifications 210577 SLP98UHV and 210578 SLP98DFV p.1
+  // "Model Number Identification": "070 = 66,000 Btuh"; model tables list 070 090 110 135 only; Fable checker 12-04).
+  // SLP99 and the no-X models (SLP98UH070V36B) come from the app's own model lists in brand-sensors.js / maint.js.
+  // The bench read of the same plate gave "SLP98DF070XV368-09" (cabinet B read as 8), also shown as sure: with the X or V
+  // read, the cooling digits and cabinet letter are checked too, so an 8 there is the B. A read that breaks inside the
+  // input is "check the tag" as read; one that breaks after it keeps SLP98DF070 (the size) as "check the tag" (keepTo 10).
+  { fam: /^SLP9[89][UD][HF][0-9OI]{3}X/, pos: ["S", "L", "P", "9", "89", "UD", "HF", "01", "1379", "05", "X", "V", "346", "068", "BCD"], open: true, keepTo: 10, valid: /^SLP9[89](UH|DF)(070|090|110|135)XV(36|48|60)[BCD]/, validLen: 15 },
+  { fam: /^SLP9[89][UD][HF][0-9OI]{3}V/, pos: ["S", "L", "P", "9", "89", "UD", "HF", "01", "1379", "05", "V", "346", "068", "BCD"], open: true, keepTo: 10, valid: /^SLP9[89](UH|DF)(070|090|110|135)V(36|48|60)[BCD]/, validLen: 14 },
+  { fam: /^SLP9[89][UD][HF]/, pos: ["S", "L", "P", "9", "89", "UD", "HF", "01", "1379", "05"], open: true, keepTo: 10, valid: /^SLP9[89](UH|DF)(070|090|110|135)/, validLen: 10 },
 ];
 function ocrCheckTail(model) {
   const f = OCR_TAIL_FORMATS.find(x => x.fam.test(model));
@@ -16604,7 +16618,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v514";
+const APP_VERSION = "v515";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
