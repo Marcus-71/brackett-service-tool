@@ -13341,7 +13341,9 @@ async function ocrTagTextPasses(file, onStatus) {
     // (MODELE, SERIE) sit to the RIGHT of the values on a bilingual plate (Cameron's TUC1).
     for (const w of noProbes ? [] : data.words || []) {
       const t = (w.text || "").toUpperCase();
-      const m = t.match(/^(?:(MODEL|M0DEL|NODEL|M\/N)|(SERIAL|S\/N)|(MOD[EÈÉ]LE)|(S[EÈÉ]RIE))/);
+      // v514 (Vern 12-03, angled Generac sticker 0055251): the boxed label read "MODE|_" - the
+      // L lost in the box line. A bare MODE word followed by a box bar counts as the MODEL label.
+      const m = t.match(/^(?:(MODEL|M0DEL|NODEL|M\/N|MODE(?=[|_\]]))|(SERIAL|S\/N)|(MOD[EÈÉ]LE)|(S[EÈÉ]RIE))/);
       if (!m || w.bbox.y1 - w.bbox.y0 < 6) continue;
       const kind = m[1] || m[3] ? "model" : "serial", fr = !!(m[3] || m[4]);
       if (anchors.filter(a => a.kind === kind).length >= 4) continue;
@@ -16602,7 +16604,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v513";
+const APP_VERSION = "v514";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
