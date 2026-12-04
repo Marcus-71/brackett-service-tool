@@ -10639,6 +10639,8 @@ const MODEL_PATTERNS = [
   { re: /^675CNWB(24|30|36|42|48|60)(060|090|115|130)/, brand: "Carrier", equipment: "Other", series: "Bryant 675C-B single-packaged HYBRID HEAT dual fuel - R-454B (Puron Advance), 13.4 SEER2, 81% AFUE, 2 to 5 ton", notes: ["Read 675CNWB48115N as 675C N (208/230-1-60) W (variations) B (major series) 48 (4 ton) 115 (115,000 BTU/h; 130 = 127,000), then A = standard / N = Low NOx and the minor series (PDS675C-07 p.3).","Product Data PDS675C-07 (public, shareddocs.com) - not yet in Manuals."] },
   { re: /^PH5G[NPE]AB(24|30|36|42|48|60)000/, brand: "Carrier", equipment: "Other", series: "Payne PH5G-B single-packaged heat pump - R-454B, 13.4 SEER2, 2 to 5 ton", notes: ["Read PH5GNAB24000 as PH5G (single packaged heat pump) N (208/230-1-60; P = 208/230-3-60, E = 460-3-60) A (N/A) B (major series) 24 (2 ton) 000 (heat input N/A), then brand name and minor series (SSG-PH5G-08 p.2).","Product Data SSG-PH5G-08 (public, shareddocs.com) - not yet in Manuals."] },
   { re: /^PY5G[NPE]AB(24|30|36|42|48|60)(040|060|090|115|130)/, brand: "Carrier", equipment: "Other", series: "Payne PY5G-B single-packaged air conditioner + gas furnace - R-454B, 13.4 SEER2, 81% AFUE, 2 to 5 ton", notes: ["Model list SSG-PY5G-05 p.4 (nomenclature p.3): PY5G + N / P / E (voltage) + A + B + size 24-60 + heat 040-130, then A = standard / N = Low NOx. The nomenclature prints 'N - Low NOx (N/A)' but the p.4 list includes 34 Low NOx numbers ending in N. Its product data is already in Manuals (match PY5G)."] },
+  // 12-04 scan check (Ron's 50VT-B36---30TP plate, serial 1315C48504): 50VT-B / -C single-packaged heat pump, R-410A.
+  { re: /^50VT-?[BC](24|30|36|42|48|60)/, brand: "Carrier", equipment: "Other", series: "Carrier Comfort 50VT single-packaged heat pump - R-410A (Puron), 2 to 5 ton", notes: ["Carrier's published model chart is for the 50VT-C. A 50VT-B plate (50VT-B36---30TP) has the same layout, so the 2 digits after the series letter read the same way: 24 = 2, 30 = 2.5, 36 = 3, 42 = 3.5, 48 = 4, 60 = 5 ton.", "50VT-C chart, general code list: after the size, --- = N/A, then electrical 3 = 208/230-1-60, 5 = 208/230-3-60, 6 = 460-3-60, then the minor series, then options (TP = tin plated indoor coil hairpins, single phase only; LT = 2% air leakage, tin plated hairpins and louver metal outdoor grille). On the C, three-phase is only sizes 36-60.", "Charge, amps and other figures: read them off this unit's rating plate (FACTORY CHARGED lbs / kg box), not the 50VT-C tables - a B36 plate printed 9.9 lb where the C size 36 lists 8.9 lb. Check charge per the unit's charging chart / installation instructions.", "Carrier Owner's Information Manual OM50VT-05 (2-5 nominal tons, sizes 24-60)."] },
   { re: /^(48|50)(ES|EZ|VL|VT|VG|SD|GC|TC|HC|LC|NG|FE|GE)[A-Z0-9-]/, brand: "Carrier", equipment: "Other", series:"Carrier/Bryant packaged unit (48 = gas-electric, 50 = electric/heat pump; NG = R-454B residential 2-stage gas-electric, FE/GE = R-454B WeatherMaker light-commercial rooftop)", notes: ["On 48TC/48HC/Bryant 580J rooftops, the IGC board flash codes (1-9, steady, off) are in Error Codes.", "48/50FE and 48/50GE light-commercial rooftops use the SystemVu control (R-454B) with its own troubleshooting doc, NOT the IGC flash codes."] },
   { re: /^5(51|59|81|82)L/, brand: "Carrier", equipment: "Other", series: "Bryant Legacy/Preferred light-commercial packaged rooftop, R-454B - 559L / 551L electric-cool or heat pump, 582L / 581L gas-electric (~5.5-15 ton)", notes: ["R-454B light-commercial rooftop - separate numbering from the 48/50 residential line. Board present; work it from the unit's own service literature (product data PDS582-559L).", "Not a residential split - expect 3-phase power and a light-commercial parts path."] },
   // Confirmed against Carrier's own residential AC/HP service manual (24-25-2SM)
@@ -11307,6 +11309,11 @@ function decodeCapacity(model, equipment, series) {
   if (ve) return ve[1] + "K unit (size name used in VHE install manual 6746780-UIM-A-0326; no VHE nomenclature or tonnage is published)";
   // v453: Carrier R-454B small packaged -B units - positions after B = size, then (48 only) the heat input; 130 is a 127,000 BTU/h
   // furnace (nomenclature pages 50NT-08PD p.2, 50NL-06PD p.2, 50NR-06PD p.2, 48NT-B-07PD p.3, 48NL-05PD p.3, 48NR-04PD p.3, 48NG-05PD p.3).
+  // 12-04 scan check (Ron's 50VT-B36---30TP plate): Carrier 50VT-B / -C R-410A packaged heat pump, the 2 digits after the series
+  // letter = nominal cooling 24 = 2.0 ... 60 = 5.0 tons (50VT-C Product Data p.2 Model Number Nomenclature; Owner's Manual
+  // OM50VT-05: "2-5 Nominal Tons (Sizes 24-60)"; no B chart found - the B plate has the same layout; Fable checker 12-04).
+  const cvt = model.match(/^50VT-?[BC](24|30|36|42|48|60)/);
+  if (cvt) { const btu = parseInt(cvt[1], 10); return `${btu / 12} ton (${btu},000 BTU/h nominal cooling)`; }
   const cpk = model.match(/^(?:50N[LRT]-?B(24|30|36|42|48|60)|48N(?:G[-NU]?|[LRT][-N]?)B(24|30|36|42|48|60)(040|060|090|115|130))/);
   if (cpk) {
     const btu = parseInt(cpk[1] || cpk[2], 10), heat = cpk[3] ? { "040": "40,000", "060": "60,000", "090": "90,000", "115": "115,000", "130": "127,000" }[cpk[3]] : "";
@@ -16626,7 +16633,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v517";
+const APP_VERSION = "v518";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
