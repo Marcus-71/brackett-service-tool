@@ -12465,6 +12465,12 @@ const OCR_TAIL_FORMATS = [
   { fam: /^SLP9[89][UD][HF][0-9OI]{3}X/, pos: ["S", "L", "P", "9", "89", "UD", "HF", "01", "1379", "05", "X", "V", "346", "068", "BCD"], open: true, keepTo: 10, valid: /^SLP9[89](UH|DF)(070|090|110|135)XV(36|48|60)[BCD]/, validLen: 15 },
   { fam: /^SLP9[89][UD][HF][0-9OI]{3}V/, pos: ["S", "L", "P", "9", "89", "UD", "HF", "01", "1379", "05", "V", "346", "068", "BCD"], open: true, keepTo: 10, valid: /^SLP9[89](UH|DF)(070|090|110|135)V(36|48|60)[BCD]/, validLen: 14 },
   { fam: /^SLP9[89][UD][HF]/, pos: ["S", "L", "P", "9", "89", "UD", "HF", "01", "1379", "05"], open: true, keepTo: 10, valid: /^SLP9[89](UH|DF)(070|090|110|135)/, validLen: 10 },
+  // 12-04 daily (Ron's Carrier 50VT-B36---30TP plate, 3:33 PM: the bench zoom re-read "50VT-836---30" replaced the full
+  // photo's right read 50VT-B36-30TP, and the 8 sent it to the generic Carrier packaged entry with no size): Carrier 50VT
+  // packaged heat pumps are 50VT, a dash, series letter B|C, size 24 30 36 42 48 60 (50VT-C Product Data A09034 p.2 Model
+  // Number Nomenclature; the 50VT pattern above). An 8 read for the series letter is the B. A read that breaks in the
+  // size keeps 50VT (no size) as "check the tag" as read. The electrical / option letters after it are left as read.
+  { fam: /^50VT-[0-9A-Z]{3}/, pos: ["5", "0", "V", "T", "-", "BC", "2346", "02468"], open: true, valid: /^50VT-[BC](24|30|36|42|48|60)/, validLen: 8 },
 ];
 function ocrCheckTail(model) {
   const f = OCR_TAIL_FORMATS.find(x => x.fam.test(model));
@@ -16633,7 +16639,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v518";
+const APP_VERSION = "v519";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
