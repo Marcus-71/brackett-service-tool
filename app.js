@@ -11032,6 +11032,7 @@ const MODEL_PATTERNS = [
   // typing the model found nothing): Amana GUCA family. All six models and their P-numbers are printed on the cover of
   // Amana parts manual RP6610016 Rev. 1 (September 1999), "GUCA Gas Furnace".
   { re: /^GUCA(?:045AX30|070AX[34]0|090AX[45]0|115AX50)/, brand: "Amana", equipment: "Gas Furnace", series: "Amana GUCA gas furnace (late 1990s, Amana Heating and Air Conditioning, Fayetteville TN)", notes: ["Models in this family: GUCA045AX30, GUCA070AX30, GUCA070AX40, GUCA090AX40, GUCA090AX50, GUCA115AX50. Each model was built under two manufacturing numbers (P12275xxF or P12289xxF; GUCA115AX50 = P1227506F or P1228906F); the plate's NO./REFERENCE line shows the one for that unit.", "The GUCA115AX50 plate (serial 9912...) is marked Category IV (ANSI Z21.47 / CAN/CGA-2.3).", "Parts are listed by the manufacturing (P) number, so read it with the model before ordering.", "Use the rating plate for input, output, gas pressures and temperature rise; no Amana spec sheet for the GUCA was found.", "Source: Amana GUCA Gas Furnace Parts manual RP6610016 Rev. 1, September 1999, cover (models and manufacturing numbers)."] },
+  { re: /^80PJ(05|07|10|12|15)[EN][A-D]/, brand: "Weather King", equipment: "Gas Furnace", series: "Weather King 80PJ 80% upflow non-condensing gas furnace (second design series; Rheem family, parts list hosted at rheempartslists.net)", notes: ["Read 80PJ07EBR01 as 80 (efficiency, an 80% furnace) P (upflow non-condensing) J (second design series) 07 (heating input 75,000 BTU/h; 05 = 50,000, 10 = 100,000, 12 = 125,000, 15 = 150,000) E (the parts list says only \"E = Electric\"; N = \"Electric w/NOX\") B (blower: A = standard 11-6, B = standard 11-7, C = wide 11-10, D = standard 11-10) R (natural gas) 01 (nameplate label).", "Serial: gas code (2 characters), limit control, blower, heating element, special area requirement, motor horsepower, plant letter (F = Fort Smith, AR), 2 digits week, 2 digits year, then the production number. GE5D302F130507851 reads GE-5-D-3-0-2-F-13-05-07851 = Fort Smith, week 13 of 2005 (that plate's MFD 04/2005 agrees). The parts list's example serial has 16 characters with a 4-digit production number; that plate has 17, with a 5-digit production number.", "The parts list is printed under the Weather King name; the brand on the furnace's own plate may differ, so go by the plate.", "Parts and exploded views: Weather King 80PJ parts list 92-42803-80PJ (parts pages 4-9, exploded view page 10; hosted at rheempartslists.net).", "Source: Weather King 80PJ Parts List, 14-April-2009, 92-42803-80PJ, page 3 Model Number Explanation and Serial Number Explanation."] },
   // --- end triage additions ---
   // ---- v312: library gap audit (Andy 2026-10-16, "push the gaps when tests pass") - each family checked against its manual's model list or nomenclature ----
   { re: /^28[69]BNA0(24|36|48|60)/, brand: "Carrier", equipment: "Condenser/Heat Pump", series: "Bryant Evolution Series 286B / 289B 2-stage heat pump with Puron (R-410A), 2 to 5 tons - 286BNA / 289BNA 024-060", notes: ["Table 5 lists one model plug per size: 286BNA024 HK70EZ041 through 289BNA060 HK70EZ016. Source: Bryant II286-289B-07 p10.","On 286B the outdoor fan is a PSC motor. On 289B it is an ECM motor run by PWM outputs from the control board. Source: II286-289B-07 p7.","Can be wired to an Evolution control or a standard 2-stage thermostat. Source: II286-289B-07 p1."] },
@@ -11877,7 +11878,12 @@ function extractTagFields(text) {
   // v275: a "-" may sit between label and value: ocrNormDashes turns "M/N – G61MP" into "M/N-G61MP".
   // v311: NODEL / HODEL / MOOEL - OCR's misreads of the MODEL label on Dave's Carrier plate.
   const modelLabel = new RegExp("(?:MODEL|MODLE|M/N|MOD|M0DEL|NODEL|HODEL|MOOEL)" + FILLER + "[.:#/() -]*\\s*([A-Z0-9][A-Z0-9./-]{4,24})");
-  const serialLabel = new RegExp("(?:SERIAL|SER|S/N|5/N)" + FILLER + "[.:#/() -]*\\s*([A-Z0-9][A-Z0-9-]{5,24})");
+  // 1207 (Ron's Daikin DD97MC plate prints MODELE / REFERENCE / SERIE, French label only): "SERIE: 2508110815"
+  // was never taken as a label (SER then "IE:"), so a serial-shaped pick took the REFERENCE number 0270F20881.
+  // SERIE (not SERIES) is a serial label; so is "ERIE:" starting a line (the S cut off at the plate's edge).
+  // SERIE must start a word: Ron's Carrier 59TP plate read "USERIE 1620A62063" (a misread) under the right
+  // "Number 1623A62063", and a mid-word SERIE took it. (No lookbehind: older iPhone Safari cannot parse one.)
+  const serialLabel = new RegExp("(?:SERIAL|(?:^|[^A-Z])S[E\\u00C8\\u00C9]RIE(?!S)|^ERIE(?=\\s*:)|SER|S/N|5/N)" + FILLER + "[.:#/() -]*\\s*([A-Z0-9][A-Z0-9-]{5,24})");
   // A two-column header row ("MODEL NO.   SERIAL NO.") makes the MODEL label
   // capture the NEXT label word — a Trane plate scanned as model "SERIAL". Reject
   // the plate's own label words, and require a real model to carry a digit (every
@@ -11967,8 +11973,15 @@ function extractTagFields(text) {
     const prodLine = (l, i) => /^[^A-Z0-9]*PR[O0]D(?:UCT)?\b/.test(l) || prodIdx.has(i);
     const plain = [].concat(...lines.filter((l, i) => !prodLine(l, i)).map(l => l.match(/[A-Z0-9./-]{5,24}/g) || []));
     const tokens = plain.concat(...lines.filter((l, i) => prodLine(l, i)).map(l => l.match(/[A-Z0-9./-]{5,24}/g) || []));
+    // 1207 (Bryce's shadowed Ruud 80PJ07EBR01 plate): a rotate-90 pass read the shadow as "sEzSgER5", which
+    // fit the Mitsubishi indoor pattern and was shown as a Mitsubishi mini-split. A printed model comes off
+    // the plate in capitals; a token with 3+ lowercase AND 3+ capital letters is OCR noise, not a model.
+    const mixedNoise = new Set((text.match(/[A-Za-z0-9./-]{5,24}/g) || [])
+      .filter(r => (r.match(/[a-z]/g) || []).length >= 3 && (r.match(/[A-Z]/g) || []).length >= 3)
+      .map(r => r.toUpperCase().replace(/[./]/g, "")));
     for (let ti = 0; ti < tokens.length; ti++) {
       const t = tokens[ti];
+      if (mixedNoise.has(t.replace(/[./]/g, ""))) continue;
       if (ti >= plain.length) modelFromProd = true;   // read in ocrTagText: cannot end a scan on its own
       // A slash inside a model is real on Lennox/ADP (LC23/37Y9BG, CRX35-30/36B):
       // keep it when the family still matches with it, else drop it as before.
@@ -12457,6 +12470,12 @@ const OCR_TAIL_FORMATS = [
   // format is checked (other manual revisions may list other combinations): a digit other than 3|4|5 after the size
   // keeps DM97MC080 (the input size) as "check the tag" - 080 comes as 0803B and 0804C, so that digit is never guessed.
   { fam: /^D[MC]97MC[0-9OIBS]/, pos: ["D", "MC", "9", "7", "M", "C", "01", "0268", "0", "345", "BCD", "N", "@", "@"], open: true, keepTo: 9 },
+  // 12-07 scan check (Ron's Daikin DD97MC0804CNAA, read "DDS7MCOB04CNAA": S for the 9, O for the 0, B for the 8):
+  // Daikin DR97MC (upflow) / DD97MC (downflow) modulating furnaces have the same five size combinations as the
+  // DM97MC - 0603B 0803B 0804C 1005C (DR also 1205D) - then N and revision letters (Daikin install manual IOD-2045A
+  // and R-32 furnace specification sheet model lists, DR97MC0603BN* ... DR97MC1205DN*, DD97MC0603BN* ... DD97MC1005CN*).
+  // A read that breaks after the size keeps D?97MC080 (the input size) as "check the tag".
+  { fam: /^D[RD]97MC[0-9OIBS]/, pos: ["D", "RD", "9", "7", "M", "C", "01", "0268", "0", "345", "BCD", "N", "@", "@"], open: true, keepTo: 9, valid: /^D(R97MC(0603B|0803B|0804C|1005C|1205D)|D97MC(0603B|0803B|0804C|1005C))N/, validLen: 12 },
   // 12-04 scan check (Ron's Lennox SLP98DF070XV36B-09, read "SLP98DF0070XV36B-09" with a doubled 0 and shown as a sure
   // model): Lennox SLP98 / SLP99 furnaces are SL, P, 98|99, UH|DF, nominal gas heat input 070 090 110 135, then X (low
   // NOx), V, cooling 36|48|60, cabinet B|C|D (Lennox Product Specifications 210577 SLP98UHV and 210578 SLP98DFV p.1
@@ -12537,6 +12556,14 @@ function ocrCleanModelPrefix(raw) {
     const c4 = "FB4C" + s.slice(4);
     p = ocrLibraryPattern(c4);
     if (p) return { model: tail(c4, c4.match(p.re)[0].length), lib: p, exact: false, tier: 1, fixedFrom: s };
+  }
+  // 1207 (Ron's Daikin DD97MC0804CNAA furnace, read "DDS7MCOB04CNAA"): the 9 in a Daikin 97MC
+  // modulating furnace reads as an S. Only D + R|D|M|C + S7MC is re-read, only when the 9 lands on
+  // a library family; ocrCheckTail then checks the size / airflow / cabinet (OCR_TAIL_FORMATS).
+  if (/^D[RDMC]S7MC/.test(s)) {
+    const c9 = s.slice(0, 2) + "9" + s.slice(3, 6) + s.slice(6, 7).replace("O", "0") + s.slice(7);
+    p = ocrLibraryPattern(c9);
+    if (p) return { model: tail(c9, c9.match(p.re)[0].length), lib: p, exact: false, tier: 1, fixedFrom: s };
   }
   if (s.length >= 6 && /[0-9]/.test(s)) {
     for (const cand of ocrModelCandidates(s)) {
@@ -16660,7 +16687,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v521";
+const APP_VERSION = "v522";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
