@@ -11979,7 +11979,10 @@ function extractTagFields(text) {
       if (/[0-9]/.test(cleaned) && MODEL_PATTERNS.some(p => p.re.test(cleaned))) { model = cleaned; modelSource = "pattern"; break; }
     }
   }
-  if (!model && stackedModel) { model = stackedModel; modelSource = "label"; }
+  // 1207 (Vern's Carrier FB4C plate, "PRODUCT NO. / FBACNF036700ABAA / MODEL NO. / FBACNF036"): the value
+  // under a MODEL label is not the production number - the PROD flag the token loop above set while it
+  // found nothing must not stay on it, or the read can never end a scan.
+  if (!model && stackedModel) { model = stackedModel; modelSource = "label"; modelFromProd = false; }
   else if (model && stackedModel && model === stackedModel.replace(/[./]/g, "")) modelSource = "label";   // the token sits right under a MODEL label
   // Serial fallback: many brands (Goodman/Daikin/Amana) use an all-digit
   // serial — grab the longest 8-16 digit run that isn't part of the model.
@@ -12526,6 +12529,14 @@ function ocrCleanModelPrefix(raw) {
     const c9 = "S9" + s.slice(2);
     p = ocrLibraryPattern(c9);
     if (p) return { model: tail(c9, c9.match(p.re)[0].length), lib: p, exact: false, tier: 1, fixedFrom: s };
+  }
+  // 1207 (Vern's Carrier FB4CNF036 fan coil, read "FBACNF036"): the 4 in FB4C reads as an A.
+  // A is never a digit look-alike elsewhere, so only this one shape is re-read: FBAC + the
+  // fan-coil letters + 3 size digits (FB4C N F 036), and only when FB4C lands on a library family.
+  if (/^FBAC[A-Z]{2}\d{3}/.test(s)) {
+    const c4 = "FB4C" + s.slice(4);
+    p = ocrLibraryPattern(c4);
+    if (p) return { model: tail(c4, c4.match(p.re)[0].length), lib: p, exact: false, tier: 1, fixedFrom: s };
   }
   if (s.length >= 6 && /[0-9]/.test(s)) {
     for (const cand of ocrModelCandidates(s)) {
@@ -13332,6 +13343,9 @@ async function ocrTagTextPasses(file, onStatus) {
   // handler plate also lists its approved heater kits ("H6HK015H-21"); a zoomed read of that list
   // ended Nick's 11-18 Nordyne scan as the model. A heater-kit read never beats this one.
   let labelUnit = null;
+  // 1207 (Vern's Carrier FB4CNF036 plate): the same library model read off its MODEL label on 3+
+  // separate passes is an agreement, even when no single pass reaches the confidence bar (49.8 vs 50).
+  const labelReads = {};
   const heaterKitRead = (m) => { const p = m ? ocrLibraryPattern(m) : null; return !!(p && p.equipment === "Other" && /heat(?:er)? kit|heat-strip kit/i.test(p.series || "")); };
   const vetoed =(c) => !!(c && c.fixedFrom && !(c.fields && c.fields.modelSource === "label") && labelCand && labelCand.deg !== c.deg);
   // v309: a non-library read shaped like a Trane serial is the serial, never the model. On
@@ -13519,6 +13533,11 @@ async function ocrTagTextPasses(file, onStatus) {
     // 1107: a serial not read off its label must fit the brand of the model just accepted
     // (the pass that found it may not have read the model, so did not know the brand).
     const fitBrand = c.lib ? c.lib.brand : fields.brandHint;
+    // 1207 (Vern's Carrier FB4C plate: this pass read SERIAL NO. "2211269768", another "2211A69768"): a
+    // labelled serial that breaks the brand's serial format gives way to another pass's labelled serial
+    // that fits it.
+    if (fields.serial && fields.serialSource === "label" && best && best.serial && best.serialSource === "label" && best.serial !== fields.serial
+        && !ocrBareSerialFitsBrand(fitBrand, fields.serial) && ocrBareSerialFitsBrand(fitBrand, best.serial)) { fields.serial = best.serial; }
     if (fields.serial && fields.serialSource !== "label" && !ocrBareSerialFitsBrand(fitBrand, fields.serial)) { fields.serial = ""; fields.serialSource = ""; }
     // v314: no labelled or serial-shaped serial yet - read beside the SERIAL label word (Dave's
     // 24ANB6: big thin print read "E361 bEQET23" on the full photo). A stop here keeps the model.
@@ -13563,6 +13582,7 @@ async function ocrTagTextPasses(file, onStatus) {
   // one needs a confident read or an agreeing zoomed re-read; anything else
   // must be read very confidently or confirmed by the zoom.
   const settle = async (c) => {
+    if (c && c.lib && c.fields && c.fields.modelSource === "label") labelReads[c.model] = (labelReads[c.model] || 0) + 1;
     if (!c || vetoed(c) || serialAsModel(c)) return null;
     // v311: a Carrier PROD-line number never ends the scan - later passes may read the MODEL line.
     // It stays the best candidate, so it is still shown if nothing better turns up.
@@ -13985,7 +14005,8 @@ async function ocrTagTextPasses(file, onStatus) {
     // must be a library family - "JAOW3H" off Cameron's 1993 ICP plate read
     // upside down was reported as the model)
     const bc = bestCand;
-    const bcOk = !!(bc && !vetoed(bc) && !serialAsModel(bc) && (bc.tier === 2 || (bc.model.length >= 7 && bc.conf >= (bc.tier === 1 ? 50 : 65)) || (bc.conf >= 80 && (bc.lib || bc.model.length >= 7))));
+    const bcOk = !!(bc && !vetoed(bc) && !serialAsModel(bc) && (bc.tier === 2 || (bc.model.length >= 7 && bc.conf >= (bc.tier === 1 ? 50 : 65)) || (bc.conf >= 80 && (bc.lib || bc.model.length >= 7))
+      || (bc.tier === 1 && bc.lib && bc.model.length >= 7 && bc.conf >= 40 && (labelReads[bc.model] || 0) >= 3)));
     // v475: the scan is about to end with no model at all - a faint EMBOSSED plate (white on white,
     // Dave's Carrier 48TC rooftop) gets its own pass (ocrEmbossedPlate). It runs on no other photo,
     // and it returns a model only when the vote is clear and every character fits the family's
@@ -16639,7 +16660,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v520";
+const APP_VERSION = "v521";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
