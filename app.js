@@ -12491,9 +12491,9 @@ const OCR_TAIL_FORMATS = [
   // The bench read of the same plate gave "SLP98DF070XV368-09" (cabinet B read as 8), also shown as sure: with the X or V
   // read, the cooling digits and cabinet letter are checked too, so an 8 there is the B. A read that breaks inside the
   // input is "check the tag" as read; one that breaks after it keeps SLP98DF070 (the size) as "check the tag" (keepTo 10).
-  { fam: /^SLP9[89][UD][HF][0-9OI]{3}X/, pos: ["S", "L", "P", "9", "89", "UD", "HF", "01", "1379", "05", "X", "V", "346", "068", "BCD"], open: true, keepTo: 10, valid: /^SLP9[89](UH|DF)(070|090|110|135)XV(36|48|60)[BCD]/, validLen: 15 },
-  { fam: /^SLP9[89][UD][HF][0-9OI]{3}V/, pos: ["S", "L", "P", "9", "89", "UD", "HF", "01", "1379", "05", "V", "346", "068", "BCD"], open: true, keepTo: 10, valid: /^SLP9[89](UH|DF)(070|090|110|135)V(36|48|60)[BCD]/, validLen: 14 },
-  { fam: /^SLP9[89][UD][HF]/, pos: ["S", "L", "P", "9", "89", "UD", "HF", "01", "1379", "05"], open: true, keepTo: 10, valid: /^SLP9[89](UH|DF)(070|090|110|135)/, validLen: 10 },
+  { fam: /^SLP9[89][UD][HF][0-9OIT]{3}X/, pos: ["S", "L", "P", "9", "89", "UD", "HF", "01", "1379", "05", "X", "V", "346", "068", "BCD"], open: true, swap: { 8: { T: "7" } }, keepTo: 10, valid: /^SLP9[89](UH|DF)(070|090|110|135)XV(36|48|60)[BCD]/, validLen: 15 },
+  { fam: /^SLP9[89][UD][HF][0-9OIT]{3}V/, pos: ["S", "L", "P", "9", "89", "UD", "HF", "01", "1379", "05", "V", "346", "068", "BCD"], open: true, swap: { 8: { T: "7" } }, keepTo: 10, valid: /^SLP9[89](UH|DF)(070|090|110|135)V(36|48|60)[BCD]/, validLen: 14 },
+  { fam: /^SLP9[89][UD][HF]/, pos: ["S", "L", "P", "9", "89", "UD", "HF", "01", "1379", "05"], open: true, swap: { 8: { T: "7" } }, keepTo: 10, valid: /^SLP9[89](UH|DF)(070|090|110|135)/, validLen: 10 },
   // 12-04 daily (Ron's Carrier 50VT-B36---30TP plate, 3:33 PM: the bench zoom re-read "50VT-836---30" replaced the full
   // photo's right read 50VT-B36-30TP, and the 8 sent it to the generic Carrier packaged entry with no size): Carrier 50VT
   // packaged heat pumps are 50VT, a dash, series letter B|C, size 24 30 36 42 48 60 (50VT-C Product Data A09034 p.2 Model
@@ -12512,6 +12512,18 @@ function ocrCheckTail(model) {
     if (ok(s[i], f.pos[i])) continue;
     const swaps = ((f.strict ? "" : /[A-Z]/.test(s[i]) ? (OCR_LETTER_TO_DIGIT[s[i]] || "") : (OCR_DIGIT_TO_LETTER[s[i]] || "")) + ((f.swap && f.swap[i] && f.swap[i][s[i]]) || "")).split("").filter((c, k, a) => c && ok(c, f.pos[i]) && a.indexOf(c) === k);
     if (swaps.length !== 1) {
+      // 12-08 scan check (Nick's Lennox SLP98UH070XV36B-03, read "SLPIBUHOTOXV368-03": T for the 7): a lookalike with
+      // two choices at one spot (T -> 1 or 7) is settled only when exactly one choice makes the whole read pass the
+      // format's valid check at full length; otherwise it stays "check the tag" as before.
+      if (swaps.length > 1 && f.valid && f.validLen) {
+        const good = swaps.map(c => {
+          const t = s.slice(); t[i] = c;
+          let m = t.join("");
+          if (slash >= 0) m = m.slice(0, slash) + "/" + m.slice(slash);
+          return ocrCheckTail(m);
+        }).filter(r => !r.bad && r.model.replace("/", "").length >= f.validLen && f.valid.test(r.model));
+        if (good.length === 1) return { model: good[0].model, fixed: true, bad: false };
+      }
       // v496: a format with keepTo keeps the part read soundly (through position keepTo - 1) when a later
       // position breaks - still "check the tag", but the size part is shown instead of the garbled tail.
       if (f.keepTo && i >= f.keepTo) { const kept = s.slice(0, i).join(""); if (ocrLibraryPattern(kept)) return { model: kept, fixed: false, bad: true, cut: true }; }
@@ -12526,7 +12538,8 @@ function ocrCheckTail(model) {
   // 12-02: a format with valid checks the fixed read as a whole (e.g. 59TP cabinet pairs 14/17/21/24);
   // a read that fails it keeps the part through keepTo as "check the tag", or is "check the tag" as read.
   if (f.valid && out.length >= (f.validLen || 0) && !f.valid.test(out)) {
-    if (f.keepTo) { const kept = out.slice(0, f.keepTo); if (ocrLibraryPattern(kept)) return { model: kept, fixed: false, bad: true, cut: true }; }
+    // 12-08: when the valid check ends at keepTo, the kept part is the very part that failed (SLP98UH010): never keep it.
+    if (f.keepTo && f.keepTo < f.validLen) { const kept = out.slice(0, f.keepTo); if (ocrLibraryPattern(kept)) return { model: kept, fixed: false, bad: true, cut: true }; }
     return { model, fixed: false, bad: true };
   }
   if (fixed && !ocrLibraryPattern(out)) return { model, fixed: false, bad: true };
@@ -16694,7 +16707,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v525";
+const APP_VERSION = "v526";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
