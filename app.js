@@ -13410,6 +13410,9 @@ async function ocrTagTextPasses(file, onStatus) {
   // "MODEL NUMBER:" was the serial ("463AK1G"), and a zoom re-read "confirmed" 60463AK1G.
   // Also a piece of a serial another pass read off its label or by its shape ("463AK1G").
   const serialsRead = new Set();
+  // 1208: how many reads (passes and model-line zooms) gave each labelled / serial-shaped serial - serial tie-break only
+  const serialTally = new Map();
+  const tallySerial = (f) => { if (f && f.serial && f.serial.length >= 6 && (f.serialSource === "label" || f.serialSource === "shape")) serialTally.set(f.serial, (serialTally.get(f.serial) || 0) + 1); };
   const serialAsModel = (c) => !!(c && !c.lib && c.model && (ocrTraneSerialShape(c.model) ||
     (c.model.length >= 6 && [...serialsRead].some(s => s.includes(c.model) || c.model.includes(s)))));
   const probes = [];
@@ -13460,6 +13463,7 @@ async function ocrTagTextPasses(file, onStatus) {
     fields.confidence = data.confidence || 0;
     keep(fields);
     if (fields.serial && rank(fields) >= 2 && fields.serial.length >= 6) serialsRead.add(fields.serial);
+    tallySerial(fields);
     if (fields.serial && !fields.model && fields.serial.length >= 6 && !noProbes) {
       // the word holding the serial, or a 4+ character piece of it ("161651 1642M")
       const sw = (data.words || []).find(w => { const t = (w.text || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); return t.length >= 4 && (t.includes(fields.serial.slice(-4)) || fields.serial.includes(t.slice(0, 4))); });
@@ -13525,6 +13529,8 @@ async function ocrTagTextPasses(file, onStatus) {
       if (ocrStopRequested) throw OCR_STOP;
       let data = null;
       try { data = await ocrZoomLine(worker, photo, c.box, c.rad, c.deg, c.passScale, size, auto, undefined, /flattened/.test(c.event || "")); } catch (e) { data = null; }
+      // 1208: a serial this zoom happened to read counts in the serial tie-break below (nothing else uses it)
+      if (data) tallySerial(extractTagFields(data.text || ""));
       const z = data && ocrModelFromLine(data, c.model);
       if (!z) return null;
       const zc = ocrCleanModel(z.raw);
@@ -13596,6 +13602,27 @@ async function ocrTagTextPasses(file, onStatus) {
     if (fields.serial && fields.serialSource === "label" && best && best.serial && best.serialSource === "label" && best.serial !== fields.serial
         && !ocrBareSerialFitsBrand(fitBrand, fields.serial) && ocrBareSerialFitsBrand(fitBrand, best.serial)) { fields.serial = best.serial; }
     if (fields.serial && fields.serialSource !== "label" && !ocrBareSerialFitsBrand(fitBrand, fields.serial)) { fields.serial = ""; fields.serialSource = ""; }
+    // 1208 (Vern's Carrier ASPBS1CCA016 plate, S/N 1907V23445: two passes read SERIAL# "1007V23445", a model-line zoom
+    // "1907V23445", and the first pass won): when another pass or zoom read a different labelled or serial-shaped serial
+    // of the same length that differs in one character, re-read the serial word itself at six zoom sizes (64 down to 30,
+    // light evened out - the plain zooms split 3/3 on this plate, the evened ones 4/1) and count every read; the rival
+    // replaces the kept serial only when it then has MORE reads than the kept one (a tie keeps it) and fits the brand.
+    const oneOff = (a, b) => { let d = 0; for (let k = 0; k < a.length; k++) if (a[k] !== b[k] && ++d > 1) return false; return d === 1; };
+    const rivals = fields.serial && rank(fields) >= 2 ? [...serialTally.keys()].filter(s => s.length === fields.serial.length && oneOff(s, fields.serial)) : [];
+    const sAt = rivals.length ? serialSeen.slice().sort((a, b) => b.rank - a.rank || b.conf - a.conf)[0] : null;
+    if (sAt) {
+      try {
+        for (const size of [64, 56, 52, 44, 36, 30]) {
+          if (ocrStopRequested) throw OCR_STOP;
+          let data = null;
+          try { data = await ocrZoomLine(worker, photo, sAt.box, sAt.rad, sAt.deg, sAt.passScale, size, size === 44, undefined, true); } catch (e) { data = null; }
+          if (data) tallySerial(extractTagFields(data.text || ""));
+        }
+        const n = (s) => serialTally.get(s) || 0;
+        const top = rivals.filter(s => ocrBareSerialFitsBrand(fitBrand, s)).sort((a, b) => n(b) - n(a))[0];
+        if (top && n(top) > n(fields.serial)) { fields.serial = top; trackEvent("tag serial settled by a vote of zoomed reads"); }
+      } catch (e) { if (e !== OCR_STOP) throw e; }
+    }
     // v314: no labelled or serial-shaped serial yet - read beside the SERIAL label word (Dave's
     // 24ANB6: big thin print read "E361 bEQET23" on the full photo). A stop here keeps the model.
     const nearAt = c.box ? c : c.zat;
@@ -16717,7 +16744,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v528";
+const APP_VERSION = "v529";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
