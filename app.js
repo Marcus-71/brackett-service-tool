@@ -2854,7 +2854,10 @@ function askExpandNumberUnits(units) {
     const extra = [];
     for (const a of u.alts) {
       let m;
-      if ((m = a.match(/^(\d+(?:\.\d+)?)kw?$/))) extra.push(m[1] + "k", m[1] + "kw", m[1] + " kw");
+      // A typed "18kw" is kilowatts only: its "18k" spelling is the mini-split BTU size, and Vern's
+      // "18kw bulletins" (12-07) put three 18k heat-pump bulletins in the list. A bare "18k" keeps both.
+      if ((m = a.match(/^(\d+(?:\.\d+)?)kw$/))) extra.push(m[1] + "kw", m[1] + " kw");
+      else if ((m = a.match(/^(\d+(?:\.\d+)?)k$/))) extra.push(m[1] + "k", m[1] + "kw", m[1] + " kw");
       else if ((m = a.match(/^(\d+(?:\.\d+)?)-?tons?$/))) extra.push(m[1] + "ton", m[1] + " ton", m[1] + "-ton");
       else if ((m = a.match(/^(\d+(?:\.\d+)?)-?seer2?$/)) || (m = a.match(/^seer2?-?(\d+(?:\.\d+)?)$/))) extra.push(m[1] + "seer", m[1] + " seer", "seer " + m[1], "seer" + m[1]);
       // Refrigerants: "r32" is printed "R-32" in every maint card and manual (Vern 2026-10-02);
@@ -16691,7 +16694,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v523";
+const APP_VERSION = "v524";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
