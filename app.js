@@ -11048,6 +11048,12 @@ const MODEL_PATTERNS = [
   // "Home Standby - 16kW, Air-Cooled Gas Engine Generator Sets", CATALOG NO. ASPBS16-1SS (CarrierAC16kW 9.06, 2006
   // Carrier Corporation, Indianapolis): p.1 models, p.3 generator / engine / fuel / battery specifications, p.4 catalog no.
   { re: /^ASPB[SA]1CCA016/, brand: "Carrier", equipment: "Generator", series: "Carrier home standby generator, 16 kW air-cooled (16 kW LP / 15 kW natural gas), 992cc V-twin, 120/240 V single phase", notes: ["ASPBS1CCA016 = steel enclosure, ASPBA1CCA016 = aluminum enclosure (spec sheet p.1 and p.3).", "Rated maximum continuous power 16,000 W on LP, 15,000 W on natural gas; 120/240 V, 1 phase, 60 Hz. Rated maximum continuous load current 133.3 A LP / 125 A NG at 120 V, 66.6 A LP / 62.5 A NG at 240 V. Main line circuit breaker 65 A. The sheet notes that maximum wattage and current are limited by fuel Btu content, ambient temperature, altitude, and engine power and condition.", "Engine: OHVI V-twin, 992cc, 30 hp at 3,600 rpm; exercise speed 2,400 rpm. Oil capacity including filter approx. 1.7 qt.", "Fuel pressure at the generator fuel inlet, all load ranges: 5 to 7 in. w.c. natural gas, 10 to 12 in. w.c. LP.", "Battery (not included): Group 26, 12 V negative ground, 525 cold-cranking amps minimum.", "The rating plate prints CAC / BDP with an Indianapolis address (the spec sheet p.4 gives Carrier, Inc., 7310 West Morris Street, Indianapolis, IN 46231). The plate's bar code line reads ASPBS1CCA016-A01.", "Source: Carrier spec sheet Home Standby - 16kW, Air-Cooled Gas Engine Generator Sets, catalog no. ASPBS16-1SS (2006), pages 1, 3 and 4."] },
+  // 12-09 scan check (Ron's plate 577CNWB60130AATP, S/N 4515C26351 - the scanner read the model cleanly but no library
+  // entry matched, so the scan came back unreadable): Bryant 577C--B Legacy packaged gas/electric. Product Data PDS577C-08
+  // (08/15) p.3 Model Number Nomenclature, p.4-5 heating tables (130 = 127,000 single phase, 130,000 three phase), p.52
+  // Electrical Data (208/230-3-60 from size 030, 460-3-60 from 036); Installation Instructions II577C-10 p.2 (N in the 13th
+  // position = dedicated Low NOx). Fable checker 12-09.
+  { re: /^577C(?:NWB(?:24040|24060|30040|30060|36060|36090|42060|42090|48090|48115|48130|60090|60115|60130)|PWB(?:30040|30060|36060|36090|42060|42090|48090|48115|48130|60090|60115|60130)|EWB(?:36060|36090|42060|42090|48090|48115|48130|60090|60115|60130))/, brand: "Carrier", equipment: "Other", series: "Bryant 577C-B Legacy single-packaged air conditioner and gas furnace - R-410A (Puron), 14.2-14.5 SEER, 2 to 5 ton", notes: ["Read 577CNWB60130AATP as 577C (single packaged air conditioner / gas furnace) N (208/230-1-60; P = 208/230-3-60, E = 460-3-60) W (natural gas) B (major series) 60 (5.0 ton nominal cooling; 24 = 2, 30 = 2.5, 36 = 3, 42 = 3.5, 48 = 4) 130 (heat input; 040 = 40,000, 060 = 60,000, 090 = 90,000, 115 = 115,000 BTU/h; 130 = 127,000 on single-phase, 130,000 on three-phase units), then brand letter (A = common unit; an N in the 13th position = dedicated Low NOx unit for California, II577C-10 p.2), minor series and variations (PDS577C-08 p.3-4).", "Product Data PDS577C-08 (public, shareddocs.com) - not yet in Manuals. Go by the rating plate for the refrigerant charge."] },
   // --- end triage additions ---
   // ---- v312: library gap audit (Andy 2026-10-16, "push the gaps when tests pass") - each family checked against its manual's model list or nomenclature ----
   { re: /^28[69]BNA0(24|36|48|60)/, brand: "Carrier", equipment: "Condenser/Heat Pump", series: "Bryant Evolution Series 286B / 289B 2-stage heat pump with Puron (R-410A), 2 to 5 tons - 286BNA / 289BNA 024-060", notes: ["Table 5 lists one model plug per size: 286BNA024 HK70EZ041 through 289BNA060 HK70EZ016. Source: Bryant II286-289B-07 p10.","On 286B the outdoor fan is a PSC motor. On 289B it is an ECM motor run by PWM outputs from the control board. Source: II286-289B-07 p7.","Can be wired to an Evolution control or a standard 2-stage thermostat. Source: II286-289B-07 p1."] },
@@ -11339,6 +11345,13 @@ function decodeCapacity(model, equipment, series) {
   }
   // v453: Bryant 605C / 675C and Payne PH5G / PY5G -B packaged: the 2 digits after B are the size (PDS605C-08 p.2, PDS675C-07 p.3,
   // SSG-PH5G-08 p.2, SSG-PY5G-05 p.3) - without this the general rule reads PY5G heat digits (060) as 5 ton.
+  // 12-09 scan check (Ron's 577CNWB60130AATP, general rule showed "~2.5 ton"): Bryant 577C-B, 2 digits after B = tons
+  // (24 = 2.0 ... 60 = 5.0), then heat input; 130 = 127,000 single phase (N), 130,000 three phase (P / E) (PDS577C-08 p.3-5).
+  const b577 = model.match(/^577C([NPE])WB(24|30|36|42|48|60)(040|060|090|115|130)/);
+  if (b577) {
+    const heat = { "040": "40,000", "060": "60,000", "090": "90,000", "115": "115,000", "130": b577[1] === "N" ? "127,000" : "130,000" }[b577[3]];
+    return `${parseInt(b577[2], 10) / 12} ton nominal cooling, ${heat} BTU/h gas heat input`;
+  }
   const bpk = model.match(/^(?:605C[NPE]X|675CNW|P[HY]5G[NPE]A)B(24|30|36|42|48|60)/);
   if (bpk) { const btu = parseInt(bpk[1], 10); return `${Math.round((btu / 12) * 2) / 2} ton (${btu},000 BTU/h nominal cooling)`; }
   // v471 (Dave's 48TCED08A2A6A0A0A0 showed "~4 ton" off the 48 = gas-heat prefix): Carrier 48TC rooftops print the
@@ -16767,7 +16780,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v533";
+const APP_VERSION = "v534";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
