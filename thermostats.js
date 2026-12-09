@@ -72709,3 +72709,17 @@ const TSTAT_NEW_1117B = {
     if (c && !(c.techTips || []).some(t => t.text === n.techTip.text)) c.techTips = [n.techTip, ...(c.techTips || [])];
   }
 })();
+
+// Andy 2026-12-09: "Low heat rise on the infinity controller on or off" - answer on the Infinity cards and in Ask Anything.
+const TSTAT_LOW_HEAT_RISE = { ids: ["tst-carrier-infinity-system-control", "tst-carrier-infinity-touch-a", "tst-carrier-infinity-vc"], topic: {"title":"Low Heat Rise - ON or OFF (furnace setup)","steps":["MENU, touch and hold SERVICE 10 seconds, then SETUP > FURNACE > Furnace Airflow.","Low Heat Rise: leave it Off (factory default) unless the system has a bypass humidifier. With a bypass humidifier set it On - it increases the furnace low heat airflow.","It is the wall-control version of setup switch SW1-3 on the furnace (58MVC, 59MN7A / 59MN7B, 59TN6A; Bryant 987M): ON adds 18% to the lower heat stages' airflow. 59TN6B / 986TB do not use SW1-3 - with a bypass humidifier set Furnace Air Flow to Efficiency instead.","Check the temperature rise on each heat stage against the rating plate after changing it."],"notes":["Same screen: Furnace Air Flow - Comfort (default, lower airflow, warmer supply air) or Efficiency (the airflow used for the rated efficiency)."],"source":"Infinity System Control installation instructions SYSTXCCITC-01SI sec. 6.3.3.1 p.41; 58MVC-4SI; 59MN7B-02SI p.52, p.57; 59TN6B-01SI p.58"}, keySetting: {"setting":"SETUP > FURNACE > Furnace Airflow > Low Heat Rise","options":"On / Off (default Off)","notes":"On only with a bypass humidifier - raises furnace low heat airflow (furnace switch SW1-3). Furnace Air Flow on the same screen: Comfort (default) / Efficiency."} };
+(function () {
+  for (const id of TSTAT_LOW_HEAT_RISE.ids) {
+    const e = THERMOSTATS.find(t => t.id === id);
+    if (!e) continue;
+    const how = e.howTo || [];
+    const all = how.length === 1 ? 0 : how.findIndex(h => h.label === "All models on this card");
+    if (all >= 0) e.howTo = how.map((h, i) => i === all ? { ...h, topics: [...h.topics, TSTAT_LOW_HEAT_RISE.topic] } : h);
+    else e.howTo = [...how, { label: how.length ? "All models on this card" : "", note: "", topics: [TSTAT_LOW_HEAT_RISE.topic] }];
+    e.setup = { ...(e.setup || {}), keySettings: [...((e.setup || {}).keySettings || []), TSTAT_LOW_HEAT_RISE.keySetting] };
+  }
+})();

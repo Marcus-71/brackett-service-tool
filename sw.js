@@ -1,4 +1,4 @@
-const CACHE_NAME = "bfc-cache-v530";
+const CACHE_NAME = "bfc-cache-v531";
 // v286: library files that never change between versions (OCR engine, barcode
 // reader, PDF viewer, icons, Education PDFs) live in their own cache, kept from
 // one version to the next. A version update now downloads only the app's own
@@ -91,10 +91,10 @@ const APP_SHELL = [
 const SHELL_HASHES = {
   "./index.html": "6e6dc82950b026f4c0dd",
   "./style.css": "6336d34e1cbdbdee086a",
-  "./app.js": "c534edd301e2fd0b85f8",
+  "./app.js": "4a02c4dbcd48e8b02ad9",
   "./pt-data.js": "683d0d877945d72a0b2a",
   "./data.js": "87eb67f93e493ce2976c",
-  "./symptoms.js": "c9200bff4bc276eabeb7",
+  "./symptoms.js": "93ddc68075ec651b618a",
   "./unit-scenarios.js": "ae329b94c6d30a3d0798",
   "./followups.js": "d2094ee062f8ece63d52",
   "./charging-charts.js": "af52acadc80c259afafa",
@@ -102,11 +102,11 @@ const SHELL_HASHES = {
   "./brand-sensors.js": "731df2e88bce24521e44",
   "./sensors.js": "8c995965d00c0d577010",
   "./toolbox.js": "c67328fc6c22100d95ec",
-  "./thermostats.js": "6a601e70fd1376d4d017",
+  "./thermostats.js": "9e37b544f0c25663230f",
   "./generators.js": "55fc970e07b90a372141",
   "./kohler-gens.js": "a3c07e4c7ac0c17a330f",
   "./weather.js": "5b9215e305c303ac986f",
-  "./maint.js": "9565a4bbd7a812a8dcee",
+  "./maint.js": "ce357c985220f642757e",
   "./bulletins.js": "077fa9eb39b7d11fb214",
   "./inventory.js": "e6d0cd7d0b0bcf018a46",
   "./dchecker/index.html": "2487e203cbdae9ed9c1d",
