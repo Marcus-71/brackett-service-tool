@@ -1851,7 +1851,7 @@ const ASK_BRAND_WORDS = new Set(["carrier", "bryant", "payne", "trane", "lennox"
 // Equipment-type words: which world a question lives in. Mixed words (oil, pressure, battery,
 // wiring, voltage, valve) belong to neither list on purpose.
 const ASK_GEN_WORDS = new Set(["generator", "generators", "generac", "kohler", "rehlko", "crankshaft", "crks", "crankshaft position sensor", "ats", "transfer switch", "alternator", "rotor", "stator", "exercise", "overcrank", "overspeed", "overvoltage", "undervoltage", "nexgen", "next generation", "nexus", "evolution", "powerzone", "power zone 200", "guardian", "protector", "powerpact", "corepower", "synergy", "ecogen", "standby", "genset", "rdc2", "mpac", "oncue", "utility", "kw"]);
-const ASK_HVAC_WORDS = new Set(["pump down", "rooftop", "rooftop unit", "rtu", "furnace", "furnaces", "coil", "coils", "refrigerant", "subcooling", "subcool", "superheat", "txv", "expansion valve", "compressor", "condenser", "blower", "thermostat", "tstat", "ton", "seer", "seer2", "heat pump", "mini split", "ductless", "air handler", "defrost", "igniter", "ignitor", "inducer", "suction", "low side", "high side", "head pressure", "evaporator", "reversing valve", "r32", "r-32", "r410a", "r-410a", "410a", "r454b", "r-454b", "r22", "r-22", "pressure switch", "flame sensor", "ecm", "capacitor", "contactor", "aux heat", "emergency heat", "dual fuel", "zone board", "damper", "humidifier", "dehumidif", "filter drier", "line set", "lineset", "charging chart", "manifold pressure", "gas valve"]);
+const ASK_HVAC_WORDS = new Set(["pump down", "rooftop", "rooftop unit", "rtu", "furnace", "furnaces", "coil", "coils", "refrigerant", "subcooling", "subcool", "superheat", "txv", "expansion valve", "compressor", "condenser", "blower", "thermostat", "tstat", "ton", "seer", "seer2", "heat pump", "mini split", "ductless", "air handler", "defrost", "igniter", "ignitor", "inducer", "suction", "low side", "high side", "head pressure", "evaporator", "reversing valve", "r32", "r-32", "r410a", "r-410a", "410a", "r454b", "r-454b", "r22", "r-22", "pressure switch", "flame sensor", "ecm", "capacitor", "contactor", "aux heat", "emergency heat", "dual fuel", "zone board", "damper", "humidifier", "dehumidif", "filter drier", "line set", "lineset", "charging chart", "manifold pressure", "gas valve", "rise"]);   // "rise": 12-09 "evolution control low heat rise" is a furnace question, not a Generac one
 function askDomain(units) {
   let g = 0, h = 0;
   for (const u of askLiveUnits(units)) for (const a of u.alts) {
@@ -16744,7 +16744,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v531";
+const APP_VERSION = "v532";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
