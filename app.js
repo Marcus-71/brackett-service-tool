@@ -12355,6 +12355,7 @@ function ocrFuzzyLibrary(s) {
   for (const i of pos) for (const ch of OCR_CONFUSABLE[s[i]]) tries.push([[i, ch]]);
   for (let a = 0; a < pos.length; a++) for (let b = a + 1; b < pos.length; b++)
     for (const c1 of OCR_CONFUSABLE[s[pos[a]]]) for (const c2 of OCR_CONFUSABLE[s[pos[b]]]) tries.push([[pos[a], c1], [pos[b], c2]]);
+  let skipped = null;   // 12-09: the family a fuzzySkip format turned down (see below)
   for (const edits of tries) {
     const c = s.split("");
     for (const [i, ch] of edits) c[i] = ch;
@@ -12383,6 +12384,15 @@ function ocrFuzzyLibrary(s) {
     // each swap spends ~5 bits of the family's evidence; keep 12 in hand
     if (bits - 5 * edits.length < 12) continue;
     const len = cand.match(p.re)[0].length;
+    // 12-09 scan check (Ron's Goodman GMSS961005CNAA, read "GM88961005CNAA" and shown as GMS8961005CNAA): one swap
+    // landed on the 80% family, whose published format the rest of the read breaks (OCR_TAIL_FORMATS). A swap whose
+    // whole read fails its family's format outright is not taken; the search goes on (two swaps: GMSS96).
+    // Only for formats marked fuzzySkip, and a later candidate is taken only if it is a different family whose
+    // own format check (if any) passes - so a second swap can't dodge the format that turned the first one down.
+    const tc = cand.slice(0, len) + cand.slice(len).replace(/O/g, "0").replace(/I/g, "1");
+    const tf = OCR_TAIL_FORMATS.find(x => x.fam.test(tc));
+    if (tf && tf.fuzzySkip && ocrCheckTail(tc).bad) { skipped = p; continue; }
+    if (skipped && (p === skipped || ocrCheckTail(tc).bad)) continue;
     if (len >= 4 && (edits.length === 1 || len >= 5)) return { cand, p, len };
   }
   return null;
@@ -12509,6 +12519,19 @@ const OCR_TAIL_FORMATS = [
   // packaged heat pumps are 50VT, a dash, series letter B|C, size 24 30 36 42 48 60 (50VT-C Product Data A09034 p.2 Model
   // Number Nomenclature; the 50VT pattern above). An 8 read for the series letter is the B. A read that breaks in the
   // size keeps 50VT (no size) as "check the tag" as read. The electrical / option letters after it are left as read.
+  // 12-09 scan check (Ron's Goodman GMSS961005CNAA 96% furnace, read "GM88961005CNAA" and shown as a Goodman 80%
+  // "GMS8961005CNAA"): Goodman / GMC 80% furnaces are G|V, M|D|H, S|E|H, AFUE 8, then 0 (the AFUE's second digit on the
+  // 4-letter GMES80 generation: Goodman Service Instructions RS6621003 p.5 Product Identification "AFUE 80 - 80% AFUE",
+  // MBTU/h 040-120) or the input's first digit (3-letter GMS81205D, same manual p.11 note "GMS81205D*BA"; inputs
+  // 040-140). So the character after the 8 is 0 or 1; a 9 there (GMS896...) is not an 80% furnace (the 96% GMSS96
+  // reads GM8896 in this font; GMSS961005CNAA is in Goodman RS6612012r8 p.8 Product Identification).
+  // fuzzySkip: in ocrFuzzyLibrary a one-swap guess onto this family that breaks this format is passed over.
+  { fam: /^(GMS|GDS|GHS|GME|GMH|GDH)8/, pos: ["G", "MDH", "SEH", "8", "01"], open: true, fuzzySkip: true },
+  // 12-09 scan check (Ron's upside-down Carrier FV4C fan coil plate, product FV4CNF005L00ECAA, bench read "FV4CNF00SL00ECAA"):
+  // Carrier / Bryant / Payne FV4C fan coils are FV4C, a voltage letter (N), cabinet B|F, then the size 002-006 (the FV4C
+  // Maintenance Figures card citing Carrier IM-FV4C-04 "FV4C 002,003,005,006"; the Carrier outdoor SI subcooling Table 4
+  // names FV4CN(B,F)005L and FV4CNB006L). An S read in the size is the 5. The L00 heater / revision letters are left as read.
+  { fam: /^FV4C[A-Z][BF][0-9OS]/, pos: ["F", "V", "4", "C", "@", "BF", "0", "0", "2356"], open: true },
   { fam: /^50VT-[0-9A-Z]{3}/, pos: ["5", "0", "V", "T", "-", "BC", "2346", "02468"], open: true, valid: /^50VT-[BC](24|30|36|42|48|60)/, validLen: 8 },
 ];
 function ocrCheckTail(model) {
@@ -16744,7 +16767,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v532";
+const APP_VERSION = "v533";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
