@@ -12626,6 +12626,14 @@ const OCR_TAIL_FORMATS = [
   // with no size): Daikin DFVE / DMVE air handlers carry a 2-digit size right after DFVE (DFVE36CP1300AA = 36). A read
   // whose size spot is not two digits is "check the tag" as read; no size is guessed.
   { fam: /^D[FM]VE[0-9A-Z]{2}/, pos: ["D", "FM", "V", "E", "#", "#"], open: true },
+  // 12-10 scan check (Ron's Trane TUC1C100A9481AD XB90 plate, read "TUC1C100AS481AD" and shown with no figures): the
+  // XB90 *UC1 / *DC1 furnaces are A|T, U|D, C, 1, cabinet B|C|D, input 040 060 080 100 120, design letter, 9, then
+  // airflow 24 36 42 48 60 (TUC1B040A9241 ... TUC1D120A9601, TDC1B040A9241 ... in maint.js, from Trane Product Data
+  // 22-1669-15). The 1 and the 9 are the same on every model, so an I or L read for the 1 (the photo's full-size pass
+  // read "TUCIC100AS481AD") is the 1 and an S or G read for the 9 is the 9. strict: no other lookalike swap (B is 8 or 6
+  // in the input). keepTo 8: a read that breaks after the input keeps TUC1C100 (the size) as "check the tag".
+  // Only a cabinet letter after the 1: the older lettered *UC-C (TUC100C948B) does not match.
+  { fam: /^[AT][UD]C[1IL][BCD][0-9A-Z]/, pos: ["AT", "UD", "C", "1", "BCD", "01", "02468", "0", "@", "9", "2346", "02468"], open: true, strict: true, swap: { 3: { I: "1", L: "1" }, 9: { S: "9", G: "9" } }, keepTo: 8 },
 ];
 function ocrCheckTail(model) {
   const f = OCR_TAIL_FORMATS.find(x => x.fam.test(model));
@@ -16817,7 +16825,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v543";
+const APP_VERSION = "v544";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
