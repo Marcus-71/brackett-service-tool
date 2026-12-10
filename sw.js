@@ -1,4 +1,4 @@
-const CACHE_NAME = "bfc-cache-v538";
+const CACHE_NAME = "bfc-cache-v539";
 // v286: library files that never change between versions (OCR engine, barcode
 // reader, PDF viewer, icons, Education PDFs) live in their own cache, kept from
 // one version to the next. A version update now downloads only the app's own
@@ -6,7 +6,20 @@ const CACHE_NAME = "bfc-cache-v538";
 // phones stop getting stuck on old versions. RULE: if a file in STATIC_FILES
 // ever changes under the same name (an Education PDF replaced, a vendor
 // upgrade), bump STATIC_CACHE - otherwise phones keep the old copy.
-const STATIC_CACHE = "bfc-static-v1";
+// v539 (Andy 2026-12-10 "run all system updates"): pdf.js 6.5, tesseract.js 7.0, zxing-wasm 3.1.8 changed files under
+// the same names -> new static cache.
+const STATIC_CACHE = "bfc-static-v2";
+// Library files whose contents changed under the same name in the last STATIC_CACHE bump: install
+// downloads these instead of copying them out of the previous library cache (see install below).
+// RULE: with every STATIC_CACHE bump, list here each file that changed under the same name.
+const STATIC_CHANGED = [
+  "./vendor/tesseract.min.js",
+  "./vendor/worker.min.js",
+  "./vendor/tesseract-core-simd-lstm.wasm.js",
+  "./vendor/tesseract-core-lstm.wasm.js",
+  "./vendor/zxing-reader.js",
+  "./vendor/zxing_reader.wasm",
+];
 // v464 (11-19 audit #7): thermostat wiring photos (tstat-img/, 177 files, 1.7 MB) are stored when first
 // viewed, in this cache that every version keeps - they used to go into the version cache and vanish
 // offline after each update. Served from here at once and refreshed from the web in the background
@@ -34,8 +47,10 @@ const STATIC_FILES = [
   "./vendor/jspdf.umd.min.js",
   "./vendor/zxing-reader.js",
   "./vendor/zxing_reader.wasm",
-  "./pdfjs/pdf.min.js",
-  "./pdfjs/pdf.worker.min.js",
+  "./pdfjs/pdf.min.mjs",
+  "./pdfjs/pdf.worker.min.mjs",
+  "./pdfjs/wasm/jbig2.wasm",
+  "./pdfjs/wasm/openjpeg.wasm",
   "./icons/brackett-logo.png",
   "./icons/brackett-mascot-wave.png",
   "./icons/icon-192.png",
@@ -91,7 +106,7 @@ const APP_SHELL = [
 const SHELL_HASHES = {
   "./index.html": "6e6dc82950b026f4c0dd",
   "./style.css": "6336d34e1cbdbdee086a",
-  "./app.js": "0c488338b0459903e7f2",
+  "./app.js": "b70f24d4c617894ef655",
   "./pt-data.js": "683d0d877945d72a0b2a",
   "./data.js": "87eb67f93e493ce2976c",
   "./symptoms.js": "a92e41593af283a7faa6",
@@ -108,7 +123,7 @@ const SHELL_HASHES = {
   "./weather.js": "5b9215e305c303ac986f",
   "./maint.js": "c90cc696e154e4d020ce",
   "./bulletins.js": "470e2d319029bdbbfc39",
-  "./inventory.js": "e6d0cd7d0b0bcf018a46",
+  "./inventory.js": "9687f346e000d17e97ad",
   "./dchecker/index.html": "2487e203cbdae9ed9c1d",
   "./guides/daikin-checker-guide.html": "0d7a518082b6f948041a",
   "./manuals-seed/seed-index.js": "a66521fc8e0f9d731ea6",
@@ -165,7 +180,7 @@ self.addEventListener("install", (event) => {
     if (!response.ok) throw new Error("precache " + url + " -> HTTP " + response.status);
     const type = response.headers.get("content-type") || "";
     // A portal can also answer 200 — reject HTML standing in for code/data/libraries.
-    if (/\.(js|json|css|wasm|gz|pdf|png)$/.test(url) && /text\/html/i.test(type)) {
+    if (/\.(m?js|json|css|wasm|gz|pdf|png)$/.test(url) && /text\/html/i.test(type)) {
       throw new Error("precache " + url + " -> got HTML, looks like a captive portal");
     }
     return response;
@@ -177,7 +192,9 @@ self.addEventListener("install", (event) => {
     const stat = await caches.open(STATIC_CACHE);
     await Promise.all(STATIC_FILES.map(async (url) => {
       if (await stat.match(url)) return;
-      const old = await caches.match(url);
+      // v539: caches.match() also finds the OLD library cache, so a file changed under the same name
+      // must never be copied from there - it is downloaded fresh instead.
+      const old = STATIC_CHANGED.includes(url) ? null : await caches.match(url);
       await stat.put(url, old && old.ok ? old : await fetchChecked(url));
     }));
     // Files the previous version's cache already holds byte-for-byte as this version publishes

@@ -546,7 +546,8 @@ function invLoadZxing() {
     s.src = "vendor/zxing-reader.js";
     s.onload = () => {
       try {
-        ZXingWASM.setZXingModuleOverrides({ locateFile: (p, prefix) => p.endsWith(".wasm") ? new URL("vendor/zxing_reader.wasm", location.href).href : prefix + p });
+        // zxing-wasm 3.1.8 (2026-12): prepareZXingModule replaces the deprecated setZXingModuleOverrides.
+        ZXingWASM.prepareZXingModule({ overrides: { locateFile: (p, prefix) => p.endsWith(".wasm") ? new URL("vendor/zxing_reader.wasm", location.href).href : prefix + p } });
         resolve(ZXingWASM);
       } catch (e) { reject(e); }
     };

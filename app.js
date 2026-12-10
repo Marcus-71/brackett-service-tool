@@ -8157,7 +8157,7 @@ let manualIndexBusy = false;
 async function extractManualText(m) {
   await ensurePdfJs();
   const data = await m.blob.arrayBuffer();
-  const doc = await pdfjsLib.getDocument({ data }).promise;
+  const doc = await pdfjsLib.getDocument({ data, wasmUrl: PDFJS_WASM_URL, isEvalSupported: false }).promise;
   const pages = [];
   try {
     for (let n = 1; n <= doc.numPages; n++) {
@@ -8167,7 +8167,7 @@ async function extractManualText(m) {
       page.cleanup && page.cleanup();
     }
   } finally {
-    doc.destroy();
+    doc.loadingTask.destroy();
   }
   return { id: m.id, title: m.title || m.filename || "", brand: m.brand || "", model: m.model || "", pages, indexedAt: Date.now(), tv: TEXT_INDEX_VERSION };
 }
@@ -8966,20 +8966,30 @@ async function downloadSeedManual(m, onStatus, ctl) {
 // so reading works fully offline like everything else.
 // ============================================================
 
+// pdf.js 6 "legacy" build (ES module, polyfilled for older phones). The wasm
+// folder holds the JBIG2/CCITT (scanned pages) and JPEG2000 image decoders.
 let pdfJsPromise = null;
+const PDFJS_WASM_URL = new URL("pdfjs/wasm/", document.baseURI).href;
 function ensurePdfJs() {
   if (window.pdfjsLib) return Promise.resolve();
   if (pdfJsPromise) return pdfJsPromise;
-  pdfJsPromise = new Promise((resolve, reject) => {
+  // v539: phones older than about iOS 16.4 / Chrome 110 cannot run pdf.js 6 (it needs class static
+  // blocks and newer browser functions). Those phones get the previous pdf.js 3.11 from pdfjs/v3/,
+  // fetched only when one asks for it (not precached), with isEvalSupported off (CVE-2024-4367).
+  const v6ok = (() => { try { new Function("class A { static { } }"); return true; } catch (e) { return false; } })();
+  const loadV6 = () => import(new URL("pdfjs/pdf.min.mjs", document.baseURI).href).then((lib) => {
+    lib.GlobalWorkerOptions.workerSrc = new URL("pdfjs/pdf.worker.min.mjs", document.baseURI).href;
+    window.pdfjsLib = lib;
+  });
+  const loadV3 = () => new Promise((resolve, reject) => {
     const s = document.createElement("script");
-    s.src = "pdfjs/pdf.min.js";
-    s.onload = () => {
-      window.pdfjsLib.GlobalWorkerOptions.workerSrc = "pdfjs/pdf.worker.min.js";
-      resolve();
-    };
-    s.onerror = () => { pdfJsPromise = null; reject(new Error("couldn't load the PDF engine")); };
+    s.src = "pdfjs/v3/pdf.min.js";
+    s.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = "pdfjs/v3/pdf.worker.min.js"; resolve(); };
+    s.onerror = reject;
     document.head.appendChild(s);
   });
+  pdfJsPromise = (v6ok ? loadV6().catch(loadV3) : loadV3())
+    .catch(() => { pdfJsPromise = null; throw new Error("couldn't load the PDF engine"); });
   return pdfJsPromise;
 }
 
@@ -9004,8 +9014,8 @@ async function openPdfReader(m, opts) {
   try {
     await ensurePdfJs();
     const data = await m.blob.arrayBuffer();
-    const doc = await pdfjsLib.getDocument({ data }).promise;
-    if (pdfView.manual !== m) { doc.destroy(); return; } // closed while loading
+    const doc = await pdfjsLib.getDocument({ data, wasmUrl: PDFJS_WASM_URL, isEvalSupported: false }).promise;
+    if (pdfView.manual !== m) { doc.loadingTask.destroy(); return; } // closed while loading
     pdfView.doc = doc;
     pdfView.zoom = 1;
     pdfView.rendered = new Set();
@@ -9169,7 +9179,7 @@ function closePdfReader(fromPop) {
   if (viewer.classList.contains("hidden")) return;
   viewer.classList.add("hidden");
   if (pdfView.observer) { pdfView.observer.disconnect(); pdfView.observer = null; }
-  if (pdfView.doc) { pdfView.doc.destroy(); pdfView.doc = null; }
+  if (pdfView.doc) { pdfView.doc.loadingTask.destroy(); pdfView.doc = null; }
   pdfView.manual = null;
   pdfView.holders = [];
   pdfView.rendered.clear();
@@ -12112,7 +12122,10 @@ async function getTessWorker(onStatus) {
     const base = new URL(".", location.href).href;
     tessWorkerPromise = Tesseract.createWorker("eng", 1, {
       workerPath: base + "vendor/worker.min.js",
-      corePath: base + "vendor/",
+      // tesseract.js 7: given a folder, the worker would pick the new relaxed-SIMD build where the
+      // browser has it - its maths may round differently per phone chip, and sw.js does not keep it.
+      // Name the file: the same SIMD / plain choice (and the same test) as sw.js.
+      corePath: base + (OCR_SIMD ? "vendor/tesseract-core-simd-lstm.wasm.js" : "vendor/tesseract-core-lstm.wasm.js"),
       langPath: base + "vendor",
       gzip: true,
       // v286: read the language file from the app's own cache and unpack it in
@@ -12123,7 +12136,7 @@ async function getTessWorker(onStatus) {
     // v464 (11-19 audit #5): a start that fails once (weak signal, phone short on memory) used to stay
     // failed - every scan for the rest of the day failed until the app was closed. Forget it so the
     // next scan starts the engine again.
-    }).catch((e) => { tessWorkerPromise = null; throw e; });
+    }).then(ocrWrapWorker).catch((e) => { tessWorkerPromise = null; throw e; });
   }
   return tessWorkerPromise;
 }
@@ -12135,6 +12148,43 @@ let tessWorkerSuspect = null;
 function resetTessWorker() {
   const p = tessWorkerPromise; tessWorkerPromise = null;
   if (p) p.then((w) => { try { w.terminate(); } catch (e) {} }).catch(() => {});
+}
+// Same WebAssembly SIMD test as sw.js, so the worker asks for the core file sw.js precached.
+const OCR_SIMD = (() => {
+  try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); }
+  catch (e) { return false; }
+})();
+// tesseract.js 6+ returns only the text unless asked, and no flat word list: ask for the block
+// tree and flatten it back into data.words. The tree has a baseline per LINE only, drawn end to end;
+// tesseract.js 5 gave each word the line's (curved) baseline across just that word, and the label-word
+// lean is read off it. Rebuilt here: a straight fit through the bottoms of the word's letters
+// (no descenders), over the word's own width; the line's baseline when fewer than 3 letters fit.
+function ocrWordBaseline(w, line) {
+  const pts = (w.symbols || []).filter(s => s && s.bbox && /^[A-Z0-9a-fhik-orstuvwxz]$/.test(s.text || ""))
+    .map(s => [(s.bbox.x0 + s.bbox.x1) / 2, s.bbox.y1]);
+  const b = w.bbox;
+  if (pts.length >= 3 && b) {
+    const n = pts.length, mx = pts.reduce((s, p) => s + p[0], 0) / n, my = pts.reduce((s, p) => s + p[1], 0) / n;
+    let sxx = 0, sxy = 0; for (const [x, y] of pts) { sxx += (x - mx) * (x - mx); sxy += (x - mx) * (y - my); }
+    const k = sxx > 0 ? sxy / sxx : 0;
+    return { x0: b.x0, y0: Math.round(my + k * (b.x0 - mx)), x1: b.x1, y1: Math.round(my + k * (b.x1 - mx)), has_baseline: true };
+  }
+  return line && line.baseline;
+}
+function ocrFlatWords(data) {
+  if (!data || data.words) return data;
+  const words = [];
+  for (const b of data.blocks || []) for (const p of b.paragraphs || []) for (const l of p.lines || []) {
+    for (const w of l.words || []) { if (!w.baseline) w.baseline = ocrWordBaseline(w, l); words.push(w); }
+  }
+  data.words = words;
+  return data;
+}
+// Done once on the worker itself, so every read (ocrRecognize, the engine check) gets the word list.
+function ocrWrapWorker(w) {
+  const orig = w.recognize.bind(w);
+  w.recognize = (img, opts, output, jobId) => orig(img, opts || {}, output || { text: true, blocks: true }, jobId).then((r) => { ocrFlatWords(r && r.data); return r; });
+  return w;
 }
 function ocrRecognize(worker, canvas, opts) {
   return worker.recognize(canvas, opts).catch((e) => {
@@ -15749,7 +15799,7 @@ if ("serviceWorker" in navigator) {
   }
   const FORCE_UPDATE_BEHIND = 5;
   const WAKE_AFTER_MS = 30000, WAKE_SCREEN_MAX_MS = 30000, WAKE_SKIP_AFTER_MS = 5000;
-  let updateReady = false, updateBehind = 0, latestVersion = 0, swReg = null;
+  let updateReady = false, updateReadyAt = 0, updateBehind = 0, latestVersion = 0, swReg = null;
   let wakeAt = Date.now(), touchedSinceWake = false, lastTouch = 0, hiddenAt = 0;
   let wakeScreen = null, wakeScreenTimer = 0, wakeChecking = false, wakeShownAt = 0;
   const hadControllerAtLoad = !!navigator.serviceWorker.controller;   // false on a first-ever install
@@ -15800,7 +15850,11 @@ if ("serviceWorker" in navigator) {
     if (!updateReady || !safeToReload()) return false;
     if (wakeScreen) { reloadForUpdate("on open"); return true; }
     if (document.hidden) { reloadForUpdate("in background"); return true; }
-    const atWake = !touchedSinceWake && Date.now() - wakeAt < 30000;
+    // v539 (Andy 2026-12-10, Fable audit #1: 170 of 486 opens sat on the Updating screen): "on open" now
+    // only means a version that was ALREADY downloaded before this open - it goes in at once from the
+    // phone's own storage. One that finishes downloading while the tech looks at the app waits for the
+    // app to be put away (above) or the next open, so the screen never reloads under him.
+    const atWake = !touchedSinceWake && Date.now() - wakeAt < 30000 && updateReadyAt && updateReadyAt <= wakeAt;
     const farIdle = updateBehind >= FORCE_UPDATE_BEHIND && Date.now() - lastTouch > 60000;
     if (!atWake && !farIdle) return false;
     reloadForUpdate(atWake ? "on open" : "idle");
@@ -15870,7 +15924,7 @@ if ("serviceWorker" in navigator) {
     clearTimeout(wakeScreenTimer);
     wakeScreenTimer = setTimeout(() => giveUpWakeScreen("timed out (no progress, " + (d.files || 0) + " of " + (d.total || "?") + " files)"), WAKE_PROGRESS_MS);
   });
-  // On open / back from the background: behind the server -> cover the app and update now.
+  // On open / back from the background: behind the server -> start the download in the background (v539).
   async function wakeUpdateCheck() {
     if (wakeChecking || wakeScreen || !navigator.onLine) return;
     wakeChecking = true;
@@ -15884,32 +15938,19 @@ if ("serviceWorker" in navigator) {
       // untouched on a phone far behind (tryForcedUpdate), or at the next open.
       if (touchedSinceWake) { trackEvent("update waits, tech already working " + APP_VERSION + " -> v" + latestVersion); return; }
       if (updateReady) { if (safeToReload()) reloadForUpdate("on open"); return; }
-      if (!safeToReload()) return;   // the new version still downloads (the foreground check at register()) and shows the pill
-      showWakeScreen();
-      // v336 (audit CODE-03): right after a publish the web host can still hand out the previous
-      // sw.js for a few minutes, while the check above already sees the new one. Then no new
-      // version is coming yet - drop the screen at once instead of holding the tech 30 s, and the
-      // same if the download fails. The "Update ready" pill takes over once it does arrive.
+      // v539 (Andy 2026-12-10: yes to "Background updates", Fable audit #1): no more "Updating the
+      // app..." screen covering the app while the new version downloads (35% of opens, 11-10 to 12-09).
+      // The new version downloads in the background (the register() check below runs on every open and
+      // return), goes in when the app is put away, and otherwise at the next open (tryForcedUpdate).
+      // showWakeScreen() is kept but no longer called.
       const reg = swReg || await navigator.serviceWorker.getRegistration().catch(() => null);
-      if (!reg) return;
-      const before = reg.active;
-      // A download that ends "redundant" may only have been overtaken by a second check's download,
-      // so look again before calling it failed.
-      const settle = () => {
-        if (!wakeScreen || updateReady) return;
-        const w = reg.installing || reg.waiting;
-        if (w) { w.addEventListener("statechange", () => { if (w.state === "redundant") settle(); }, { once: true }); return; }
-        if (reg.active === before) giveUpWakeScreen(wakeDownloadSeen ? "download failed" : "no new version yet");
-      };
-      let wakeDownloadSeen = false;
-      reg.addEventListener("updatefound", () => { wakeDownloadSeen = true; }, { once: true });
-      if (reg.installing || reg.waiting) wakeDownloadSeen = true;
-      reg.update().then(settle).catch(() => { if (wakeScreen && !updateReady) giveUpWakeScreen("could not check"); });
+      if (reg) reg.update().catch(() => {});
     } finally { wakeChecking = false; }
   }
   async function offerUpdate() {
     // not newer than what is running (a first install claiming the page): nothing to reload for
     if (await checkLatestVersion() <= 0 && latestVersion) return;
+    if (!updateReady) updateReadyAt = Date.now();
     updateReady = true;
     if (tryForcedUpdate()) return;
     if (updateOffered) return;
@@ -16784,7 +16825,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v538";
+const APP_VERSION = "v539";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
