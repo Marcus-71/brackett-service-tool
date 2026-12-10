@@ -1735,7 +1735,30 @@ function askFixModelLookalikes(q) {
       if (!has(lo) && has(zero)) return zero.toUpperCase();
     }
     return t;
-  });
+  }).replace(/(?<![A-Za-z0-9])(?=[A-Za-z0-9]*[A-Za-z])(?=(?:[A-Za-z]*\d){4})[A-Za-z0-9]{8,}(?![A-Za-z0-9])/g, askFixModelOneLetter);
+}
+// v543 (James 12-10: voice typing heard "ascc160361" for his ASZC160361CA heat pump, and Ask answered from other
+// brands' defrost cards). A long model the unit library does not know at all, where changing exactly ONE letter in
+// its first five characters gives a model that the library knows AND that has its own Maintenance Figures card, is
+// read as that model - but only when that one change is the only one that works. Anything else is left as typed.
+function askFixModelOneLetter(t) {
+  if (typeof identifyModel !== "function" || typeof MAINT_SPECS === "undefined" || typeof maintIsExact !== "function") return t;
+  const up = t.toUpperCase();
+  try { if ((identifyModel(up) || {}).brand) return t; } catch (e) { return t; }
+  const found = new Set();
+  for (let i = 0; i < Math.min(5, up.length); i++) {
+    if (!/[A-Z]/.test(up[i])) continue;
+    for (let c = 65; c <= 90; c++) {
+      const ch = String.fromCharCode(c);
+      if (ch === up[i]) continue;
+      const v = up.slice(0, i) + ch + up.slice(i + 1);
+      let info = null;
+      try { info = identifyModel(v); } catch (e) { info = null; }
+      if (info && info.brand && !info.ocrGuess && MAINT_SPECS.some(m => maintIsExact(m, v))) found.add(v);
+      if (found.size > 1) return t;
+    }
+  }
+  return found.size === 1 ? [...found][0] : t;
 }
 // v422 (audit 11-12, every question techs typed since August): spellings the typo fixer got wrong or could not
 // know, and words typed glued to a code. "allways" was "corrected" to hallway (Gus 8-17, three tries);
@@ -3403,9 +3426,13 @@ function askEntryText(it, units) {
     const m = MAINT_SPECS.find(x => x.brand + "|" + x.model === it.id);
     if (m) {
       const groups = (m.groups || []).map(g => g.title + ": " + (g.rows || []).map(r => r.label + " " + r.value).join("; "));
-      const hit = units ? groups.filter(t => askTextHits(units, t) > 0) : [];
+      // v543 (James 12-10, "aszc160361 CA ... defrost mode"): the groups the question asks about now come BEFORE the
+      // card's warnings, best match first. The ASZC16 summary + two warnings + an earlier "Defrost & Reversing Valve"
+      // group filled the 3,000 characters and the "Forced defrost test" row (TEST and RECALL) never reached the AI.
+      const scored = units ? groups.map((t, i) => ({ t, i, s: askTextHits(units, t) })).filter(x => x.s > 0) : [];
+      const hit = scored.sort((a, b) => b.s - a.s || a.i - b.i).map(x => x.t);
       const rest = groups.filter(t => !hit.includes(t));
-      return [m.summary, ...(m.flags || []).map(f => f.title + ": " + f.body), ...hit, ...rest, m.source ? "Source: " + m.source : ""].filter(Boolean).join(" | ").slice(0, 3000);
+      return [m.summary, ...hit, ...(m.flags || []).map(f => f.title + ": " + f.body), ...rest, m.source ? "Source: " + m.source : ""].filter(Boolean).join(" | ").slice(0, 3000);
     }
   }
   if (it.kind === "charge" && typeof CHARGING_CHARTS !== "undefined") {
@@ -16790,7 +16817,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v542";
+const APP_VERSION = "v543";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
