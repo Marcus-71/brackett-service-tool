@@ -16780,7 +16780,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v540";
+const APP_VERSION = "v541";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
@@ -17289,7 +17289,21 @@ function startApp() {
     if (typeof snLoaded !== "undefined" && !snLoaded) askIdleAfterSensors = true;
     setTimeout(() => { askIdleOn = true; askIdleKick(); }, typeof snLoaded !== "undefined" && !snLoaded ? 9000 : 1500);
   }
+  openFromShortcut();
 }
+
+// v541 (Andy 2026-12-10: "add the long press scan shortcut"): long-press the app icon on Android ->
+// "Scan a tag" opens index.html#scan (manifest.json "shortcuts"). A hash, not a query, so the service
+// worker answers it from the cached index.html with no signal. Opens the Tag Scanner; the tech still taps
+// Take photo (a browser only opens the camera from a tap). When the app is already open, Android only
+// changes the hash, so hashchange does the same.
+function openFromShortcut() {
+  if (location.hash !== "#scan") return;
+  try { history.replaceState(history.state, "", location.pathname + location.search); } catch (e) {}
+  showScreen("scanner");
+  if (typeof trackEvent === "function") trackEvent("opened from the Scan a tag shortcut");
+}
+window.addEventListener("hashchange", () => { if (!(deviceLockedAs() || isBlockedTech(getTechName()))) openFromShortcut(); });
 
 updateNetStatus();
 showScreen("home");
