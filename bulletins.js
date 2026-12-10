@@ -1087,7 +1087,7 @@ const BULLETINS = [
     source: "HVACpartners DSB25-0018"
   },
   {
-    id: "carrier-101-26-09", brand: "Carrier", number: "101-26-09", docNo: "", rev: "V4", date: "2026-10-20", type: "Product",
+    id: "carrier-101-26-09", brand: "Carrier", number: "101-26-09", docNo: "", rev: "V5", date: "2026-11-20", type: "Product",
     title: "Next Gen A2L furnaces and Gen 2 furnace coils - mixed pairings need a dissipation kit",
     applies: { modelRe: ["^58SC[01]", "^58SB[01]", "^58SU0", "^58SP[01]", "^58TP[01]", "^58TN[01]", "^58CU0", "^59SC[256]", "^59SU5", "^59SP6", "^59TP[67]", "^59TN[67]", "^59MN7", "^59CU5"] },
     appliesText: "All Carrier gas furnaces and furnace coils. Gen 2 (Next Gen) furnaces have a new series letter (for example 58SC0B -> 58SC0C, 59SC6A -> 59SC6B, 59TP6C/59TP7 -> 59TP7B, 59TN7A -> 59TN7B, 59MN7C -> 59MN7D). Entry / mid tier ship from Jan 2027, deluxe and ULN later in 2027.",
@@ -1097,10 +1097,29 @@ const BULLETINS = [
       "Gen 1 coil on a Gen 2 furnace: install the dissipation kit that came in the Gen 1 coil box and plug the Gen 1 sensor into the Gen 1 port of that board.",
       "Permanent kit ACAENCDIS01A (takes either sensor, Gen 1 or Gen 2 port) is due January 2027.",
       "Gen 2 furnace boards also have an input for the A2L audible alarm accessory, RAT / SAT sensor terminals (sensors are an accessory on Comfort series), and Y1 / Y2 for 2-stage cooling on every Comfort series furnace.",
-      "Check the coil and furnace generation on both rating plates before start-up - a mixed pair without the kit has no leak dissipation."
+      "Check the coil and furnace generation on both rating plates before start-up - a mixed pair without the kit has no leak dissipation.",
+      "Comfort and Performance series Gen 2 furnaces are ComfortAdjust ready: with a ComfortAdjust outdoor unit and thermostat the outdoor unit sets the furnace airflow. With a non-ComfortAdjust outdoor unit the furnace uses the low / high speeds set at install. With any other 2-stage thermostat the system runs only Adaptive 5-Speed heating (heat pump) and cooling (V5 note)."
     ],
     priority: "normal", confidential: true,
     source: "HVACpartners 101-26-09"
+  },
+  {
+    id: "carrier-101-26-11", brand: "Carrier", number: "101-26-11", docNo: "", rev: "Rev 5", date: "2026-12-01", type: "Product",
+    title: "FT5BD Next Gen air handler - only AFBEH heat kits fit, no electric heat on 115V",
+    applies: { modelRe: ["^FT5BD", "^AFBEH"] },
+    appliesText: "Carrier Performance series FT5BD Next Gen air handler with InteliSense (FT5BD2417X00, FT5BD3617X00, FT5BD4821X00, FT5BD6021X00), replacing the FT5 (FT5AN...). R-454B. First shipments January 2027; FT5 stays available for now.",
+    summary: "New air handler with a mixed-flow fan, Vertex V-coil, control board moved out of the airstream, sight glass + LED status display and NFC set-up through the service tech app. Dual voltage, multipoise (upflow and horizontal left from the factory). It takes only the new AFBEH electric heaters.",
+    steps: [
+      "Heat kits: old KFFEH heaters do NOT fit the FT5BD, and the new AFBEH heaters do NOT fit older air handlers. Use only a factory-approved AFBEH heater.",
+      "AFBEHS = standard staged heater, AFBEHM = modulating heater. Digit 10 is the cabinet width: 2 = 17 in. cabinet (for example AFBEHS10N21), 3 = 21 in. cabinet (AFBEHS10N31). Digit 9: N = no protection, B = breaker, F = fuse, 3 = 3-phase.",
+      "Swap examples from the bulletin: KFFEH0901N10 -> AFBEHS10N21 / AFBEHS10N31 (10 kW), KFFEH2601C10 -> AFBEHS10B21 / AFBEHS10B31 (10 kW breaker), KFFEH0801N08 -> AFBEHS08N21 / AFBEHS08N31 (8 kW). 3-phase heaters come in Q1 2027.",
+      "Dual voltage: electric heat only works when the unit runs on 208/230V. Set up for 115V, the heat strips will not come on - that is by design.",
+      "Modulating heat (in 1 kW steps) only works with a Performance series Next Gen variable-speed outdoor unit + this air handler + a Smart or Advanced thermostat with InteliSense + the AFBEHM heater + return and supply air (RAT / SAT) sensors installed.",
+      "Status and faults: read the LED display through the sight glass. Downflow needs the downflow base kit; no conversion kit is needed for horizontal or downflow. The filter door is now magnetic.",
+      "Remote data (InteliSense) only flows when it is paired with a Smart thermostat with InteliSense that is on Wi-Fi."
+    ],
+    priority: "normal", confidential: true,
+    source: "HVACpartners 101-26-11"
   },
   {
     id: "carrier-tic2026-0020", brand: "Carrier", number: "TIC2026-0020", docNo: "", rev: "", date: "2026-09-17", type: "Technical",
