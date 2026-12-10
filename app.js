@@ -12491,7 +12491,11 @@ const OCR_TAIL_FORMATS = [
   // furnaces end in NOx X|N, blower E|V, blower size (24/36/48/60) and cabinet A-D
   // (Lennox EHB 210615). Only checked once the read is sound up to the blower letter; the
   // -NN design revision after it is left as read.
-  { fam: /^EL(19[56]|29[67])(UH|DF)[0-9]{3}[XN][EV]/, pos: ["E", "L", "12", "89", "567", "UD", "HF", "#", "#", "#", "XN", "EV", "2346", "0468", "ABCD"], open: true },
+  // 12-10 scan check (Ron's Lennox EL195UH070XE36B-06, read "EL195UH07CXE368-06" and shown as a sure model with no size):
+  // this plate's font prints the input's last 0 open on the right, so it reads as a C, and the cabinet B as an 8. The
+  // input's first and last digits are 0|1 and 0|5 (inputs 045 070 090 110 135), so a C there is the 0; the 8 at the
+  // cabinet spot was already swapped to the B by the format, once the read reaches it.
+  { fam: /^EL(19[56]|29[67])(UH|DF)[0-9C][0-9T][0-9C][XN][EV]/, pos: ["E", "L", "12", "89", "567", "UD", "HF", "#", "#", "#", "XN", "EV", "2346", "0468", "ABCD"], open: true, swap: { 7: { C: "0" }, 9: { C: "0" } } },
   // v350 (Nick's PG9MAA060120AFKA, 11/2, read "PGIMAADGO120"): Payne PG9MAA / PG9MAB furnaces
   // carry a 6-digit size after the series letter - cooling airflow 024/036/048/060 then input
   // 040-140 (the size list in IM-PG9MAB-05: 024040 ... 060120, 060140). Checked only once the
@@ -12591,6 +12595,10 @@ const OCR_TAIL_FORMATS = [
   // names FV4CN(B,F)005L and FV4CNB006L). An S read in the size is the 5. The L00 heater / revision letters are left as read.
   { fam: /^FV4C[A-Z][BF][0-9OS]/, pos: ["F", "V", "4", "C", "@", "BF", "0", "0", "2356"], open: true },
   { fam: /^50VT-[0-9A-Z]{3}/, pos: ["5", "0", "V", "T", "-", "BC", "2346", "02468"], open: true, valid: /^50VT-[BC](24|30|36|42|48|60)/, validLen: 8 },
+  // 12-10 scan check (Ron's dim Daikin DFVE36CP1300AA air handler, bench read "DFVEJCP1300AA" and shown as a sure model
+  // with no size): Daikin DFVE / DMVE air handlers carry a 2-digit size right after DFVE (DFVE36CP1300AA = 36). A read
+  // whose size spot is not two digits is "check the tag" as read; no size is guessed.
+  { fam: /^D[FM]VE[0-9A-Z]{2}/, pos: ["D", "FM", "V", "E", "#", "#"], open: true },
 ];
 function ocrCheckTail(model) {
   const f = OCR_TAIL_FORMATS.find(x => x.fam.test(model));
@@ -12651,7 +12659,9 @@ function ocrCleanModel(raw) {
 }
 // The prefix clean-up described above OCR_DIGIT_TO_LETTER (O/I after the prefix, lookalike prefix swaps).
 function ocrCleanModelPrefix(raw) {
-  const s = ocrNormDashes((raw || "").toUpperCase()).replace(/\s+/g, "");
+  // 12-10 (James's Goodman ASZC160361CA, a zoom pass read "ASZC160361CA ~~ SERIAL NO." and gave "ASZC160361CA-SER1AL"):
+  // the SERIAL label word glued on after a dash is never part of a model.
+  const s = ocrNormDashes((raw || "").toUpperCase()).replace(/\s+/g, "").replace(/-+(SER[I1L]AL|S\/N)(N[O0])?$/, "");
   if (!s) return { model: "", lib: null, exact: false, tier: 0 };
   const tail = (str, n) => str.slice(0, n) + str.slice(n).replace(/O/g, "0").replace(/I/g, "1");
   let p = ocrLibraryPattern(s);
@@ -16780,7 +16790,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v541";
+const APP_VERSION = "v542";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
