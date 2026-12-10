@@ -12524,8 +12524,8 @@ const OCR_TAIL_FORMATS = [
   // The bench read of the same plate gave "SLP98DF070XV368-09" (cabinet B read as 8), also shown as sure: with the X or V
   // read, the cooling digits and cabinet letter are checked too, so an 8 there is the B. A read that breaks inside the
   // input is "check the tag" as read; one that breaks after it keeps SLP98DF070 (the size) as "check the tag" (keepTo 10).
-  { fam: /^SLP9[89][UD][HF][0-9OIT]{3}X/, pos: ["S", "L", "P", "9", "89", "UD", "HF", "01", "1379", "05", "X", "V", "346", "068", "BCD"], open: true, swap: { 8: { T: "7" } }, keepTo: 10, valid: /^SLP9[89](UH|DF)(070|090|110|135)XV(36|48|60)[BCD]/, validLen: 15 },
-  { fam: /^SLP9[89][UD][HF][0-9OIT]{3}V/, pos: ["S", "L", "P", "9", "89", "UD", "HF", "01", "1379", "05", "V", "346", "068", "BCD"], open: true, swap: { 8: { T: "7" } }, keepTo: 10, valid: /^SLP9[89](UH|DF)(070|090|110|135)V(36|48|60)[BCD]/, validLen: 14 },
+  { fam: /^SLP9[89][UD][HF][0-9OIT]{3}X/, pos: ["S", "L", "P", "9", "89", "UD", "HF", "01", "1379", "05", "X", "V", "346", "068", "BCD"], open: true, swap: { 8: { T: "7" } }, keepTo: 10, valid: /^SLP9[89](UH|DF)(070|090|110|135)XV(36|48|60)[BCD]/, validLen: 15, ghost: true },
+  { fam: /^SLP9[89][UD][HF][0-9OIT]{3}V/, pos: ["S", "L", "P", "9", "89", "UD", "HF", "01", "1379", "05", "V", "346", "068", "BCD"], open: true, swap: { 8: { T: "7" } }, keepTo: 10, valid: /^SLP9[89](UH|DF)(070|090|110|135)V(36|48|60)[BCD]/, validLen: 14, ghost: true },
   { fam: /^SLP9[89][UD][HF]/, pos: ["S", "L", "P", "9", "89", "UD", "HF", "01", "1379", "05"], open: true, swap: { 8: { T: "7" } }, keepTo: 10, valid: /^SLP9[89](UH|DF)(070|090|110|135)/, validLen: 10 },
   // 12-04 daily (Ron's Carrier 50VT-B36---30TP plate, 3:33 PM: the bench zoom re-read "50VT-836---30" replaced the full
   // photo's right read 50VT-B36-30TP, and the 8 sent it to the generic Carrier packaged entry with no size): Carrier 50VT
@@ -12575,6 +12575,10 @@ function ocrCheckTail(model) {
       if (f.keepTo && i >= f.keepTo) { const kept = s.slice(0, i).join(""); if (ocrLibraryPattern(kept)) return { model: kept, fixed: false, bad: true, cut: true }; }
       return { model, fixed: false, bad: true };
     }
+    // 12-09 daily (Nick's Lennox SLP98DF070V36B-01, read "SLP98DFO70V368B-01" and shown "...V36BB-01"): with ghost,
+    // a lookalike digit at the last spot of the format followed by the very letter it stands for is one glyph read
+    // twice: the digit is dropped instead of swapped (only formats marked ghost; the valid check below still applies).
+    if (f.ghost && i === f.pos.length - 1 && /[0-9]/.test(s[i]) && s[i + 1] === swaps[0]) { s.splice(i, 1); fixed = true; continue; }
     s[i] = swaps[0]; fixed = true;
   }
   // past a closed format only a revision suffix (-01, 02) may follow
@@ -16780,7 +16784,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v535";
+const APP_VERSION = "v536";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
