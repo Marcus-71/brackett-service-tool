@@ -28,41 +28,56 @@
   <img class="home-logo" src="icons/brackett-logo.png" alt="Brackett Heating · Air · Plumbing">
   <button type="button" id="installBanner" class="install-banner hidden"><span class="install-banner-icon">⬇</span><span><b id="installBannerTitle">Install the Service Tool</b><span class="install-banner-sub">Puts it on the home screen and makes it work with no signal</span></span></button>
   <div class="home-tiles">
-    <button class="tile tile-ask" data-screen="ask">
-      <span class="tile-icon">🔎</span>
-      <span class="tile-label">Troubleshoot</span>
-      <span class="tile-sub">Ask it, say it, or pick the problem</span>
-    </button>
+    <!-- v540 (Andy 2026-12-10, yes to the Fable audit "Reorder home tiles"): the tiles techs open most sit on top
+         (30 days to 12-09: Generators 130 + 116 checklist, Tag Scanner 107, Troubleshoot 58, Error Codes 25, Manuals 10);
+         Thermostats, Sensors & Plugs, Daikin Checker and Request Info (3 or fewer opens each) moved under More. -->
     <button class="tile tile-scanner" data-screen="scanner">
       <span class="tile-icon">📷</span>
       <span class="tile-label">Tag Scanner with Maintenance Figures</span>
       <span class="tile-sub">Snap the tag - unit, figures, codes, warranty</span>
-    </button>
-    <button class="tile tile-codes" data-screen="codes">
-      <span class="tile-icon">⚡</span>
-      <span class="tile-label">Error Codes</span>
-      <span class="tile-sub">Look up a flash/fault code</span>
     </button>
     <button class="tile tile-gen" data-screen="gen">
       <span class="tile-icon">🔌</span>
       <span class="tile-label">Generators</span>
       <span class="tile-sub">Codes, specs, checklist</span>
     </button>
-    <!-- Andy 11-12: Sensors & Plugs sits directly under Error Codes -->
-    <button class="tile tile-sensors" data-screen="sensors">
-      <span class="tile-icon">🌡️</span>
-      <span class="tile-label">Sensors &amp; Plugs</span>
-      <span class="tile-sub">Board plugs and ohm charts</span>
+    <button class="tile tile-codes" data-screen="codes">
+      <span class="tile-icon">⚡</span>
+      <span class="tile-label">Error Codes</span>
+      <span class="tile-sub">Look up a flash/fault code</span>
+    </button>
+    <button class="tile tile-ask" data-screen="ask">
+      <span class="tile-icon">🔎</span>
+      <span class="tile-label">Troubleshoot</span>
+      <span class="tile-sub">Ask it, say it, or pick the problem</span>
     </button>
     <button class="tile tile-manuals" data-screen="manuals">
       <span class="tile-icon">📄</span>
       <span class="tile-label">Manuals</span>
       <span class="tile-sub">Stored PDFs, works offline</span>
     </button>
+    <button id="tileInventory" class="tile tile-inventory hidden" data-screen="inventory">
+      <span class="tile-icon">📦</span>
+      <span class="tile-label">Inventory</span>
+      <span class="tile-sub">Scan each unit's tag - totals by model, emails an Excel count</span>
+    </button>
+    <!-- v465 (11-19 audit #16): tools with almost no use sit behind More, so the daily tiles fit on one phone screen.
+         Each one still works the same. -->
+    <button type="button" id="homeMoreBtn" class="tile tile-more" aria-expanded="false" aria-controls="homeMore">
+      <span class="tile-label">More tools <span class="tile-more-caret" aria-hidden="true">▾</span></span>
+      <span class="tile-sub">Thermostats, Sensors, Daikin Checker, Request Info, Charging Calc, more</span>
+    </button>
+  </div>
+  <div id="homeMore" class="home-tiles home-more hidden">
     <button class="tile tile-tstat" data-screen="tstat">
       <span class="tile-icon">🎛️</span>
       <span class="tile-label">Thermostats</span>
       <span class="tile-sub">Wiring, setup, codes — every brand</span>
+    </button>
+    <button class="tile tile-sensors" data-screen="sensors">
+      <span class="tile-icon">🌡️</span>
+      <span class="tile-label">Sensors &amp; Plugs</span>
+      <span class="tile-sub">Board plugs and ohm charts</span>
     </button>
     <button class="tile tile-checker" data-screen="checker">
       <span class="tile-icon">📈</span>
@@ -74,19 +89,6 @@
       <span class="tile-label">Request Info</span>
       <span class="tile-sub">Tell the office what's missing</span>
     </button>
-    <button id="tileInventory" class="tile tile-inventory hidden" data-screen="inventory">
-      <span class="tile-icon">📦</span>
-      <span class="tile-label">Inventory</span>
-      <span class="tile-sub">Scan each unit's tag - totals by model, emails an Excel count</span>
-    </button>
-    <!-- v465 (11-19 audit #16): tools with almost no use in four weeks (Charging Calc and Toolbox 0 views)
-         sit behind More, so the daily tiles fit on one phone screen. Each one still works the same. -->
-    <button type="button" id="homeMoreBtn" class="tile tile-more" aria-expanded="false" aria-controls="homeMore">
-      <span class="tile-label">More tools <span class="tile-more-caret" aria-hidden="true">▾</span></span>
-      <span class="tile-sub">Charging Calc, House Size, Toolbox, Weather, Education, Pad setup</span>
-    </button>
-  </div>
-  <div id="homeMore" class="home-tiles home-more hidden">
     <button class="tile tile-charge" data-screen="charge">
       <span class="tile-icon">🌡️</span>
       <span class="tile-label">Charging Calc</span>
@@ -121,7 +123,6 @@
   <div class="home-footer">
     <!-- Andy 2026-11-19: "show our little mascot on the start screen at the bottom" (waving pose: start screen) -->
     <img class="home-mascot" src="icons/brackett-mascot-wave.png" alt="" width="280" height="276" decoding="async">
-    <span id="homeNetNote"></span>
     <span id="appVersion" class="app-version"></span>
   </div>
 </section>

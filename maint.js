@@ -1356,7 +1356,6 @@ const maintPage = { key: null, shown: MAINT_PAGE };
 function renderMaint() {
   const results = document.getElementById("maintResults");
   const empty = document.getElementById("maintEmptyState");
-  const input = document.getElementById("maintSearchInput");
   const equipSel = document.getElementById("maintEquipChips");
   if (!results) return;
 
@@ -1368,15 +1367,6 @@ function renderMaint() {
     equipSel.dataset.filled = "1";
     equipSel.addEventListener("change", () => {
       maintState.equip = equipSel.value;
-      renderMaint();
-    });
-  }
-
-  if (input && !input.dataset.wired) {
-    input.dataset.wired = "1";
-    input.addEventListener("input", () => {
-      maintState.query = input.value;
-      maintState.open = null;
       renderMaint();
     });
   }

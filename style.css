@@ -2292,6 +2292,8 @@ body.inv-cam-open { overflow: hidden; }
   .home-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; padding: 0.8rem; }
   .home-tiles .tile { min-height: 96px; padding: 0.75rem 0.8rem; border-radius: 16px; justify-content: flex-start; }
   .home-tiles .tile-ask, .home-tiles .tile-scanner { grid-column: 1 / -1; min-height: 0; }
+  /* v540: Manuals is the fifth daily tile - full width so it does not leave a hole next to it */
+  .home-tiles .tile-manuals { grid-column: 1 / -1; min-height: 0; }
   .home-tiles .tile-icon { font-size: 1.4rem; margin-bottom: 0.1rem; }
   .home-tiles .tile-label { font-size: 1rem; line-height: 1.15; }
   /* 2026-11-12 audit #13: was 0.74rem (11.8 px) and cut off with "..." on 9 tiles; the lines in

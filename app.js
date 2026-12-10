@@ -330,7 +330,6 @@ const SCREEN_TITLES = {
   home: "Brackett Service Tool",
   ask: "Troubleshoot",
   codes: "Error Codes",
-  diagnostics: "Diagnostic Help",
   manuals: "Manuals",
   toolbox: "Toolbox",
   tstat: "Thermostats",
@@ -338,7 +337,6 @@ const SCREEN_TITLES = {
   scanner: "Tag Scanner with Maintenance Figures",
   charge: "Charging Calc",
   weather: "Local Weather",
-  maint: "Maintenance Figures",
   warranty: "Warranty Check",
   sqft: "House Size",
   request: "Request Info",
@@ -357,7 +355,6 @@ const SCREEN_LOG_NAMES = { scanner: "Tag Scanner" };
 const ADD_HANDLERS = {
   codes: () => openCodeEditForm(null),
   ask: () => openSymptomEditForm(null),
-  diagnostics: () => openSymptomEditForm(null),
   manuals: () => openManualLibraryPicker({
     q: manualsState.search || (manualsState.model && manualsState.model !== GENERAL_MODEL ? manualsState.model : ""),
     brand: manualsState.brand && manualsState.brand !== UNFILED_BRAND ? manualsState.brand : "",
@@ -366,7 +363,7 @@ const ADD_HANDLERS = {
   toolbox: () => openToolboxEditForm(null),
 };
 // screens #18: "+ Add" meant "write my own code" on one screen and "pick a manual" on another.
-const ADD_LABELS = { codes: "+ My code", ask: "+ My fix", diagnostics: "+ My fix", manuals: "+ Manual", toolbox: "+ My tool" };
+const ADD_LABELS = { codes: "+ My code", ask: "+ My fix", manuals: "+ Manual", toolbox: "+ My tool" };
 
 let currentScreen = "home";
 // Where the tech came FROM, so the swipe-back gesture can retrace one step at
@@ -1221,7 +1218,6 @@ function askOpenMaint(id) {
   if (typeof maintState === "undefined") return;
   const [, model] = String(id).split("|");
   maintState.query = model || ""; maintState.equip = ""; maintState.open = id; maintState.tab = "figures";
-  const mi = document.getElementById("maintSearchInput"); if (mi) mi.value = maintState.query;
   showScreen("maint");
 }
 function askOpenSeries(id) {
@@ -5467,7 +5463,6 @@ function openGenDetail(id, focusModel, opts) {
       trackEvent("opened generator tune-up figures: " + g.family);
       closeModal();
       if (typeof maintState !== "undefined") { maintState.query = b.dataset.tuneup; maintState.equip = ""; maintState.open = null; }
-      const mi = document.getElementById("maintSearchInput"); if (mi) mi.value = b.dataset.tuneup;
       showScreen("maint");
     };
   });
@@ -15207,8 +15202,6 @@ function maintScanStatus(msg) {
   else el.classList.add("hidden");
 }
 function maintApplyScannedModel(model, fixedFrom) {
-  const input = document.getElementById("maintSearchInput");
-  if (input) input.value = model;
   if (typeof maintState !== "undefined") {
     maintState.query = model; maintState.open = null;
     // accuracy #8: the reader swapped look-alike characters to reach this model - renderMaint says so.
@@ -15306,39 +15299,6 @@ function maintScanSerialOnly(fields, file) {
     (sn ? " (" + escapeHtml(sn) + ")" : "") +
     ", not the model. Maintenance figures are keyed to the <strong>model number</strong> — usually on the same plate, labeled MODEL or M/N. Scan or type the model above.";
 }
-const maintPhotoInput = document.getElementById("maintPhotoInput");
-if (maintPhotoInput) maintPhotoInput.addEventListener("change", async (e) => {
-  const file = e.target.files && e.target.files[0];
-  e.target.value = "";
-  if (!file) return;
-  try {
-    maintScanStatus("Reading the tag… first scan on a phone takes ~15-30 seconds.");
-    const fields = await ocrTagFields(file, maintScanStatus);
-    const scanned = (fields && fields.model) || "";
-    const serialLike = scanned && maintLooksLikeSerial(scanned) && !isKnownModelString(scanned);
-    if (scanned && maintModelPlausible(scanned) && !serialLike) {
-      // v227: a serial read off its own S/N label goes into the generator checklist.
-      if (typeof genNoteScan === "function") genNoteScan(scanned, fields && fields.serialSource === "label" ? fields.serial : "");
-      const matched = maintApplyScannedModel(scanned, fields && fields.ocrFixedFrom);
-      // Read fine but no figures for it: that photo is a coverage gap for
-      // Andy, same as an unreadable one. Only appends to the existing line.
-      const photoId = matched ? "" : newScanPhotoId();
-      trackEvent("maint scan -> " + scanned + (matched ? "" : " | no figures | photo: " + photoId));
-      if (!matched) saveFailedScan(file, { id: photoId, kind: "maint-no-figures", read: scanned + (fields && fields.serial ? " / " + fields.serial : "") }).catch(() => {});
-    } else if (serialLike) {
-      // Only when the MODEL slot itself held a serial-shaped string. A serial
-      // found elsewhere on the photo is not proof the tech shot the wrong line:
-      // Andy's Carrier label had M/N right there, OCR just missed it, and the old
-      // "fields.serial" test told him he'd scanned the serial (off a stray digit
-      // run, 13080890858, that wasn't even the real serial).
-      maintScanSerialOnly(fields, file);
-    } else {
-      maintScanNoModel(fields, file);
-    }
-  } catch (err) {
-    maintScanStatus("Scan failed: " + (err && err.message ? err.message : err) + " — type the model above instead.");
-  }
-});
 document.getElementById("scanIdentifyBtn").addEventListener("click", () => {
   const model = document.getElementById("scanModelInput").value.trim();
   const serial = document.getElementById("scanSerialInput").value.trim();
@@ -15748,7 +15708,6 @@ if ("serviceWorker" in navigator) {
   // v491 (Andy 2026-11-30: "make it Happy new year from 1st to 10th of january without a santa hat but with
   // a 2027 Hat on"): Happy Holidays in a Santa hat through Dec 31 2026, then Happy New Year in a "2027" party
   // hat Jan 1-10 2027, then the screen goes back to plain on its own.
-  // For testing only: ?greetday=2027-01-05 in the address pretends it is that day.
   // v492 (Andy 2026-11-30: "after the 10th get rid of hat and text bubble that says Don't forget the packets
   // or the signs"): from Jan 11 2027 the mascot stays, with no hat, and that reminder in the bubble.
   // No end date: it stays until it is changed here.
@@ -15757,11 +15716,7 @@ if ("serviceWorker" in navigator) {
     { kind: "newyear", from: new Date(2027, 0, 1), until: new Date(2027, 0, 11) },
     { kind: "reminder", from: new Date(2027, 0, 11) },
   ];
-  function greetNow() {
-    const m = /[?&]greetday=(\d{4})-(\d\d)-(\d\d)/.exec(location.search);
-    return m ? new Date(+m[1], +m[2] - 1, +m[3], 12).getTime() : Date.now();
-  }
-  const holidayKind = () => { const t = greetNow(); const s = HOLIDAY_SEASONS.find(x => (!x.from || t >= x.from.getTime()) && (!x.until || t < x.until.getTime())); return s ? s.kind : ""; };
+  const holidayKind = () => { const t = Date.now(); const s = HOLIDAY_SEASONS.find(x => (!x.from || t >= x.from.getTime()) && (!x.until || t < x.until.getTime())); return s ? s.kind : ""; };
   const holidayOn = () => !!holidayKind();
   // Hats are drawn in the picture's own 280 x 276 units: roof peak at (144,14), eaves at (51,96) and
   // (193,86), eyes start at y 75. Both hats cover the whole roof ("bigger santa hat to cover his roof"),
@@ -16825,7 +16780,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v539";
+const APP_VERSION = "v540";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
@@ -17295,15 +17250,7 @@ async function renderVersionFooter() {
   el.textContent = APP_VERSION + " · " + getAllCodes().length + " codes · " + getAllSymptoms().length + " scenarios · " + tstatEntries().length + " thermostats" + manualCount;
 }
 
-// v370 (Andy 2026-11-05 "wipe them"): the Call Log was removed in v369; delete the calls it saved on
-// this phone (IndexedDB bfc-calllog-db) and its last-tech setting. Harmless where nothing was saved.
-function wipeOldCallLog() {
-  try { localStorage.removeItem("bfc-calllog-last-tech"); } catch (e) {}
-  try { if (window.indexedDB) indexedDB.deleteDatabase("bfc-calllog-db"); } catch (e) {}
-}
-
 function startApp() {
-  wipeOldCallLog();
   if (typeof syncInventoryTile === "function") syncInventoryTile();
   renderVersionFooter();
 

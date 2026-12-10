@@ -1,4 +1,4 @@
-const CACHE_NAME = "bfc-cache-v539";
+const CACHE_NAME = "bfc-cache-v540";
 // v286: library files that never change between versions (OCR engine, barcode
 // reader, PDF viewer, icons, Education PDFs) live in their own cache, kept from
 // one version to the next. A version update now downloads only the app's own
@@ -7,24 +7,70 @@ const CACHE_NAME = "bfc-cache-v539";
 // ever changes under the same name (an Education PDF replaced, a vendor
 // upgrade), bump STATIC_CACHE - otherwise phones keep the old copy.
 // v539 (Andy 2026-12-10 "run all system updates"): pdf.js 6.5, tesseract.js 7.0, zxing-wasm 3.1.8 changed files under
-// the same names -> new static cache.
-const STATIC_CACHE = "bfc-static-v2";
-// Library files whose contents changed under the same name in the last STATIC_CACHE bump: install
-// downloads these instead of copying them out of the previous library cache (see install below).
-// RULE: with every STATIC_CACHE bump, list here each file that changed under the same name.
-const STATIC_CHANGED = [
-  "./vendor/tesseract.min.js",
-  "./vendor/worker.min.js",
-  "./vendor/tesseract-core-simd-lstm.wasm.js",
-  "./vendor/tesseract-core-lstm.wasm.js",
-  "./vendor/zxing-reader.js",
-  "./vendor/zxing_reader.wasm",
-];
+// the same names -> bfc-static-v2. v540 (Andy 2026-12-10 "Smaller scan file"): eng.traineddata.gz 10.9 MB combined ->
+// 2.95 MB LSTM-only (4.0.0_best_int) under the same name -> bfc-static-v3.
+const STATIC_CACHE = "bfc-static-v3";
+// Library files whose contents changed under the same name, with the STATIC_CACHE number they changed in. Install
+// copies one of these only out of a library cache at least that new (bfc-static-vN, N >= the number); from anything
+// older it is downloaded fresh. caches.match() alone would also find the stale copy in an old library cache.
+// RULE: with every STATIC_CACHE bump, add each file that changed under the same name with the new number.
+const STATIC_CHANGED = {
+  "./vendor/tesseract.min.js": 2,
+  "./vendor/worker.min.js": 2,
+  "./vendor/tesseract-core-simd-lstm.wasm.js": 2,
+  "./vendor/tesseract-core-lstm.wasm.js": 2,
+  "./vendor/zxing-reader.js": 2,
+  "./vendor/zxing_reader.wasm": 2,
+  "./vendor/eng.traineddata.gz": 3,
+};
+async function staticFromOld(url) {
+  const since = STATIC_CHANGED[url];
+  if (!since) return caches.match(url);
+  for (const name of await caches.keys()) {
+    const m = /^bfc-static-v(\d+)$/.exec(name);
+    if (!m || +m[1] < since || name === STATIC_CACHE) continue;
+    const hit = await (await caches.open(name)).match(url);
+    if (hit) return hit;
+  }
+  return null;
+}
 // v464 (11-19 audit #7): thermostat wiring photos (tstat-img/, 177 files, 1.7 MB) are stored when first
 // viewed, in this cache that every version keeps - they used to go into the version cache and vanish
 // offline after each update. Served from here at once and refreshed from the web in the background
 // when there is signal, so a photo replaced under the same name still updates.
 const IMG_CACHE = "bfc-img-v1";
+// Lighter first install (Andy 2026-12-10: "Daikin Checker page and Education PDFs ... download the first
+// time they're opened instead of with the install"). These 6 files (~4 MB, each opened about once a month)
+// are no longer downloaded at install. The first time one is opened with signal it is stored in this cache,
+// which every version keeps (same model as IMG_CACHE above): after that it opens offline, answered from here
+// at once and refreshed from the web in the background when there is signal, so a file replaced under the
+// same name still updates (one open later). Phones that already hold them (v539 and older) keep their
+// copies: activate moves them here. Each file must also pass a content check (LAZY_OK) before it is
+// stored, so a captive portal's HTML page is never kept as a handout or as the Checker.
+const LAZY_CACHE = "bfc-lazy-v1";
+const LAZY_FILES = [
+  "./dchecker/index.html",
+  "./education/superheat-subcooling.pdf",
+  "./education/thermostat-wiring-heat-pump.pdf",
+  "./education/thermostat-wiring-ac-gas-furnace.pdf",
+  "./education/furnace-pressure-switch-testing.pdf",
+  "./education/furnace-gas-pressure-check.pdf",
+];
+const LAZY_PATHS = LAZY_FILES.map((u) => new URL(u, self.location.href).pathname);
+// true = this response really is the file (not an error, a redirect, another site or a portal page).
+async function LAZY_OK(path, response) {
+  if (!response || !response.ok || response.type !== "basic" || response.redirected) return false;
+  const type = response.headers.get("content-type") || "";
+  try {
+    if (/\.pdf$/.test(path)) {
+      if (!/application\/pdf/i.test(type)) return false;
+      const head = new Uint8Array(await response.clone().arrayBuffer(), 0, 5);
+      return String.fromCharCode(...head) === "%PDF-";
+    }
+    if (!/text\/html/i.test(type)) return false;
+    return (await response.clone().text()).slice(0, 4096).includes("<title>D-Checker");
+  } catch (e) { return false; }
+}
 // The OCR worker is created LSTM-only (createWorker("eng", 1)), so it only ever
 // loads one of the two -lstm builds: SIMD on any phone from the last several
 // years, the plain one on very old phones. Same test the OCR worker itself runs
@@ -35,11 +81,6 @@ const SIMD = (() => {
   catch (e) { return false; }
 })();
 const STATIC_FILES = [
-  "./education/superheat-subcooling.pdf",
-  "./education/thermostat-wiring-heat-pump.pdf",
-  "./education/thermostat-wiring-ac-gas-furnace.pdf",
-  "./education/furnace-pressure-switch-testing.pdf",
-  "./education/furnace-gas-pressure-check.pdf",
   "./vendor/tesseract.min.js",
   "./vendor/worker.min.js",
   SIMD ? "./vendor/tesseract-core-simd-lstm.wasm.js" : "./vendor/tesseract-core-lstm.wasm.js",
@@ -79,7 +120,6 @@ const APP_SHELL = [
   "./maint.js",
   "./bulletins.js",
   "./inventory.js",
-  "./dchecker/index.html",
   "./guides/daikin-checker-guide.html",
   "./manuals-seed/seed-index.js",
   "./manifest.json",
@@ -104,9 +144,9 @@ const APP_SHELL = [
 // (and passes a matching or a merely left-over list); run it as a publish gate / pre-commit hook.
 // SHELL_HASHES:BEGIN
 const SHELL_HASHES = {
-  "./index.html": "6e6dc82950b026f4c0dd",
-  "./style.css": "6336d34e1cbdbdee086a",
-  "./app.js": "b70f24d4c617894ef655",
+  "./index.html": "45d715a63c3b20c0542c",
+  "./style.css": "1cd672d58d328aca8a20",
+  "./app.js": "a03aab6524ae0755b6a2",
   "./pt-data.js": "683d0d877945d72a0b2a",
   "./data.js": "87eb67f93e493ce2976c",
   "./symptoms.js": "a92e41593af283a7faa6",
@@ -121,10 +161,9 @@ const SHELL_HASHES = {
   "./generators.js": "55fc970e07b90a372141",
   "./kohler-gens.js": "a3c07e4c7ac0c17a330f",
   "./weather.js": "5b9215e305c303ac986f",
-  "./maint.js": "c90cc696e154e4d020ce",
+  "./maint.js": "791a527bdf0dcc5874ec",
   "./bulletins.js": "470e2d319029bdbbfc39",
   "./inventory.js": "9687f346e000d17e97ad",
-  "./dchecker/index.html": "2487e203cbdae9ed9c1d",
   "./guides/daikin-checker-guide.html": "0d7a518082b6f948041a",
   "./manuals-seed/seed-index.js": "a66521fc8e0f9d731ea6",
   "./manifest.json": "15eb1fe115900d4110be",
@@ -192,9 +231,9 @@ self.addEventListener("install", (event) => {
     const stat = await caches.open(STATIC_CACHE);
     await Promise.all(STATIC_FILES.map(async (url) => {
       if (await stat.match(url)) return;
-      // v539: caches.match() also finds the OLD library cache, so a file changed under the same name
-      // must never be copied from there - it is downloaded fresh instead.
-      const old = STATIC_CHANGED.includes(url) ? null : await caches.match(url);
+      // v539/v540: a file changed under the same name is never copied from a library cache older than
+      // its change (staticFromOld) - it is downloaded fresh instead.
+      const old = await staticFromOld(url);
       await stat.put(url, old && old.ok ? old : await fetchChecked(url));
     }));
     // Files the previous version's cache already holds byte-for-byte as this version publishes
@@ -273,7 +312,7 @@ self.addEventListener("install", (event) => {
 const FORCED_UPDATE_SINCE = 303;
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
-    const names = (await caches.keys()).filter((n) => n !== CACHE_NAME && n !== STATIC_CACHE && n !== IMG_CACHE);
+    const names = (await caches.keys()).filter((n) => n !== CACHE_NAME && n !== STATIC_CACHE && n !== IMG_CACHE && n !== LAZY_CACHE);
     const oldVersions = names.map((n) => +((/^bfc-cache-v(\d+)$/.exec(n) || [])[1] || 0)).filter(Boolean);
     // v464: thermostat photos a tech already viewed under an older version move to the kept cache.
     try {
@@ -284,6 +323,23 @@ self.addEventListener("activate", (event) => {
           if (!new URL(req.url).pathname.includes("/tstat-img/")) continue;
           if (!(await img.match(req))) { const r = await c.match(req); if (r && r.ok && /^image\//i.test(r.headers.get("content-type") || "")) await img.put(req, r); }
           if (n === CACHE_NAME) await c.delete(req);
+        }
+      }
+    } catch (e) {}
+    // Lighter first install: the Checker page and the Education PDFs a phone already holds (precached by
+    // v539 and older, in the version cache / library cache) move to the kept lazy cache, newest version
+    // first, so they still open offline; the library cache then drops its copies of the PDFs.
+    try {
+      const lazy = await caches.open(LAZY_CACHE);
+      const ver = (n) => n === STATIC_CACHE ? -1 : +((/^bfc-cache-v(\d+)$/.exec(n) || [])[1] || 0);
+      const from = [CACHE_NAME, STATIC_CACHE, ...names].sort((a, b) => (a === CACHE_NAME ? -1 : b === CACHE_NAME ? 1 : ver(b) - ver(a)));
+      for (const n of from) {
+        const c = await caches.open(n);
+        for (const url of LAZY_FILES) {
+          const r = await c.match(url);
+          if (!r) continue;
+          if (!(await lazy.match(url)) && (await LAZY_OK(LAZY_PATHS[LAZY_FILES.indexOf(url)], r))) await lazy.put(url, r);
+          if (n === CACHE_NAME || n === STATIC_CACHE) await c.delete(url);
         }
       }
     } catch (e) {}
@@ -334,6 +390,31 @@ self.addEventListener("fetch", (event) => {
   // reproduced in scratch\sw-race\e2e-old-phone.js).
   const ownMatch = (req) => caches.open(CACHE_NAME).then((c) => c.match(req))
     .then((hit) => hit || caches.open(STATIC_CACHE).then((c) => c.match(req)));
+  // Lighter first install: stored the first time opened, kept by every version (see LAZY_CACHE above).
+  // Keyed by the file's own URL (no query), so the Checker's #saved= / #live links all share one copy.
+  const lazyAt = LAZY_PATHS.indexOf(url.pathname);
+  if (lazyAt >= 0) {
+    const key = LAZY_FILES[lazyAt];
+    const fresh = (lazy, req) => fetch(req).then((response) => {
+      // The page gets the response at once; the copy is checked and stored alongside.
+      const copy = response.clone();
+      const store = LAZY_OK(url.pathname, copy).then((ok) => ok && lazy.put(key, copy)).catch(() => {});
+      try { event.waitUntil(store); } catch (e) {}
+      return response;
+    });
+    event.respondWith(caches.open(LAZY_CACHE).then((lazy) => lazy.match(key).then((hit) => {
+      if (!hit) return fresh(lazy, event.request).catch(() => event.request.mode === "navigate"
+        // Offline and never opened: a short note instead of the whole app inside the Checker's frame.
+        ? new Response("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'><body style='font:16px system-ui;padding:24px;color:#101820'><h2 style='color:#003A70'>No signal</h2><p>The D-Checker viewer is saved on this phone the first time it is opened with signal. Open it once with signal and it will work offline after that.</p>", { headers: { "Content-Type": "text/html; charset=utf-8" } })
+        : Response.error());
+      // Refresh in the background; the stored copy answers now. A request of its own: the page's own
+      // request is cancelled when the tech closes the Checker, which would cancel the refresh with it.
+      const bg = fresh(lazy, new Request(url.origin + url.pathname)).catch(() => {});
+      try { event.waitUntil(bg); } catch (e) {}
+      return hit;
+    })));
+    return;
+  }
   if (url.pathname.includes("/tstat-img/")) {
     const fresh = (img) => fetch(event.request).then((response) => {
       if (response.ok && response.type === "basic" && /^image\//i.test(response.headers.get("content-type") || "")) img.put(event.request, response.clone()).catch(() => {});
