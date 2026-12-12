@@ -11086,6 +11086,10 @@ const MODEL_PATTERNS = [
   // Electrical Data (208/230-3-60 from size 030, 460-3-60 from 036); Installation Instructions II577C-10 p.2 (N in the 13th
   // position = dedicated Low NOx). Fable checker 12-09.
   { re: /^577C(?:NWB(?:24040|24060|30040|30060|36060|36090|42060|42090|48090|48115|48130|60090|60115|60130)|PWB(?:30040|30060|36060|36090|42060|42090|48090|48115|48130|60090|60115|60130)|EWB(?:36060|36090|42060|42090|48090|48115|48130|60090|60115|60130))/, brand: "Carrier", equipment: "Other", series: "Bryant 577C-B Legacy single-packaged air conditioner and gas furnace - R-410A (Puron), 14.2-14.5 SEER, 2 to 5 ton", notes: ["Read 577CNWB60130AATP as 577C (single packaged air conditioner / gas furnace) N (208/230-1-60; P = 208/230-3-60, E = 460-3-60) W (natural gas) B (major series) 60 (5.0 ton nominal cooling; 24 = 2, 30 = 2.5, 36 = 3, 42 = 3.5, 48 = 4) 130 (heat input; 040 = 40,000, 060 = 60,000, 090 = 90,000, 115 = 115,000 BTU/h; 130 = 127,000 on single-phase, 130,000 on three-phase units), then brand letter (A = common unit; an N in the 13th position = dedicated Low NOx unit for California, II577C-10 p.2), minor series and variations (PDS577C-08 p.3-4).", "Product Data PDS577C-08 (public, shareddocs.com) - not yet in Manuals. Go by the rating plate for the refrigerant charge."] },
+  // 12-11 scan check (Ron's ClimateMaster plate TTV038AGC01ARKS - OCR read TTVO38AGCO1ARKS but no library entry matched,
+  // and the Maintenance Figures search fell on the Trane 4TTV0 card). ClimateMaster IOM 97B0045N03 (Rev. 9 March 2011B)
+  // p.3 model key and Technical Guide Section 3 TT27 p.TT54. Sizes 026/038/049/064/072 only, so Trane TTV0xxx never matches.
+  { re: /^TT[VHD](?:026|038|049|064|072)[A-Z]/, brand: "ClimateMaster", equipment: "Condenser/Heat Pump", series: "ClimateMaster Tranquility 27 (TT) two-stage water-source / geothermal packaged heat pump, R-410A (V = vertical upflow, H = horizontal, D = downflow); residential when digit 10 = 0, commercial TT units share the prefix", notes: ["Digits 4-6 are the size (026, 038, 049, 064, 072); digit 8 G = 208-230/60/1; digit 9 C = CXM control, D = DXM.", "Digit 10 = 0 is the residential Tranquility 27; commercial TT units (commercial Tranquility 27, Tranquility 30) use the same TTV/TTH/TTD prefix and sizes with a different key (digit 10 = cabinet insulation option, never 0).", "Water-to-air unit: compressor, water coil and blower in one indoor cabinet; no outdoor unit.", "Source: ClimateMaster IOM 97B0045N03 (Rev. 9 March 2011B) p.3 and Residential Products Technical Guide Section 3 TT27 p.TT54."] },
   // --- end triage additions ---
   // ---- v312: library gap audit (Andy 2026-10-16, "push the gaps when tests pass") - each family checked against its manual's model list or nomenclature ----
   { re: /^28[69]BNA0(24|36|48|60)/, brand: "Carrier", equipment: "Condenser/Heat Pump", series: "Bryant Evolution Series 286B / 289B 2-stage heat pump with Puron (R-410A), 2 to 5 tons - 286BNA / 289BNA 024-060", notes: ["Table 5 lists one model plug per size: 286BNA024 HK70EZ041 through 289BNA060 HK70EZ016. Source: Bryant II286-289B-07 p10.","On 286B the outdoor fan is a PSC motor. On 289B it is an ECM motor run by PWM outputs from the control board. Source: II286-289B-07 p7.","Can be wired to an Evolution control or a standard 2-stage thermostat. Source: II286-289B-07 p1."] },
@@ -16825,7 +16829,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v550";
+const APP_VERSION = "v551";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
