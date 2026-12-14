@@ -12650,6 +12650,12 @@ const OCR_TAIL_FORMATS = [
   // in the input). keepTo 8: a read that breaks after the input keeps TUC1C100 (the size) as "check the tag".
   // Only a cabinet letter after the 1: the older lettered *UC-C (TUC100C948B) does not match.
   { fam: /^[AT][UD]C[1IL][BCD][0-9A-Z]/, pos: ["AT", "UD", "C", "1", "BCD", "01", "02468", "0", "@", "9", "2346", "02468"], open: true, strict: true, swap: { 3: { I: "1", L: "1" }, 9: { S: "9", G: "9" } }, keepTo: 8 },
+  // 12-14 scan check (Dave's American Standard TUC100C948B7, phone read "TUC100C9488", bench "TUC100094887", both shown
+  // as a sure model): the older lettered Trane / American Standard furnaces are A|T, U|D, C|D|H|X|Y, input 040-140,
+  // cabinet letter, 9, airflow (or V on the R9V variable-speed ones), a digit, then a design letter (TUC100C948BA / B4 /
+  // B6, TUX100C948B5, TUD100C948K2, TUD080R9V3K). strict: no lookalike swap, so a digit read at a letter spot is
+  // "check the tag". keepTo 6: a read that breaks after the input keeps TUC100 (the size) instead of the garbled rest.
+  { fam: /^[AT][UD][CDHXY][01][0-9]0/, pos: ["AT", "UD", "CDHXY", "01", "02468", "0", "@", "9", "2346V", "#", "@"], open: true, strict: true, keepTo: 6 },
 ];
 function ocrCheckTail(model) {
   const f = OCR_TAIL_FORMATS.find(x => x.fam.test(model));
@@ -13561,6 +13567,9 @@ async function ocrTagTextPasses(file, onStatus) {
   const tallySerial = (f) => { if (f && f.serial && f.serial.length >= 6 && (f.serialSource === "label" || f.serialSource === "shape")) serialTally.set(f.serial, (serialTally.get(f.serial) || 0) + 1); };
   const serialAsModel = (c) => !!(c && !c.lib && c.model && (ocrTraneSerialShape(c.model) ||
     (c.model.length >= 6 && [...serialsRead].some(s => s.includes(c.model) || c.model.includes(s)))));
+  // 12-14 scan check (Dave's TUC100C948B7 read "TUC100094887"): a library read that fails its format check
+  // (tailBad) is kept here, so a word zoom cannot take a later piece of it ("0094887", a Generac shape) as the model.
+  const cutReads = new Set();
   const probes = [];
   const anchors = [];      // v314: MODEL / SERIAL label words seen on any pass
   const serialSeen = [];   // v276: where a serial was read, for the label-zoom pass
@@ -13651,6 +13660,7 @@ async function ocrTagTextPasses(file, onStatus) {
     // candidate unless read very confidently.
     if (fields.modelSource === "pattern" && (clean.tier <= 0 || (clean.tier === 1 && clean.model.length < 7)) && (w ? w.conf : 0) < 90) return null;
     const c = mkCand({ fields, box: w && w.box, rad: turn, deg, passScale, event }, clean, w ? w.conf : fields.confidence);
+    if (clean.tailBad) cutReads.add(ocrNormDashes(String(fields.model || "").toUpperCase()).replace(/[^A-Z0-9]/g, ""));
     if (fields.modelFromProd && c.tier > 1) c.tier = 1;   // v311: a PROD-line number needs a second look, a later pass may read the MODEL line
     if (fields.modelSource === "label" && clean.lib && !heaterKitRead(clean.model) && (!labelUnit || c.conf > labelUnit.conf)) labelUnit = c;
     if (fields.modelSource === "label" && !clean.lib && clean.model.length >= 8 && c.conf >= 50 && /[A-Z]/.test(clean.model) && /[0-9]/.test(clean.model) && (!labelCand || c.conf > labelCand.conf)) labelCand = c;
@@ -13888,6 +13898,7 @@ async function ocrTagTextPasses(file, onStatus) {
         const w = ocrModelWords(data, t), conf = w ? w.conf : (data.confidence || 0);
         if (!(zc.tier === 2 || (zc.lib && zc.tier === 1 && conf >= 70))) continue;
         if (ocrCarrierProdShape(zc.model)) continue;   // v311: a PROD number is not the model
+        if ([...cutReads].some(r => r.length > zc.model.length && r.includes(zc.model) && !r.startsWith(zc.model))) continue;   // 12-14: a piece of a cut read
         const fields = best ? { ...best } : { model: "", serial: "", serialSource: "", brandHint: null, text: "", confidence: 0 };
         fields.text = (fields.text || "") + " \n" + (data.text || "");
         if (!fields.brandHint) fields.brandHint = detectBrandInText(text);
@@ -16841,7 +16852,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v554";
+const APP_VERSION = "v555";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
