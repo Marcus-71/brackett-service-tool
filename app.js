@@ -12656,6 +12656,11 @@ const OCR_TAIL_FORMATS = [
   // B6, TUX100C948B5, TUD100C948K2, TUD080R9V3K). strict: no lookalike swap, so a digit read at a letter spot is
   // "check the tag". keepTo 6: a read that breaks after the input keeps TUC100 (the size) instead of the garbled rest.
   { fam: /^[AT][UD][CDHXY][01][0-9]0/, pos: ["AT", "UD", "CDHXY", "01", "02468", "0", "@", "9", "2346V", "#", "@"], open: true, strict: true, keepTo: 6 },
+  // 12-14 scan check (Ron's Carrier 59SP5A060E171214 furnace, photo turned sideways: the phone read the model line upside
+  // down as "PLAKL13090V5DG6G" and showed a sure Mitsubishi mini-split): the Mitsubishi P-series indoor units are PKA / PLA /
+  // PCA / PVA / PEAD, then -A (or AA / RP / ZRP / SP / M) and the 2-digit size (PLA-A30EA7, PKA-A12HA7, PEAD-A24AA7). A read
+  // that does not go on that way is "check the tag" as read, never a sure Mitsubishi.
+  { fam: /^(P[KLCV]A|PEAD)/, pos: ["P"], open: true, strict: true, valid: /^(P[KLCV]A|PEAD)-?(A|AA|RP|ZRP|SP|M)[0-9]{2}/, validLen: 6 },
 ];
 function ocrCheckTail(model) {
   const f = OCR_TAIL_FORMATS.find(x => x.fam.test(model));
@@ -16852,7 +16857,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v556";
+const APP_VERSION = "v557";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
