@@ -3227,6 +3227,18 @@ function askGeneralTie(units, a, b) {
   if (ra !== rb || ra >= 0) return ra - rb;
   return askPhraseRun(units, b) - askPhraseRun(units, a);
 }
+// 12-13 daily (James "lennox e112 code" after scanning an EL296): two tied code rows - the one printed with the
+// letter as typed (E112, the EL296 7-segment row) goes ahead of one that only shares the number (112, SLP99).
+function askLitCodeTie(units, a, b) {
+  if (a.it.kind !== "code" || b.it.kind !== "code") return 0;
+  if (units.litCodeToks === undefined) {
+    if (units.codeToks === undefined) units.codeToks = askCodeToks(units);
+    units.litCodeToks = units.codeToks.filter(t => /[a-z]/.test(t) && /\d/.test(t));
+  }
+  if (!units.litCodeToks.length) return 0;
+  const hit = x => (x.it.codesLit || []).some(c => units.litCodeToks.includes(c)) ? 1 : 0;
+  return hit(b) - hit(a);
+}
 function askKindRank(units, x) {
   const it = x.it, r = ASK_KIND[it.kind].rank;
   if (it.kind !== "symptom" || units.kModel) return r;
@@ -3276,7 +3288,7 @@ function askTopItems(units, limit) {
   }
   // Ties go to the entry whose headline names what was asked ("Evolution 20 kW"
   // beats a card that only mentions Evolution in a footnote), then answers before references.
-  scored.sort((a, b) => b.sc - a.sc || b.tsc - a.tsc || askGeneralTie(units, a, b));
+  scored.sort((a, b) => b.sc - a.sc || b.tsc - a.tsc || askGeneralTie(units, a, b) || askLitCodeTie(units, a, b));
   // v441: a per-brand topic card (askBrandGate: "Honeywell thermostat - get the heat strips on sooner") is an
   // answer to its own subject. On a question that does not ask about that subject ("honeywell", "lennox
   // thermostat") it still shows, but never above 4th.
@@ -16829,7 +16841,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v552";
+const APP_VERSION = "v553";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
