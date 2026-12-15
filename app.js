@@ -12661,6 +12661,12 @@ const OCR_TAIL_FORMATS = [
   // PCA / PVA / PEAD, then -A (or AA / RP / ZRP / SP / M) and the 2-digit size (PLA-A30EA7, PKA-A12HA7, PEAD-A24AA7). A read
   // that does not go on that way is "check the tag" as read, never a sure Mitsubishi.
   { fam: /^(P[KLCV]A|PEAD)/, pos: ["P"], open: true, strict: true, valid: /^(P[KLCV]A|PEAD)-?(A|AA|RP|ZRP|SP|M)[0-9]{2}/, validLen: 6 },
+  // 12-15 scan check (Ron's Daikin 2MXM18AVJU8 multi-zone outdoor, read "2MXM18AVJUS" and shown as a sure model): the R-32
+  // MXM / MXT / MXTH multi-zone outdoor units end AVJU then 8 or 9 - every outdoor model in Daikin service manual SiUS122410ED
+  // p19 / p21 is 2MXM18 ... 5MXTH40 AVJU8 or AVJU9. A last character that is not 8 or 9 (a B is the 8) keeps the sound part
+  // (2MXM18AVJU, the size) as "check the tag"; the 8 vs 9 is never guessed from an S.
+  { fam: /^[2-5]MX[MT][0-9]{2}AVJU/, pos: ["2345", "M", "X", "MT", "#", "#", "A", "V", "J", "U", "89"], open: true, keepTo: 10 },
+  { fam: /^[2-5]MXTH[0-9]{2}AVJU/, pos: ["2345", "M", "X", "T", "H", "#", "#", "A", "V", "J", "U", "89"], open: true, keepTo: 11 },
 ];
 function ocrCheckTail(model) {
   const f = OCR_TAIL_FORMATS.find(x => x.fam.test(model));
@@ -16892,7 +16898,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v559";
+const APP_VERSION = "v560";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
