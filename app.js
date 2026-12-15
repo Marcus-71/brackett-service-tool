@@ -12747,6 +12747,14 @@ function ocrCleanModelPrefix(raw) {
   // 1207 (Ron's Daikin DD97MC0804CNAA furnace, read "DDS7MCOB04CNAA"): the 9 in a Daikin 97MC
   // modulating furnace reads as an S. Only D + R|D|M|C + S7MC is re-read, only when the 9 lands on
   // a library family; ocrCheckTail then checks the size / airflow / cabinet (OCR_TAIL_FORMATS).
+  // 12-15 scan check (Vern's Lennox G21Q4-80-1 pulse furnace, read "G2104-80-1"): the Q in the
+  // dashed G21 / GSR21 form reads as a 0 / O. Only G21|GSR21 + 0|O + design digit 3-5 + dash + input
+  // is re-read, and only when the Q lands on a library family.
+  if (/^G(SR)?21[0O][3-5]-\d/.test(s)) {
+    const k = s.indexOf("21") + 2, cq = s.slice(0, k) + "Q" + s.slice(k + 1);
+    p = ocrLibraryPattern(cq);
+    if (p) return { model: tail(cq, cq.match(p.re)[0].length), lib: p, exact: false, tier: 1, fixedFrom: s };
+  }
   if (/^D[RDMC]S7MC/.test(s)) {
     const c9 = s.slice(0, 2) + "9" + s.slice(3, 6) + s.slice(6, 7).replace("O", "0") + s.slice(7);
     p = ocrLibraryPattern(c9);
@@ -13961,6 +13969,16 @@ async function ocrTagTextPasses(file, onStatus) {
     const list = [...anchors.filter(a => a.kind === "model" && ok(a)).sort((a, b) => b.conf - a.conf).slice(0, 2),
       ...anchors.filter(a => a.kind === "serial" && ok(a)).sort((a, b) => b.conf - a.conf).slice(0, 2)];
     const LOOK = { G: "9", Q: "9", B: "8", S: "5", O: "0", Z: "2", I: "1", L: "1" };
+    // 12-15 scan check (Vern's square-on Generac sticker 0055251): the levelled band read the boxed
+    // "MODEL | 0055251" line cleanly six times, but the 9+ character rule below threw every read
+    // away. A Generac-shaped boxed value (00 + 5 or 6 digits, as in the box vote) that the library
+    // knows exactly counts once two separate levelled reads agree on it and no other such value
+    // has as many reads.
+    const genVotes = new Map();
+    const genWin = () => {
+      const r = [...genVotes].sort((x, y) => y[1].n - x[1].n);
+      return r.length && r[0][1].n >= 2 && !(r[1] && r[1][1].n >= r[0][1].n) ? r[0][1].c : null;
+    };
     for (const a of list) {
       const M = a.box, mw = Math.max(20, M.x1 - M.x0), hh = Math.max(8, M.y1 - M.y0);
       const slope = (a.base.y1 - a.base.y0) / (a.base.x1 - a.base.x0);
@@ -13996,6 +14014,23 @@ async function ocrTagTextPasses(file, onStatus) {
             if (LOOK[nx[0]]) tries.push(toks[k] + LOOK[nx[0]] + nx.slice(1));
           }
         }
+        const genSeen = new Set();
+        for (const t of toks) {
+          if (!BOX_MODEL_RE.test(t)) continue;
+          const zc = ocrCleanModel(t);
+          if (!(zc.lib && zc.tier === 2 && zc.exact && !zc.tailBad) || genSeen.has(zc.model)) continue;
+          genSeen.add(zc.model);
+          const fields = best ? { ...best } : { model: "", serial: "", serialSource: "", brandHint: null, text: "", confidence: 0 };
+          fields.text = (fields.text || "") + " \n" + data.text;
+          if (!fields.brandHint) fields.brandHint = detectBrandInText(text);
+          const f = extractTagFields(data.text);
+          if (f.serial && f.serialSource === "label" && rank(fields) < 3) { fields.serial = f.serial; fields.serialSource = "label"; }
+          const gc = mkCand({ fields, box: null, deg: 0, zat: a, event: "tag read by levelled label zoom rotate " + Math.round(r) + " (boxed value, 2 reads agree)" }, zc, data.confidence || 0);
+          if (vetoed(gc) || serialAsModel(gc)) continue;
+          const e = genVotes.get(zc.model) || { n: 0, c: gc };
+          e.n++;
+          genVotes.set(zc.model, e);
+        }
         for (const t of tries) {
           if (t.length < 9 || !/[0-9]/.test(t)) continue;
           const zc = ocrCleanModel(t);
@@ -14012,7 +14047,7 @@ async function ocrTagTextPasses(file, onStatus) {
         }
       }
     }
-    return null;
+    return genWin();
   };
   // v443 (Andy 2026-11-17 "check tag scans that didn't work"; Vern's Generac plates h89xz2 and
   // ps9kki): a Generac plate prints the MODEL value inside a drawn box. The full-photo passes read
@@ -16857,7 +16892,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v558";
+const APP_VERSION = "v559";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
