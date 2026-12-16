@@ -12137,6 +12137,10 @@ function extractTagFields(text) {
   else if (/^[1IL]00\d{5}$/.test(model) && /NERAC/.test(up) && typeof genBareToG === "function" && genBareToG(model.slice(1))) model = genBareToG(model.slice(1));
   // v346: the bare plate number becomes its G-number, so the checklist and history carry the real model.
   else if (typeof genBareToG === "function" && genBareToG(model)) model = genBareToG(model);
+  // 12-16 scan check (Ron's ICP N9MP2100J20B1, serial A041891406 read "AD41891406"): ICP serials are plant letter, YY, WW,
+  // sequence (the ICP serial rule in decodeSerialYear). On an ICP furnace model (*8M / *9M), a serial of one letter, then
+  // O / D / Q, then 8 digits has the 0 of the year read as a letter; it is fixed only when the week that follows is 01-53.
+  if (serial && model && /^[CFGHNRT][89I]M[A-Z]/.test(model) && /^[A-Z][ODQ]\d{8}$/.test(serial) && /^(0[1-9]|[1-4]\d|5[0-3])$/.test(serial.slice(3, 5))) serial = serial[0] + "0" + serial.slice(2);
   return { model: model.replace(/[.]+$/, ""), serial: serial.replace(/[.]+$/, ""), serialSource, modelSource, brandHint: detectBrandInText(up), modelFromProd: !!(model && modelFromProd) };
 }
 
@@ -12595,7 +12599,10 @@ const OCR_TAIL_FORMATS = [
   // brand C|H|N|T, 9, MP, pipes 1|2|D, input 040 050 060 075 080 100 125, cabinet B|F|J|L, airflow 08 12 14 16 20,
   // marketing letter, revision digit (ICP 440 01 1024 04 p.59 nomenclature). An I read for the 9 is the 9.
   // keepTo 9: a read that breaks after the cabinet letter keeps N9MP2075B (the size) as "check the tag".
-  { fam: /^[CHNT][9I]MP[12D]/, pos: ["CHNT", "9", "M", "P", "12D", "01", "0245678", "05", "BFJL", "12", "02468", "@", "#"], open: true, swap: { 1: { I: "9" } }, keepTo: 9, valid: /^[CHNT]9MP[12D](040|050|060|075|080|100|125)[BFJL](08|12|14|16|20)/, validLen: 11 },
+  // 12-16 scan check (Ron's N9MP2100J20B1, read "N9MP2100J208B1" and re-read as a wrong "N9MP2100J20B81"): the marketing
+  // letter B was read twice, as 8 and as B. ghostAt 11: a digit at the marketing-letter spot followed by the very letter
+  // it stands for is one glyph read twice, so the digit is dropped (a digit is never a real marketing letter).
+  { fam: /^[CHNT][9I]MP[12D]/, pos: ["CHNT", "9", "M", "P", "12D", "01", "0245678", "05", "BFJL", "12", "02468", "@", "#"], open: true, swap: { 1: { I: "9" } }, keepTo: 9, ghostAt: [11], valid: /^[CHNT]9MP[12D](040|050|060|075|080|100|125)[BFJL](08|12|14|16|20)/, validLen: 11 },
   // 12-03 scan check (Ron's blurry Lennox MWLD009S6S-1P outdoor plate, read "MWLDO0SSES" / "MWLD009SES" and shown as a
   // model with no 009 figures): Lennox "Powered by Samsung" 4th-gen mini-splits are M, W|M, L|P|H, D, a 3-digit size,
   // S, 6 (the R-32 generation: MWLD009S6S-1P is "S" standard efficiency, "6" R-32, "S" single circuit - Lennox
@@ -12713,7 +12720,7 @@ function ocrCheckTail(model) {
     // 12-09 daily (Nick's Lennox SLP98DF070V36B-01, read "SLP98DFO70V368B-01" and shown "...V36BB-01"): with ghost,
     // a lookalike digit at the last spot of the format followed by the very letter it stands for is one glyph read
     // twice: the digit is dropped instead of swapped (only formats marked ghost; the valid check below still applies).
-    if (f.ghost && i === f.pos.length - 1 && /[0-9]/.test(s[i]) && s[i + 1] === swaps[0]) { s.splice(i, 1); fixed = true; continue; }
+    if (((f.ghost && i === f.pos.length - 1) || (f.ghostAt && f.ghostAt.includes(i))) && /[0-9]/.test(s[i]) && s[i + 1] === swaps[0]) { s.splice(i, 1); fixed = true; continue; }
     s[i] = swaps[0]; fixed = true;
   }
   // past a closed format only a revision suffix (-01, 02) may follow
@@ -16991,7 +16998,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v569";
+const APP_VERSION = "v570";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
