@@ -15923,12 +15923,14 @@ if ("serviceWorker" in navigator) {
     if (!updateReady || !safeToReload()) return false;
     if (wakeScreen) { reloadForUpdate("on open"); return true; }
     if (document.hidden) { reloadForUpdate("in background"); return true; }
-    // v539 (Andy 2026-12-10, Fable audit #1: 170 of 486 opens sat on the Updating screen): "on open" now
-    // only means a version that was ALREADY downloaded before this open - it goes in at once from the
-    // phone's own storage. One that finishes downloading while the tech looks at the app waits for the
-    // app to be put away (above) or the next open, so the screen never reloads under him.
-    const atWake = !touchedSinceWake && Date.now() - wakeAt < 30000 && updateReadyAt && updateReadyAt <= wakeAt;
-    const farIdle = updateBehind >= FORCE_UPDATE_BEHIND && Date.now() - lastTouch > 60000;
+    // v564 (Andy 2026-12-16: "I want it to update when they open the program and if it stays open let it
+    // update in the background also. either way theirs is updated without input."): v539 only reloaded
+    // on open for a version downloaded BEFORE the open, and while open only on a phone 5+ behind, so
+    // techs were tapping the pill. Now: on open (not yet touched) any ready version goes in, and while
+    // the app stays open any ready version goes in after a minute untouched. safeToReload() still holds
+    // it off during a tag read, typing, an AI answer, and an open card / manual / search (15 min).
+    const atWake = !touchedSinceWake && Date.now() - wakeAt < 30000;
+    const farIdle = Date.now() - lastTouch > 60000;
     if (!atWake && !farIdle) return false;
     reloadForUpdate(atWake ? "on open" : "idle");
     return true;
@@ -16011,13 +16013,29 @@ if ("serviceWorker" in navigator) {
       // untouched on a phone far behind (tryForcedUpdate), or at the next open.
       if (touchedSinceWake) { trackEvent("update waits, tech already working " + APP_VERSION + " -> v" + latestVersion); return; }
       if (updateReady) { if (safeToReload()) reloadForUpdate("on open"); return; }
-      // v539 (Andy 2026-12-10: yes to "Background updates", Fable audit #1): no more "Updating the
-      // app..." screen covering the app while the new version downloads (35% of opens, 11-10 to 12-09).
-      // The new version downloads in the background (the register() check below runs on every open and
-      // return), goes in when the app is put away, and otherwise at the next open (tryForcedUpdate).
-      // showWakeScreen() is kept but no longer called.
+      if (!safeToReload()) return;   // the new version still downloads (the foreground check at register()) and goes in when idle
+      // v564 (Andy 2026-12-16, undoing v539's "no Updating screen"): the Updating screen is back on
+      // open, so the tech starts on the new version without tapping anything.
+      showWakeScreen();
+      // v336 (audit CODE-03): right after a publish the web host can still hand out the previous
+      // sw.js for a few minutes, while the check above already sees the new one. Then no new
+      // version is coming yet - drop the screen at once instead of holding the tech 30 s, and the
+      // same if the download fails. The idle / put-away update takes over once it does arrive.
       const reg = swReg || await navigator.serviceWorker.getRegistration().catch(() => null);
-      if (reg) reg.update().catch(() => {});
+      if (!reg) return;
+      const before = reg.active;
+      // A download that ends "redundant" may only have been overtaken by a second check's download,
+      // so look again before calling it failed.
+      const settle = () => {
+        if (!wakeScreen || updateReady) return;
+        const w = reg.installing || reg.waiting;
+        if (w) { w.addEventListener("statechange", () => { if (w.state === "redundant") settle(); }, { once: true }); return; }
+        if (reg.active === before) giveUpWakeScreen(wakeDownloadSeen ? "download failed" : "no new version yet");
+      };
+      let wakeDownloadSeen = false;
+      reg.addEventListener("updatefound", () => { wakeDownloadSeen = true; }, { once: true });
+      if (reg.installing || reg.waiting) wakeDownloadSeen = true;
+      reg.update().then(settle).catch(() => { if (wakeScreen && !updateReady) giveUpWakeScreen("could not check"); });
     } finally { wakeChecking = false; }
   }
   async function offerUpdate() {
@@ -16128,6 +16146,23 @@ lockPhonePortrait();
       // for days would otherwise only ever check at a cold start.
       const check = () => { reg.update().catch(() => {}); };
       check();
+      // v564: an app left open on the screen also looks every 10 minutes, so a new version reaches it
+      // and goes in after a minute untouched (tryForcedUpdate) without the app being closed first.
+      setInterval(() => { if (!document.hidden && navigator.onLine) check(); }, 10 * 60 * 1000);
+      // v564: and while the app is CLOSED - Chrome (Android, installed app) wakes sw.js now and then to
+      // download a new version (sw.js "periodicsync"). Chrome decides when, and only grants it to an
+      // installed app; nothing to ask the tech. Logged once per phone per answer for the usage report.
+      if (reg.periodicSync && navigator.permissions) {
+        navigator.permissions.query({ name: "periodic-background-sync" }).then(async (p) => {
+          let state = p.state;
+          if (state === "granted") {
+            try { await reg.periodicSync.register("bfc-update-check", { minInterval: 4 * 60 * 60 * 1000 }); } catch (e) { state = "register failed"; }
+          }
+          try {
+            if (localStorage.getItem("bfcPsync") !== state) { localStorage.setItem("bfcPsync", state); trackEvent("closed-app updates: " + state); }
+          } catch (e) {}
+        }).catch(() => {});
+      }
       document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
       window.addEventListener("online", check);
     }).catch(() => {});
@@ -16898,7 +16933,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v563";
+const APP_VERSION = "v564";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form

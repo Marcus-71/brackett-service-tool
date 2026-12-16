@@ -1,4 +1,4 @@
-const CACHE_NAME = "bfc-cache-v563";
+const CACHE_NAME = "bfc-cache-v564";
 // v286: library files that never change between versions (OCR engine, barcode
 // reader, PDF viewer, icons, Education PDFs) live in their own cache, kept from
 // one version to the next. A version update now downloads only the app's own
@@ -146,7 +146,7 @@ const APP_SHELL = [
 const SHELL_HASHES = {
   "./index.html": "45d715a63c3b20c0542c",
   "./style.css": "1cd672d58d328aca8a20",
-  "./app.js": "1037663b77486e324652",
+  "./app.js": "e1f64f658017509e42f9",
   "./pt-data.js": "683d0d877945d72a0b2a",
   "./data.js": "6250872526129b8be350",
   "./symptoms.js": "1f1362881a7ec92cc709",
@@ -303,6 +303,25 @@ self.addEventListener("install", (event) => {
     }
   })());
   self.skipWaiting();
+});
+
+// v564 (Andy 2026-12-16: "can we make it actively update the program even if it is not running"):
+// Chrome on Android wakes this worker now and then (it picks the times, roughly daily, more for apps
+// used often) for an INSTALLED app that registered "bfc-update-check" (app.js). It looks for a new
+// version and downloads it, so the next open starts on it. Waits only until the new worker is
+// "installed" (its download done) - waiting for "activated" could hold up its own activation.
+self.addEventListener("periodicsync", (event) => {
+  if (event.tag !== "bfc-update-check") return;
+  event.waitUntil((async () => {
+    await self.registration.update();
+    const w = self.registration.installing;
+    if (!w) return;
+    await new Promise((res) => {
+      const done = () => { if (w.state !== "installing") res(); };
+      w.addEventListener("statechange", done);
+      done();
+    });
+  })().catch(() => {}));
 });
 
 // Versions before v303 have no forced update: their page only offers a reload, so a tech could keep
