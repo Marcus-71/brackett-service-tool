@@ -15877,7 +15877,11 @@ if ("serviceWorker" in navigator) {
   let wakeScreen = null, wakeScreenTimer = 0, wakeChecking = false, wakeShownAt = 0;
   const hadControllerAtLoad = !!navigator.serviceWorker.controller;   // false on a first-ever install
   // (a tap that only closes the holiday greeting is not the tech starting work)
-  ["pointerdown", "keydown"].forEach(ev => window.addEventListener(ev, (e) => { if (e.target && e.target.closest && e.target.closest("#holidayScreen")) return; touchedSinceWake = true; lastTouch = Date.now(); }, true));
+  // v566 (Andy 2026-12-16 8:28: a tap 3 s after opening, while the version check was still out, made the
+  // update wait and he had to tap the pill): taps in the first 10 s after opening do not count as "already
+  // working". A tag read, typing, or an open card / manual / search still holds the update (safeToReload).
+  const OPEN_GRACE_MS = 10000;
+  ["pointerdown", "keydown"].forEach(ev => window.addEventListener(ev, (e) => { if (e.target && e.target.closest && e.target.closest("#holidayScreen")) return; if (Date.now() - wakeAt > OPEN_GRACE_MS) touchedSinceWake = true; lastTouch = Date.now(); }, true));
   const versionNum = (v) => parseInt(String(v).replace(/\D/g, ""), 10) || 0;
   async function checkLatestVersion() {
     try {
@@ -16046,7 +16050,9 @@ if ("serviceWorker" in navigator) {
     if (tryForcedUpdate()) return;
     if (updateOffered) return;
     updateOffered = true;
-    showUpdatePill(updateBehind >= FORCE_UPDATE_BEHIND);
+    // v566: no pill at first - the update goes in by itself (on open, after a minute untouched, or when
+    // the app is put away). The pill only appears if it is still waiting 5 minutes later (tech busy).
+    setTimeout(() => { if (!reloading) showUpdatePill(updateBehind >= FORCE_UPDATE_BEHIND); }, 5 * 60 * 1000);
   }
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) { hiddenAt = Date.now(); tryForcedUpdate(); return; }
@@ -16933,7 +16939,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v565";
+const APP_VERSION = "v566";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
