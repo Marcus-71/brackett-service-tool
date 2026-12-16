@@ -2440,3 +2440,10 @@ body.inv-cam-open { overflow: hidden; }
 .tech-picker-link { min-height: 44px; padding: 0.6rem 0.8rem; font-size: 0.9rem; }
 .scan-identify { min-height: 48px; }
 #genMultiAtsOpen { min-height: 44px; }
+
+/* Shop clock-in screen (#punch, Andy 2026-12-16) */
+.punch-overlay { background: #1f7a3a; }
+.punch-check { width: 84px; height: 84px; margin: 0.2rem auto 0; border-radius: 50%; background: #1f7a3a; color: #fff; font-size: 3.2rem; line-height: 84px; font-weight: 700; }
+.punch-time { font-size: 2.6rem; font-weight: 800; color: var(--navy, #003A70); margin: 0.2rem 0 0.4rem; }
+.punch-overlay .punch-net { font-size: 0.8rem; }
+.punch-overlay .punch-ok { width: 100%; margin-top: 0.4rem; }

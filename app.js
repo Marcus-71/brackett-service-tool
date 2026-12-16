@@ -16998,7 +16998,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v576";
+const APP_VERSION = "v577";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
@@ -17375,6 +17375,7 @@ function showTechPicker(notice) {
     if (typeof syncInventoryTile === "function") syncInventoryTile();
     trackEvent("app opened");
     trackEvent("set up name: " + name + " (" + how + ")");
+    punchFromScan();   // a first-time setup that came from the shop QR sign still clocks in
   };
 
   // Wrong-code slowdown, shared with the Access removed screen.
@@ -17508,6 +17509,7 @@ function startApp() {
     setTimeout(() => { askIdleOn = true; askIdleKick(); }, typeof snLoaded !== "undefined" && !snLoaded ? 9000 : 1500);
   }
   openFromShortcut();
+  if (getTechName()) punchFromScan();
 }
 
 // v541 (Andy 2026-12-10: "add the long press scan shortcut"): long-press the app icon on Android ->
@@ -17521,7 +17523,39 @@ function openFromShortcut() {
   showScreen("scanner");
   if (typeof trackEvent === "function") trackEvent("opened from the Scan a tag shortcut");
 }
-window.addEventListener("hashchange", () => { if (!(deviceLockedAs() || isBlockedTech(getTechName()))) openFromShortcut(); });
+window.addEventListener("hashchange", () => { if (!(deviceLockedAs() || isBlockedTech(getTechName()))) { openFromShortcut(); punchFromScan(); } });
+
+// Shop clock-in (Andy 2026-12-16: "a scan code for the phones to scan when they punch in every
+// morning when they come to the shop"). The QR sign at the shop opens index.html#punch. The punch is
+// logged as "punch in @ <phone time>" through the usage log (queued with its own time when there is no
+// signal, sent later). A hash, not a query, so it opens from the cache with no signal. The Sunday-night
+// time sheet takes each tech's first punch of the day as time in.
+function punchFromScan() {
+  if (location.hash !== "#punch") return;
+  try { history.replaceState(history.state, "", location.pathname + location.search); } catch (e) {}
+  const who = getTechName();
+  if (!who) return;                      // the name picker is up; its finish() calls this again
+  const now = new Date();
+  trackEvent("punch in");
+  const old = document.querySelector(".punch-overlay");
+  if (old) old.remove();
+  const time = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const day = now.toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" });
+  const ov = document.createElement("div");
+  ov.className = "tech-picker-overlay punch-overlay";
+  ov.innerHTML =
+    `<div class="tech-picker">
+      <div class="punch-check" aria-hidden="true">&#10003;</div>
+      <h2>Clocked in</h2>
+      <div class="punch-time">${time}</div>
+      <p>${escapeHtmlPunch(techPerson(who))} &middot; ${day}</p>
+      <p class="punch-net">${navigator.onLine ? "Sent to the office." : "No signal - saved with this time and sent when you have signal."}</p>
+      <button type="button" class="tech-name-btn punch-ok">OK</button>
+    </div>`;
+  document.body.appendChild(ov);
+  ov.querySelector(".punch-ok").onclick = () => ov.remove();
+}
+function escapeHtmlPunch(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 
 updateNetStatus();
 showScreen("home");
