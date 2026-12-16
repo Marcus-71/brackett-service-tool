@@ -16088,6 +16088,36 @@ function appIsInstalled() {
   try { if (matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches) return true; } catch (e) {}
   return navigator.standalone === true;
 }
+// v568: plain words for the "phone setup" usage-log line (sw register block).
+function appRunMode() {
+  const m = (q) => { try { return matchMedia("(display-mode: " + q + ")").matches; } catch (e) { return false; } };
+  if (/^android-app:\/\//.test(document.referrer || "")) return "installed app (Android app wrapper)";
+  if (navigator.standalone === true) return "installed app (iPhone home screen)";
+  if (m("fullscreen")) return "installed app (fullscreen)";
+  if (m("standalone")) return "installed app";
+  if (m("minimal-ui")) return "home-screen shortcut (minimal browser bar)";
+  return "browser tab, not installed";
+}
+function browserName() {
+  const ua = navigator.userAgent || "", v = (re) => { const x = ua.match(re); return x ? " " + x[1] : ""; };
+  if (/SamsungBrowser\//.test(ua)) return "Samsung Internet" + v(/SamsungBrowser\/(\d+)/);
+  if (/EdgA?\//.test(ua)) return "Edge" + v(/EdgA?\/(\d+)/);
+  if (/OPR\//.test(ua)) return "Opera" + v(/OPR\/(\d+)/);
+  if (/Firefox\/|FxiOS\//.test(ua)) return "Firefox" + v(/(?:Firefox|FxiOS)\/(\d+)/);
+  if (/CriOS\//.test(ua)) return "Chrome (iPhone)" + v(/CriOS\/(\d+)/);
+  if (/; wv\)/.test(ua)) return "Android in-app web view";
+  if (/Chrome\//.test(ua)) return "Chrome" + v(/Chrome\/(\d+)/);
+  if (/Safari\//.test(ua)) return "Safari" + v(/Version\/(\d+)/);
+  return "unknown browser";
+}
+function osName() {
+  const ua = navigator.userAgent || "";
+  if (/Android/.test(ua)) return "Android" + ((ua.match(/Android (\d+)/) || [])[1] ? " " + ua.match(/Android (\d+)/)[1] : "");
+  if (/iPhone|iPad|iPod/.test(ua)) return "iOS";
+  if (/Windows/.test(ua)) return "Windows";
+  if (/Mac OS X/.test(ua)) return "Mac";
+  return "other";
+}
 function syncInstallBanner() {
   const b = document.getElementById("installBanner");
   if (!b) return;
@@ -16158,17 +16188,25 @@ lockPhonePortrait();
       // v564: and while the app is CLOSED - Chrome (Android, installed app) wakes sw.js now and then to
       // download a new version (sw.js "periodicsync"). Chrome decides when, and only grants it to an
       // installed app; nothing to ask the tech. Logged once per phone per answer for the usage report.
-      if (reg.periodicSync && navigator.permissions) {
-        navigator.permissions.query({ name: "periodic-background-sync" }).then(async (p) => {
-          let state = p.state;
-          if (state === "granted") {
-            try { await reg.periodicSync.register("bfc-update-check", { minInterval: 4 * 60 * 60 * 1000 }); } catch (e) { state = "register failed"; }
-          }
+      (async () => {
+        let state = "not supported";
+        if (reg.periodicSync && navigator.permissions) {
           try {
-            if (localStorage.getItem("bfcPsync") !== state) { localStorage.setItem("bfcPsync", state); trackEvent("closed-app updates: " + state); }
-          } catch (e) {}
-        }).catch(() => {});
-      }
+            state = (await navigator.permissions.query({ name: "periodic-background-sync" })).state;
+            if (state === "granted") {
+              try { await reg.periodicSync.register("bfc-update-check", { minInterval: 4 * 60 * 60 * 1000 }); } catch (e) { state = "register failed"; }
+            }
+          } catch (e) { state = "not supported"; }
+        }
+        try {
+          if (state !== "not supported" && localStorage.getItem("bfcPsync") !== state) { localStorage.setItem("bfcPsync", state); trackEvent("closed-app updates: " + state); }
+          // v568 (Andy 2026-12-16: "why is mine denied and vern granted" -> "Add the log line"): how this
+          // phone runs the app, so the usage log shows which phones need reinstalling through Chrome's
+          // "Install app". Once per phone, and again whenever any part of it changes.
+          const setup = "phone setup: " + appRunMode() + " | " + browserName() + " | " + osName() + " | closed-app updates: " + state;
+          if (localStorage.getItem("bfcSetup") !== setup) { localStorage.setItem("bfcSetup", setup); trackEvent(setup); }
+        } catch (e) {}
+      })();
       document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
       window.addEventListener("online", check);
     }).catch(() => {});
@@ -16939,7 +16977,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v567";
+const APP_VERSION = "v568";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
