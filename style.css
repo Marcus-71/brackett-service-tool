@@ -2447,3 +2447,5 @@ body.inv-cam-open { overflow: hidden; }
 .punch-time { font-size: 2.6rem; font-weight: 800; color: var(--navy, #003A70); margin: 0.2rem 0 0.4rem; }
 .punch-overlay .punch-net { font-size: 0.8rem; }
 .punch-overlay .punch-ok { width: 100%; margin-top: 0.4rem; }
+.punch-overlay.punch-out { background: var(--navy, #003A70); }
+.punch-out .punch-check { background: #C4622D; }

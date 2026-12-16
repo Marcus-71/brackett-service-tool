@@ -16998,7 +16998,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v577";
+const APP_VERSION = "v578";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
@@ -17530,23 +17530,26 @@ window.addEventListener("hashchange", () => { if (!(deviceLockedAs() || isBlocke
 // logged as "punch in @ <phone time>" through the usage log (queued with its own time when there is no
 // signal, sent later). A hash, not a query, so it opens from the cache with no signal. The Sunday-night
 // time sheet takes each tech's first punch of the day as time in.
+// v578 (Andy 2026-12-16: "make a clock out one for the guys that leave the shop, like the ones who dont take a
+// van home"): a second sign opens #punchout -> "punch out"; the time sheet takes the last one of the day as time out.
 function punchFromScan() {
-  if (location.hash !== "#punch") return;
-  try { history.replaceState(history.state, "", location.pathname + location.search); } catch (e) {}
+  const out = location.hash === "#punchout";
+  if (location.hash !== "#punch" && !out) return;
   const who = getTechName();
-  if (!who) return;                      // the name picker is up; its finish() calls this again
+  if (!who) return;                      // the name picker is up; its finish() calls this again (hash kept for it)
+  try { history.replaceState(history.state, "", location.pathname + location.search); } catch (e) {}
   const now = new Date();
-  trackEvent("punch in");
+  trackEvent(out ? "punch out" : "punch in");
   const old = document.querySelector(".punch-overlay");
   if (old) old.remove();
   const time = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   const day = now.toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" });
   const ov = document.createElement("div");
-  ov.className = "tech-picker-overlay punch-overlay";
+  ov.className = "tech-picker-overlay punch-overlay" + (out ? " punch-out" : "");
   ov.innerHTML =
     `<div class="tech-picker">
       <div class="punch-check" aria-hidden="true">&#10003;</div>
-      <h2>Clocked in</h2>
+      <h2>${out ? "Clocked out" : "Clocked in"}</h2>
       <div class="punch-time">${time}</div>
       <p>${escapeHtmlPunch(techPerson(who))} &middot; ${day}</p>
       <p class="punch-net">${navigator.onLine ? "Sent to the office." : "No signal - saved with this time and sent when you have signal."}</p>
