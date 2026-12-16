@@ -11148,6 +11148,9 @@ const MODEL_PATTERNS = [
   { re: /^(YZH|H[CL]8B)0?(24|36|48|60)/, brand: "York", equipment: "Condenser/Heat Pump", series: "York YZH / Coleman HC8B / Luxaire HL8B 18 SEER two-stage split heat pump, R-410A, 2-5 ton (Affinity)", notes: ["All sizes are two-stage and are not designed for a low ambient kit - do not modify the control for one. Source: York install manual 835966-UIM-G-0716."] },
   // ---- v317: Friedrich-brand Rheem heat pumps (Andy 2026-10-19, "add the friedrich ones too") ----
   { re: /^FP1[45]AY(18|24|30|36|42|48|60)/, brand: "Rheem", equipment: "Condenser/Heat Pump", series: "Friedrich-brand FP14AY / FP15AY split heat pump, R-454B (A2L), 1-1/2 to 5 ton - built by Rheem, same unit as the Rheem RP14AY / RP15AY", notes: ["Reading the model: FP14AY36AJ2NA = F Friedrich, P heat pump, 14 = 14.3 SEER2 (15 = 15.2), A all regions, Y = R-454B, 36 = 36,000 BTU, A major series, J = 1ph 208-230 (C = 3ph 208-230, D = 3ph 460), 2 = two-stage, N non-communicating. Source: Rheem/Ruud install manual 92-104921-54-10 p8.", "R-454B is an A2L refrigerant - follow the A2L safety steps in the install manual (92-104921-54-10).", "The RP14AY / RP15AY install manual covers this unit and is in Manuals -> Rheem."] },
+  // 12-16 scan check (Dustin's Carrier 50VR-C30---30TP plate, serial 5220F50410, read "S0VR-C30-307P", not in library):
+  // Carrier 50VR-A / -C two-stage packaged heat pump, R-410A (Carrier Product Data 50VR-13PD p.3 nomenclature, p.4-5).
+  { re: /^50VR-?[AC](24|30|36|42|48|60)/, brand: "Carrier", equipment: "Other", series: "Carrier Performance 15 50VR-A / -C two-stage single-packaged heat pump - R-410A (Puron), 2 to 5 ton", notes: ["Reading the model (Carrier Product Data 50VR-13PD p.3, Model Number Nomenclature): 50VR, then the major series letter, then the nominal cooling size 24 = 2, 30 = 2.5, 36 = 3, 42 = 3.5, 48 = 4, 60 = 5 ton, then the electrical supply 3 = 208/230-1-60, 5 = 208/230-3-60, 6 = 460-3-60, then the minor series, then options (AD = advanced dehumidification with tin plated indoor coil hairpins, single phase only; LT = low cabinet air leakage and tin plated indoor coil hairpins; TP = base unit with tin plated indoor coil hairpins, single phase only). Per the 50VR-13PD electrical data, 460-3-60 is only on 50VR-A36 to A60 and C24 is single phase only.", "50VR-13PD lists 50VR-C only in sizes 24 and 30, and 50VR-A only in sizes 36-60 (p.4 AHRI capacities, p.5 physical data).", "Factory charge, R-410A (50VR-13PD p.5 Physical Data): size 24 = 8.2 lb, 30 = 11.2 lb, 36 = 11.0 lb, 42 = 14.6 lb, 48 = 12.0 lb, 60 = 14.8 lb. Read this unit's own rating plate first: it prints the factory charge and 'CHARGE UNIT PER INSTALLATION INSTRUCTIONS'.", "One scroll compressor, two stages of cooling and heating (50VR-13PD title page and p.5)."] },
 ];
 
 // Nominal capacity from the digits embedded in most model numbers.
@@ -11386,6 +11389,12 @@ function decodeCapacity(model, equipment, series) {
   // OM50VT-05: "2-5 Nominal Tons (Sizes 24-60)"; no B chart found - the B plate has the same layout; Fable checker 12-04).
   const cvt = model.match(/^50VT-?[BC](24|30|36|42|48|60)/);
   if (cvt) { const btu = parseInt(cvt[1], 10); return `${btu / 12} ton (${btu},000 BTU/h nominal cooling)`; }
+  // 12-16 scan check (Dustin's 50VR-C30---30TP plate, cooling 29400 BTU/HR printed): Carrier 50VR-A / -C, the 2 digits after
+  // the series letter = nominal cooling 24 = 2.0 ... 60 = 5.0 tons (Carrier Product Data 50VR-13PD p.3 Model Number
+  // Nomenclature; p.4 50VR-C size 30 = 2-1/2 tons nominal, 29,400 Btuh high-stage net cooling; p.5 Physical Data; the
+  // BTU/h shown is the ton figure x 12,000, not a printed rating; Opus checker 12-16).
+  const cvr = model.match(/^50VR-?[AC](24|30|36|42|48|60)/);
+  if (cvr) { const btu = parseInt(cvr[1], 10); return `${btu / 12} ton (${btu},000 BTU/h nominal cooling)`; }
   const cpk = model.match(/^(?:50N[LRT]-?B(24|30|36|42|48|60)|48N(?:G[-NU]?|[LRT][-N]?)B(24|30|36|42|48|60)(040|060|090|115|130))/);
   if (cpk) {
     const btu = parseInt(cpk[1] || cpk[2], 10), heat = cpk[3] ? { "040": "40,000", "060": "60,000", "090": "90,000", "115": "115,000", "130": "127,000" }[cpk[3]] : "";
@@ -12667,6 +12676,11 @@ const OCR_TAIL_FORMATS = [
   // (2MXM18AVJU, the size) as "check the tag"; the 8 vs 9 is never guessed from an S.
   { fam: /^[2-5]MX[MT][0-9]{2}AVJU/, pos: ["2345", "M", "X", "MT", "#", "#", "A", "V", "J", "U", "89"], open: true, keepTo: 10 },
   { fam: /^[2-5]MXTH[0-9]{2}AVJU/, pos: ["2345", "M", "X", "T", "H", "#", "#", "A", "V", "J", "U", "89"], open: true, keepTo: 11 },
+  // 12-16 scan check (Dustin's Carrier 50VR-C30---30TP plate, read "S0VR-C30-307P"): Carrier 50VR is 50VR, a dash, series
+  // A|C, size 24 30 36 42 48 60, (the plate's "---" reads as one dash), electrical 3|5|6, minor series 0 (or a dash, as the
+  // EZ Select instructions print 50VR-C24---3-AD), then options AD / LT / TP (Carrier Product Data 50VR-13PD p.3). A 7 read
+  // at the first option letter is the T. keepTo 8: a read that breaks after the size keeps 50VR-C30 (the size) as "check the tag".
+  { fam: /^50VR-[0-9A-Z]{3}/, pos: ["5", "0", "V", "R", "-", "AC", "2346", "02468", "-", "356", "0-", "ALT", "DTP"], open: true, swap: { 11: { "7": "T" } }, valid: /^50VR-[AC](24|30|36|42|48|60)/, validLen: 8, keepTo: 8 },
 ];
 function ocrCheckTail(model) {
   const f = OCR_TAIL_FORMATS.find(x => x.fam.test(model));
@@ -16977,7 +16991,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v568";
+const APP_VERSION = "v569";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
