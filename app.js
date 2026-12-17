@@ -14382,8 +14382,7 @@ function scanStatus(msg) {
 const FAILED_SCANS_DB = "bfc-failed-scans-db";
 const FAILED_SCANS_STORE = "scans";
 const FAILED_SCANS_KEEP = 20;
-// v501: good Tag Scanner scans upload their photo (kind "audit") until the end of Sat 2026-12-05, Central time.
-const SCAN_AUDIT_UNTIL = Date.parse("2026-12-06T06:00:00Z");
+// v501 uploaded good scans as kind "audit" until 12-05; since v582 every good scan uploads as kind "job" (Tag attach).
 function openFailedScansDb() {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(FAILED_SCANS_DB, 1);
@@ -14474,7 +14473,9 @@ async function saveFailedScan(blob, meta) {
       const excess = all.length - FAILED_SCANS_KEEP;
       const sent = all.filter(r => r.uploaded === true && r.id !== rec.id);
       const unsent = all.filter(r => r.uploaded !== true && r.id !== rec.id);
-      const drop = sent.concat(unsent).slice(0, excess);
+      // v582: unsent good-scan ("job") photos go before unsent failed scans, which Andy still needs to see.
+      const unsentJob = unsent.filter(r => r.kind === "job"), unsentFail = unsent.filter(r => r.kind !== "job");
+      const drop = sent.concat(unsentJob, unsentFail).slice(0, excess);
       await new Promise((resolve) => {
         const tx = db.transaction(FAILED_SCANS_STORE, "readwrite");
         drop.forEach(d => tx.objectStore(FAILED_SCANS_STORE).delete(d.id));
@@ -15037,10 +15038,11 @@ async function scanTagPhoto(file) {
         saveFailedScan(file, { id: photoId, kind: "check-tag", read: (info.rawModel || fields.model) + " -> shown " + info.model + (fields.serial ? " / " + fields.serial : "") }).catch(() => {});
       } else if (noFigures) {
         saveFailedScan(file, { id: photoId, kind: "maint-no-figures", read: fields.model + (fields.serial ? " / " + fields.serial : "") }).catch(() => {});
-      } else if (info && info.brand && Date.now() < SCAN_AUDIT_UNTIL) {
-        // v501 (Andy 2026-12-02 "it needs to be tested for accuracy"): through Sat 12-05 a GOOD scan's photo goes in too,
-        // with what the app showed, so the hourly scan-accuracy check can compare model AND size line with the plate.
-        saveFailedScan(file, { id: photoId, kind: "audit", read: info.model + " | size: " + (info.capacity || "none") + (fields.serial ? " | serial " + fields.serial : "") }).catch(() => {});
+      } else if (info && info.brand) {
+        // v582 (Andy 2026-12-17, Tag attach): every GOOD scan's photo goes up too, kind "job", so the evening Tag attach
+        // run (fe-tags) can attach the tag to the FieldEdge work order the tech was at. Not a failed scan: the nightly
+        // triage and scan-accuracy-check skip kind "job". (v501's kind "audit" for good scans ended 12-05.)
+        saveFailedScan(file, { id: photoId, kind: "job", read: info.model + (fields.serial ? " | serial " + fields.serial : "") }).catch(() => {});
       }
     }
   } catch (err) {
@@ -16998,7 +17000,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v581";
+const APP_VERSION = "v582";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
