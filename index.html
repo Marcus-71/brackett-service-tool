@@ -27,6 +27,8 @@
 <section id="homeScreen" class="screen">
   <img class="home-logo" src="icons/brackett-logo.png" alt="Brackett Heating · Air · Plumbing">
   <button type="button" id="installBanner" class="install-banner hidden"><span class="install-banner-icon">⬇</span><span><b id="installBannerTitle">Install the Service Tool</b><span class="install-banner-sub">Puts it on the home screen and makes it work with no signal</span></span></button>
+  <!-- v580 (Andy 2026-12-17): service techs tap this on a day they did not take a lunch; the time sheet adds the 30 min back -->
+  <button type="button" id="noLunchBtn" class="no-lunch-btn hidden"></button>
   <div class="home-tiles">
     <!-- v540 (Andy 2026-12-10, yes to the Fable audit "Reorder home tiles"): the tiles techs open most sit on top
          (30 days to 12-09: Generators 130 + 116 checklist, Tag Scanner 107, Troubleshoot 58, Error Codes 25, Manuals 10);

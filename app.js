@@ -16998,7 +16998,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v579";
+const APP_VERSION = "v580";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
@@ -17376,6 +17376,7 @@ function showTechPicker(notice) {
     trackEvent("app opened");
     trackEvent("set up name: " + name + " (" + how + ")");
     punchFromScan();   // a first-time setup that came from the shop QR sign still clocks in
+    refreshNoLunch();
   };
 
   // Wrong-code slowdown, shared with the Access removed screen.
@@ -17510,6 +17511,7 @@ function startApp() {
   }
   openFromShortcut();
   if (getTechName()) punchFromScan();
+  refreshNoLunch();
 }
 
 // v541 (Andy 2026-12-10: "add the long press scan shortcut"): long-press the app icon on Android ->
@@ -17557,7 +17559,63 @@ function punchFromScan() {
     </div>`;
   document.body.appendChild(ov);
   ov.querySelector(".punch-ok").onclick = () => ov.remove();
+  refreshNoLunch();
 }
+// v580 No lunch button (Andy 2026-12-17: "lets put a button on there phone app to hit when they do not take a lunch
+// so we can add back the 30 min"). Home screen, service techs only (the time sheet's 10 + Andy for testing). Logs
+// "no lunch @ <phone time>" through the usage log (queued with its own time with no signal, like the clock-in scan).
+// Tapped by mistake: the same button then offers "Took a lunch after all?", which logs "lunch taken"; the time sheet
+// goes by the last of the two that day. The office sees an NL mark on that day.
+const NO_LUNCH_TECHS = ["Bryce", "Cameron", "Dave", "Dustin", "James", "Jon", "Joe", "Nick", "Ron", "Vern", "Andy"];
+const NO_LUNCH_KEY = "bfc-no-lunch-day";
+function noLunchToday() {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+function noLunchSent() { try { return localStorage.getItem(NO_LUNCH_KEY) === noLunchToday(); } catch (e) { return false; } }
+function refreshNoLunch() {
+  const b = document.getElementById("noLunchBtn");
+  if (!b) return;
+  const name = getTechName();
+  const show = !!name && NO_LUNCH_TECHS.includes(techPerson(name)) && !(deviceLockedAs() || isBlockedTech(name));
+  b.classList.toggle("hidden", !show);
+  const sent = noLunchSent();
+  b.classList.toggle("no-lunch-sent", sent);
+  b.innerHTML = sent ? "&#10003; No lunch today - sent to the office" : "&#127860; No lunch today? Tap here";
+}
+function noLunchDialog() {
+  const sent = noLunchSent();
+  const old = document.querySelector(".punch-overlay");
+  if (old) old.remove();
+  const ov = document.createElement("div");
+  ov.className = "tech-picker-overlay punch-overlay no-lunch-overlay";
+  ov.innerHTML =
+    `<div class="tech-picker">
+      <h2>${sent ? "Took a lunch after all?" : "No lunch today?"}</h2>
+      <p>${sent ? "This takes the 30 min lunch back out of today's time sheet." : "The office adds your 30 min lunch back to today's time sheet."}</p>
+      <button type="button" class="tech-name-btn punch-ok no-lunch-yes">${sent ? "Yes, I took a lunch" : "Yes, no lunch today"}</button>
+      <button type="button" class="tech-name-btn no-lunch-cancel">Cancel</button>
+    </div>`;
+  document.body.appendChild(ov);
+  ov.querySelector(".no-lunch-cancel").onclick = () => ov.remove();
+  ov.querySelector(".no-lunch-yes").onclick = () => {
+    trackEvent(sent ? "lunch taken" : "no lunch");
+    try { if (sent) localStorage.removeItem(NO_LUNCH_KEY); else localStorage.setItem(NO_LUNCH_KEY, noLunchToday()); } catch (e) {}
+    refreshNoLunch();
+    const time = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    ov.querySelector(".tech-picker").innerHTML =
+      `<div class="punch-check" aria-hidden="true">&#10003;</div>
+      <h2>${sent ? "Lunch taken" : "No lunch"}</h2>
+      <div class="punch-time">${time}</div>
+      <p>${escapeHtmlPunch(techPerson(getTechName()))} &middot; ${sent ? "30 min lunch stays off today" : "30 min added back today"}</p>
+      <p class="punch-net">${navigator.onLine ? "Sent to the office." : "No signal - saved with this time and sent when you have signal."}</p>
+      <button type="button" class="tech-name-btn punch-ok">OK</button>`;
+    ov.querySelector(".punch-ok").onclick = () => ov.remove();
+  };
+}
+document.addEventListener("click", (ev) => { if (ev.target && ev.target.closest && ev.target.closest("#noLunchBtn")) noLunchDialog(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshNoLunch(); });   // a new day resets it
+
 function escapeHtmlPunch(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 
 updateNetStatus();
