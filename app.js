@@ -12551,7 +12551,15 @@ const OCR_TAIL_FORMATS = [
   // this plate's font prints the input's last 0 open on the right, so it reads as a C, and the cabinet B as an 8. The
   // input's first and last digits are 0|1 and 0|5 (inputs 045 070 090 110 135), so a C there is the 0; the 8 at the
   // cabinet spot was already swapped to the B by the format, once the read reaches it.
-  { fam: /^EL(19[56]|29[67])(UH|DF)[0-9C][0-9T][0-9C][XN][EV]/, pos: ["E", "L", "12", "89", "567", "UD", "HF", "#", "#", "#", "XN", "EV", "2346", "0468", "ABCD"], open: true, swap: { 7: { C: "0" }, 9: { C: "0" } } },
+  // 12-17 scan check (Ron's Lennox EL297UH070XE36B-01, read "EL297UHO70XE368B-01" and shown as check-tag
+  // "EL297UH070XE36BB-01"): the cabinet B was read twice, as 8 and as B. ghost: a digit at the cabinet spot followed
+  // by the very letter it stands for is one glyph read twice, so the digit is dropped (same as the SLP98/99 formats).
+  // 12-17 scan check (Nick's Lennox EL195UH090XE48C-03, read "EL1950H000XE48C-03" and shown as a sure model with no
+  // figures): the U read as 0 and the 9 as 0. valid: the input is one of the sizes in the app's own EL195/196/296/297
+  // model lists (maint.js, brand-sensors.js: 030 040 045 060 070 080 090 100 110 135; 040-100 are the NE ultra-low-NOx
+  // models), blower 24 36 48 60. A read whose input can't be settled ("000") stays "check the tag" as read instead of a
+  // sure model; one that reads UH/DF soundly and breaks later keeps EL195UH as "check the tag" (keepTo 7).
+  { fam: /^EL(19[56]|29[67])(UH|DF|0H)[0-9C][0-9T][0-9C][XN][EV]/, pos: ["E", "L", "12", "89", "567", "UD", "HF", "#", "#", "#", "XN", "EV", "2346", "0468", "ABCD"], open: true, swap: { 5: { "0": "U" }, 7: { C: "0" }, 9: { C: "0" } }, ghost: true, keepTo: 7, valid: /^EL(19[56]|29[67])(UH|DF)(030|040|045|060|070|080|090|100|110|135)[XN][EV](24|36|48|60)[A-D]/, validLen: 15 },
   // v350 (Nick's PG9MAA060120AFKA, 11/2, read "PGIMAADGO120"): Payne PG9MAA / PG9MAB furnaces
   // carry a 6-digit size after the series letter - cooling airflow 024/036/048/060 then input
   // 040-140 (the size list in IM-PG9MAB-05: 024040 ... 060120, 060140). Checked only once the
@@ -17000,7 +17008,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v582";
+const APP_VERSION = "v583";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
