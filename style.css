@@ -2458,3 +2458,13 @@ body.inv-cam-open { overflow: hidden; }
 .punch-overlay.no-lunch-overlay{background:#C4622D}
 .no-lunch-overlay .punch-check{background:#C4622D}
 .no-lunch-overlay .no-lunch-cancel{width:100%;background:transparent;color:#003A70;border:1px solid #003A70;margin-top:8px}
+
+/* v581 Vacation day button (Andy 2026-12-17) */
+.vacation-btn{border-color:#003A70;background:#eef3f9;color:#003A70}
+.vacation-btn .vac-next{font-weight:400;font-size:14px}
+.punch-overlay.vacation-overlay{background:#003A70}
+.vacation-overlay .punch-check{background:#003A70}
+.vacation-overlay .vac-date{width:100%;font-size:18px;padding:10px;margin:6px 0 10px;border:1px solid #003A70;border-radius:8px}
+.vacation-overlay .vac-list{text-align:left;margin:12px 0 4px;font-size:15px}
+.vacation-overlay .vac-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-top:1px solid #ddd}
+.vacation-overlay .vac-cancel{background:none;border:1px solid #C4622D;color:#C4622D;border-radius:6px;padding:4px 10px;font-weight:700}

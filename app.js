@@ -16998,7 +16998,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v580";
+const APP_VERSION = "v581";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
@@ -17377,6 +17377,7 @@ function showTechPicker(notice) {
     trackEvent("set up name: " + name + " (" + how + ")");
     punchFromScan();   // a first-time setup that came from the shop QR sign still clocks in
     refreshNoLunch();
+    refreshVacation();
   };
 
   // Wrong-code slowdown, shared with the Access removed screen.
@@ -17512,6 +17513,7 @@ function startApp() {
   openFromShortcut();
   if (getTechName()) punchFromScan();
   refreshNoLunch();
+  refreshVacation();
 }
 
 // v541 (Andy 2026-12-10: "add the long press scan shortcut"): long-press the app icon on Android ->
@@ -17615,6 +17617,75 @@ function noLunchDialog() {
 }
 document.addEventListener("click", (ev) => { if (ev.target && ev.target.closest && ev.target.closest("#noLunchBtn")) noLunchDialog(); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshNoLunch(); });   // a new day resets it
+
+// v581 Vacation day button (Andy 2026-12-17: "christmas eve is not a work day but the guys will have to put a vacation
+// day in to get paid. put a vacation day on there phone"). Same techs as No lunch. The tech picks a date (a week back to
+// 90 days ahead) and confirms; logs "vacation day <yyyy-mm-dd> @ <phone time>" (queued with its own time with no
+// signal). His upcoming days are kept on the phone and listed with a Cancel each ("vacation cancel <yyyy-mm-dd>").
+// The weekly time sheet pays the last of the two for each date as an 8-hour vacation day.
+const VACATION_KEY = "bfc-vacation-days";
+function vacDays() { try { const v = JSON.parse(localStorage.getItem(VACATION_KEY) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+function vacSave(list) { try { localStorage.setItem(VACATION_KEY, JSON.stringify([...new Set(list)].sort())); } catch (e) {} }
+function vacIso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+function vacLabel(iso) { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" }); }
+function refreshVacation() {
+  const b = document.getElementById("vacationBtn");
+  if (!b) return;
+  const name = getTechName();
+  const show = !!name && NO_LUNCH_TECHS.includes(techPerson(name)) && !(deviceLockedAs() || isBlockedTech(name));
+  b.classList.toggle("hidden", !show);
+  const today = vacIso(new Date());
+  const up = vacDays().filter(d => d >= today);
+  b.innerHTML = "&#127796; Vacation day" + (up.length ? ` <span class="vac-next">(${up.length} set: ${up.slice(0, 2).map(vacLabel).join(", ")}${up.length > 2 ? "..." : ""})</span>` : "");
+}
+function vacationDialog() {
+  const old = document.querySelector(".punch-overlay");
+  if (old) old.remove();
+  const now = new Date();
+  const min = vacIso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7));
+  const max = vacIso(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 90));
+  const today = vacIso(now);
+  const up = vacDays().filter(d => d >= min);
+  const ov = document.createElement("div");
+  ov.className = "tech-picker-overlay punch-overlay no-lunch-overlay vacation-overlay";
+  ov.innerHTML =
+    `<div class="tech-picker">
+      <h2>Vacation day</h2>
+      <p>Pick the day. The office pays it as 8 hours on that week's time sheet.</p>
+      <input type="date" class="vac-date" value="${today}" min="${min}" max="${max}">
+      <button type="button" class="tech-name-btn punch-ok vac-yes">Put in this vacation day</button>
+      ${up.length ? `<div class="vac-list"><b>Your vacation days</b>${up.map(d => `<div class="vac-row"><span>${vacLabel(d)}</span><button type="button" class="vac-cancel" data-d="${d}">Cancel it</button></div>`).join("")}</div>` : ""}
+      <button type="button" class="tech-name-btn no-lunch-cancel">Close</button>
+    </div>`;
+  document.body.appendChild(ov);
+  const done = (title, iso, line) => {
+    refreshVacation();
+    ov.querySelector(".tech-picker").innerHTML =
+      `<div class="punch-check" aria-hidden="true">&#10003;</div>
+      <h2>${title}</h2>
+      <div class="punch-time">${vacLabel(iso)}</div>
+      <p>${escapeHtmlPunch(techPerson(getTechName()))} &middot; ${line}</p>
+      <p class="punch-net">${navigator.onLine ? "Sent to the office." : "No signal - saved and sent when you have signal."}</p>
+      <button type="button" class="tech-name-btn punch-ok">OK</button>`;
+    ov.querySelector(".punch-ok").onclick = () => ov.remove();
+  };
+  ov.querySelector(".no-lunch-cancel").onclick = () => ov.remove();
+  ov.querySelector(".vac-yes").onclick = () => {
+    const d = ov.querySelector(".vac-date").value;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d < min || d > max) { ov.querySelector(".vac-date").focus(); return; }
+    trackEvent("vacation day " + d);
+    vacSave(vacDays().concat([d]));
+    done("Vacation day sent", d, "8 hours on the time sheet");
+  };
+  ov.querySelectorAll(".vac-cancel").forEach(btn => btn.onclick = () => {
+    const d = btn.getAttribute("data-d");
+    trackEvent("vacation cancel " + d);
+    vacSave(vacDays().filter(x => x !== d));
+    done("Vacation day cancelled", d, "taken off the time sheet");
+  });
+}
+document.addEventListener("click", (ev) => { if (ev.target && ev.target.closest && ev.target.closest("#vacationBtn")) vacationDialog(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshVacation(); });
 
 function escapeHtmlPunch(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 
