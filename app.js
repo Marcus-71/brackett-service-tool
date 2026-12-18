@@ -12562,6 +12562,11 @@ const OCR_TAIL_FORMATS = [
   // models), blower 24 36 48 60. A read whose input can't be settled ("000") stays "check the tag" as read instead of a
   // sure model; one that reads UH/DF soundly and breaks later keeps EL195UH as "check the tag" (keepTo 7).
   { fam: /^EL(19[56]|29[67])(UH|DF|0H)[0-9C][0-9T][0-9C][XN][EV]/, pos: ["E", "L", "12", "89", "567", "UD", "HF", "#", "#", "#", "XN", "EV", "2346", "0468", "ABCD"], open: true, swap: { 5: { "0": "U" }, 7: { C: "0" }, 9: { C: "0" } }, ghost: true, keepTo: 7, valid: /^EL(19[56]|29[67])(UH|DF)(030|040|045|060|070|080|090|100|110|135)[XN][EV](24|36|48|60)[A-D]/, validLen: 15 },
+  // 12-18 scan check (Ron's Lennox EL195UH070XE36B-05, read "EL195UH0700XE36B" on the phone and shown as a sure model with
+  // no figures): one input digit read twice, so the input has 4 digits and the format above never matched. dropOne: drop
+  // each one of the 4 digits in turn; only when every drop that gives a real model (the valid check above) gives the SAME
+  // model is it used; otherwise EL195UH is kept as "check the tag".
+  { fam: /^EL(19[56]|29[67])(UH|DF|0H)[0-9COT]{4}[XN][EV]/, pos: [], open: true, dropOne: [7, 11], keepTo: 7, valid: /^EL(19[56]|29[67])(UH|DF)(030|040|045|060|070|080|090|100|110|135)[XN][EV](24|36|48|60)[A-D]/, validLen: 15 },
   // v350 (Nick's PG9MAA060120AFKA, 11/2, read "PGIMAADGO120"): Payne PG9MAA / PG9MAB furnaces
   // carry a 6-digit size after the series letter - cooling airflow 024/036/048/060 then input
   // 040-140 (the size list in IM-PG9MAB-05: 024040 ... 060120, 060140). Checked only once the
@@ -12715,6 +12720,18 @@ const OCR_TAIL_FORMATS = [
 function ocrCheckTail(model) {
   const f = OCR_TAIL_FORMATS.find(x => x.fam.test(model));
   if (!f) return { model, fixed: false, bad: false };
+  if (f.dropOne) {
+    // 12-18: one digit read twice (see the EL195 dropOne format): try each drop, use it only if all real results agree.
+    const s0 = model.replace("/", ""), outs = [];
+    for (let k = f.dropOne[0]; k < f.dropOne[1]; k++) {
+      const r = ocrCheckTail(s0.slice(0, k) + s0.slice(k + 1));
+      if (!r.bad && f.valid.test(r.model) && !outs.includes(r.model)) outs.push(r.model);
+    }
+    if (outs.length === 1) return { model: outs[0], fixed: true, bad: false };
+    const kept = s0.slice(0, f.keepTo).replace(/0H$/, "UH");
+    if (ocrLibraryPattern(kept)) return { model: kept, fixed: false, bad: true, cut: true };
+    return { model, fixed: false, bad: true };
+  }
   const slash = model.indexOf("/");
   const s = model.replace("/", "").split("");
   const ok = (ch, cls) => cls === "#" ? /[0-9]/.test(ch) : cls === "@" ? /[A-Z]/.test(ch) : cls.includes(ch);
@@ -17026,7 +17043,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v586";
+const APP_VERSION = "v587";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
