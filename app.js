@@ -12665,6 +12665,12 @@ const OCR_TAIL_FORMATS = [
   // 1005C 1205D (technical manual p.3 agrees). No model has a 6 there; in this plate font a 6 read for the CFM digit is the 5, kept only when the whole read with its
   // cabinet letter is a real model (0806C -> 0805C). Anything else keeps GMSS96 + input (keepTo 9) as "check the tag".
   { fam: /^G[MC]SS96/, pos: ["G", "MC", "S", "S", "9", "6", "01", "02468", "0", "2345", "ABCD"], open: true, swap: { 9: { "6": "5" } }, swapNeedsValid: true, keepTo: 9, valid: /^G(MSS96(0403A|0402B|0603B|0803B|0804C|0805C|1005C|1205D)|CSS96(0402B|0603B|0804C|1005C|1205D))/, validLen: 11 },
+  // 12-18 scan check (Ron's Bryant 340MAV024040AJKA Plus 90 furnace, phone read "34OMAVO24D4OAIKA" shown as check-tag
+  // "340MAV024D40A1KA"; bench read "340MAV0Z40404" shown as a sure model): 340MAV is 340MAV, the cooling-airflow size
+  // (024-060), the input (040-140), then letters. Bryant II 340M-40-6 Fig. 2 (p.2) lists the sizes 024040 036040 024060
+  // 036060 048060 036080 048080 060080 048100 060100 060120 060140 (Series E); Series J II 340M-40-13 (2-05) lists the same 12. The letter after the first suffix letter (the J in
+  // AJKA) is never taken from a 1 (I, L or T can't be told apart): a read that breaks there keeps 340MAV + size as "check the tag".
+  { fam: /^340MAV/, pos: ["3", "4", "0", "M", "A", "V", "0", "2346", "0468", "01", "02468", "0", "@", "ABCDEFGHJKLMNPQRSTUVWXYZ"], open: true, keepTo: 12, valid: /^340MAV(024040|036040|024060|036060|048060|036080|048080|060080|048100|060100|060120|060140)/, validLen: 12 },
   // 12-09 scan check (Ron's upside-down Carrier FV4C fan coil plate, product FV4CNF005L00ECAA, bench read "FV4CNF00SL00ECAA"):
   // Carrier / Bryant / Payne FV4C fan coils are FV4C, a voltage letter (N), cabinet B|F, then the size 002-006 (the FV4C
   // Maintenance Figures card citing Carrier IM-FV4C-04 "FV4C 002,003,005,006"; the Carrier outdoor SI subcooling Table 4
@@ -17020,7 +17026,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v585";
+const APP_VERSION = "v586";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
