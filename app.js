@@ -12506,7 +12506,9 @@ function ocrFuzzyLibrary(s) {
     const tc = cand.slice(0, len) + cand.slice(len).replace(/O/g, "0").replace(/I/g, "1");
     const tf = OCR_TAIL_FORMATS.find(x => x.fam.test(tc));
     if (tf && tf.fuzzySkip && ocrCheckTail(tc).bad) { skipped = p; continue; }
-    if (skipped && (p === skipped || ocrCheckTail(tc).bad)) continue;
+    // 12-18 scan check (Ron's sideways GMSS960805CNAA, read "GM889608065CNAA"): a later family whose format keeps the
+    // sound part (cut: GMSS96080, check the tag) is taken; only a read that breaks it outright is passed over.
+    if (skipped && (p === skipped || (() => { const t = ocrCheckTail(tc); return t.bad && !t.cut; })())) continue;
     if (len >= 4 && (edits.length === 1 || len >= 5)) return { cand, p, len };
   }
   return null;
@@ -12656,6 +12658,13 @@ const OCR_TAIL_FORMATS = [
   // reads GM8896 in this font; GMSS961005CNAA is in Goodman RS6612012r8 p.8 Product Identification).
   // fuzzySkip: in ocrFuzzyLibrary a one-swap guess onto this family that breaks this format is passed over.
   { fam: /^(GMS|GDS|GHS|GME|GMH|GDH)8/, pos: ["G", "MDH", "SEH", "8", "01"], open: true, fuzzySkip: true },
+  // 12-18 scan check (Ron's two Goodman GMSS960805CNAA 96% furnaces, read "GM88960806CNAA" and shown as check-tag
+  // "GMSS960806CNAA", a size Goodman never made): GMSS96 / GCSS96 are G, M|C, SS, 96, input 040-120, then the
+  // max CFM digit (2-5 = 800-2000 CFM) and the cabinet letter (SS-GMSS96 p.2 nomenclature). Goodman spec sheet
+  // SS-GMSS96 (pp.3-8, 11) lists GMSS96 0403A 0402B 0603B 0803B 0804C 0805C 1005C 1205D and GCSS96 0402B 0603B 0804C
+  // 1005C 1205D (technical manual p.3 agrees). No model has a 6 there; in this plate font a 6 read for the CFM digit is the 5, kept only when the whole read with its
+  // cabinet letter is a real model (0806C -> 0805C). Anything else keeps GMSS96 + input (keepTo 9) as "check the tag".
+  { fam: /^G[MC]SS96/, pos: ["G", "MC", "S", "S", "9", "6", "01", "02468", "0", "2345", "ABCD"], open: true, swap: { 9: { "6": "5" } }, swapNeedsValid: true, keepTo: 9, valid: /^G(MSS96(0403A|0402B|0603B|0803B|0804C|0805C|1005C|1205D)|CSS96(0402B|0603B|0804C|1005C|1205D))/, validLen: 11 },
   // 12-09 scan check (Ron's upside-down Carrier FV4C fan coil plate, product FV4CNF005L00ECAA, bench read "FV4CNF00SL00ECAA"):
   // Carrier / Bryant / Payne FV4C fan coils are FV4C, a voltage letter (N), cabinet B|F, then the size 002-006 (the FV4C
   // Maintenance Figures card citing Carrier IM-FV4C-04 "FV4C 002,003,005,006"; the Carrier outdoor SI subcooling Table 4
@@ -12722,7 +12731,8 @@ function ocrCheckTail(model) {
       }
       // v496: a format with keepTo keeps the part read soundly (through position keepTo - 1) when a later
       // position breaks - still "check the tag", but the size part is shown instead of the garbled tail.
-      if (f.keepTo && i >= f.keepTo) { const kept = s.slice(0, i).join(""); if (ocrLibraryPattern(kept)) return { model: kept, fixed: false, bad: true, cut: true }; }
+      // 12-18: swapNeedsValid - a swap the format allows only when the whole read is a real model is not kept in a cut.
+      if (f.keepTo && i >= f.keepTo) { const kept = s.slice(0, f.swapNeedsValid && fixed ? f.keepTo : i).join(""); if (ocrLibraryPattern(kept)) return { model: kept, fixed: false, bad: true, cut: true }; }
       return { model, fixed: false, bad: true };
     }
     // 12-09 daily (Nick's Lennox SLP98DF070V36B-01, read "SLP98DFO70V368B-01" and shown "...V36BB-01"): with ghost,
@@ -12737,6 +12747,8 @@ function ocrCheckTail(model) {
   if (slash >= 0) out = out.slice(0, slash) + "/" + out.slice(slash);
   // 12-02: a format with valid checks the fixed read as a whole (e.g. 59TP cabinet pairs 14/17/21/24);
   // a read that fails it keeps the part through keepTo as "check the tag", or is "check the tag" as read.
+  // 12-18: swapNeedsValid on a read too short for the valid check: the swap can't be confirmed, keep through keepTo.
+  if (f.swapNeedsValid && fixed && f.keepTo && out.length < (f.validLen || 0)) { const kept = out.slice(0, f.keepTo); if (ocrLibraryPattern(kept)) return { model: kept, fixed: false, bad: true, cut: true }; return { model, fixed: false, bad: true }; }
   if (f.valid && out.length >= (f.validLen || 0) && !f.valid.test(out)) {
     // 12-08: when the valid check ends at keepTo, the kept part is the very part that failed (SLP98UH010): never keep it.
     if (f.keepTo && f.keepTo < f.validLen) { const kept = out.slice(0, f.keepTo); if (ocrLibraryPattern(kept)) return { model: kept, fixed: false, bad: true, cut: true }; }
@@ -17008,7 +17020,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v584";
+const APP_VERSION = "v585";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
