@@ -1,4 +1,4 @@
-const CACHE_NAME = "bfc-cache-v583";
+const CACHE_NAME = "bfc-cache-v584";
 // v286: library files that never change between versions (OCR engine, barcode
 // reader, PDF viewer, icons, Education PDFs) live in their own cache, kept from
 // one version to the next. A version update now downloads only the app's own
@@ -146,7 +146,7 @@ const APP_SHELL = [
 const SHELL_HASHES = {
   "./index.html": "7b8d92859db92204c2b7",
   "./style.css": "7c450443f3f9e861b441",
-  "./app.js": "f2159013fda0e3b40582",
+  "./app.js": "316f5e46d4bcbd0c4dd3",
   "./pt-data.js": "683d0d877945d72a0b2a",
   "./data.js": "1f0a32793cafea212640",
   "./symptoms.js": "084819a3bfe40af0db6b",
@@ -162,10 +162,10 @@ const SHELL_HASHES = {
   "./kohler-gens.js": "a3c07e4c7ac0c17a330f",
   "./weather.js": "5b9215e305c303ac986f",
   "./maint.js": "1a4c268ab7cecb122ca6",
-  "./bulletins.js": "470e2d319029bdbbfc39",
+  "./bulletins.js": "6403cf5b5eb6439be626",
   "./inventory.js": "9687f346e000d17e97ad",
   "./guides/daikin-checker-guide.html": "0d7a518082b6f948041a",
-  "./manuals-seed/seed-index.js": "63ff4085fdcf300ae397",
+  "./manuals-seed/seed-index.js": "c6fc472b0c09e9c0970f",
   "./manifest.json": "c2c8a09eeaf36eba555a",
 };
 // SHELL_HASHES:END

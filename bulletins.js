@@ -635,7 +635,7 @@ const BULLETINS = [
   },
   {
     id: "gen-sib-a0013147290", brand: "Generac", number: "SIB A0013147290", docNo: "A0013147290", rev: "C", date: "2026-11", type: "Service",
-    title: "Rework pushrod guide plates and pushrods on the 817 cc engine + add 2099 mis-wire resistors (14 / 18 kW Next Gen)",
+    title: "Rework valve-train pushrod guide plates and pushrods on the 817 cc engine + add 2099 mis-wire resistors (14 / 18 kW Next Gen)",
     applies: { genFamilies: ["gen-generac-next-gen-10-28"], modelRe: ["^G?00(7258|7259|7323|7324)0?$"], codes: ["2099"],
       serialRanges: [
       ["3019604370", "3019604871"], ["3019677986", "3019677989"], ["3019677991", "3019678235"], ["3019949237", "3019949486"],
