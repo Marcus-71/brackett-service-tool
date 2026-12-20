@@ -11193,5 +11193,270 @@ const UNIT_SCENARIOS = [
   ],
   "source": "GM9S80 / GC9S80 / VM9S80 / VC9S80 (Amana AM9S80 / AC9S80) Service and Troubleshooting - 80% Single Stage Gas Furnaces & Accessories (RS6621008r3, December 2026), p.30, p.32",
   "confidence": "manual"
+ },
+ {
+  "id": "u-goodman-gr9t96-dead-none",
+  "unit": "^[GA][RD]9T96",
+  "brand": "Goodman",
+  "equipment": "Gas Furnace",
+  "title": "Furnace dead, display shows nonE or nothing - GR9T96 / GD9T96 / AR9T96 / AD9T96",
+  "summary": "nonE means no 120 VAC to the furnace or no 24 volts to the control. Work from the breaker down to the 12-pin harness before replacing the board.",
+  "steps": [
+   "Check the furnace breaker. Reset it if it tripped. Also check the manual disconnect switch is ON and the door switch is closed.",
+   "Measure 120 VAC at the furnace and on the primary side of the 24 volt transformer and at the control.",
+   "Look for a short in the 120 VAC circuit, and for other devices sharing the furnace's electrical supply. Repair as needed.",
+   "If the transformer has 120 VAC on the primary, confirm it has 24 volts on the secondary.",
+   "Check the 24 volt wires from the transformer to the control board are not damaged and are properly connected to the 12-pin harness. Fix any wiring.",
+   "Only after every wiring connection checks good, replace the furnace control board."
+  ],
+  "safety": "Line voltage is present inside the cabinet. Do not bypass the door switch.",
+  "manual": "goodman-amana-gr9t96-gd9t96-furnace-install-iog-2038f",
+  "pages": [
+   49
+  ],
+  "source": "GR9T96 / GD9T96 (Amana AR9T96 / AD9T96) two-stage 96% gas furnace, R-32 era (e.g. GR9T960603BN, GD9T960803BN) *R9T96 & *D9T96 Two-Stage Gas Furnaces - Installation Instructions (IOG-2038F, 12/2026), p.49",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-goodman-gr9t96-ee0-lockout",
+  "unit": "^[GA][RD]9T96",
+  "brand": "Goodman",
+  "equipment": "Gas Furnace",
+  "title": "EE0 lockout - no flame after 3 tries, or flame lost - GR9T96 / GD9T96",
+  "summary": "EE0 is lockout after 3 ignition retries in one heat call. Find the cause (gas, igniter, flame sensor, venting) before resetting, or it locks out again.",
+  "steps": [
+   "Causes the chart lists: no gas or wrong gas pressure, bad igniter or igniter out of line, restricted orifices, coated or loose flame sensor, blocked flue or no combustion air, weak inducer.",
+   "Find and fix any gas interruption first.",
+   "Check the front cover pressure switch works and the furnace drains properly (hose, wiring, contacts).",
+   "Replace or realign the igniter if it is bad or out of position.",
+   "Check the flame sense signal. Clean the sensor if it is coated or oxidized - the manual says carefully, with steel wool.",
+   "Check the flue piping for blockage, proper length, elbows and termination, and check the inducer is performing.",
+   "Reset: the control retries by itself after a one hour lockout, or cut 115 volt power for 1 - 20 seconds, or drop the thermostat call for 1 - 20 seconds. If the cause is still there it locks out again."
+  ],
+  "safety": "If you smell gas, stop and shut off the gas supply.",
+  "manual": "goodman-amana-gr9t96-gd9t96-furnace-install-iog-2038f",
+  "pages": [
+   49,
+   46,
+   47
+  ],
+  "source": "GR9T96 / GD9T96 (Amana AR9T96 / AD9T96) two-stage 96% gas furnace, R-32 era (e.g. GR9T960603BN, GD9T960803BN) *R9T96 & *D9T96 Two-Stage Gas Furnaces - Installation Instructions (IOG-2038F, 12/2026), p.49, p.46, p.47",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-goodman-gr9t96-pressure-switch",
+  "unit": "^[GA][RD]9T96",
+  "brand": "Goodman",
+  "equipment": "Gas Furnace",
+  "title": "EE1 / EE2 / EE8 / EE9 pressure switch codes - GR9T96 / GD9T96",
+  "summary": "EE1 and EE8 = low or high stage switch already closed when the heat cycle starts. EE2 and EE9 = low or high stage switch did not close.",
+  "steps": [
+   "EE1 (low stage) or EE8 (high stage) closed at start: the switch contacts are sticking or there is a short in the pressure switch wiring. Replace that switch or repair the short.",
+   "EE2 (low stage) or EE9 (high stage) open: inspect the pressure switch hose for a blockage, pinch or wrong connection. Repair or replace it.",
+   "Inspect the flue and inlet air piping for blockage, proper length, elbows and termination.",
+   "Check the drain system. A blocked drain can hold the switch open.",
+   "Check the inducer (induced draft blower) is performing.",
+   "Check the pressure switch operation and replace it if needed. Tighten or correct any loose wiring."
+  ],
+  "manual": "goodman-amana-gr9t96-gd9t96-furnace-install-iog-2038f",
+  "pages": [
+   49,
+   50
+  ],
+  "source": "GR9T96 / GD9T96 (Amana AR9T96 / AD9T96) two-stage 96% gas furnace, R-32 era (e.g. GR9T960603BN, GD9T960803BN) *R9T96 & *D9T96 Two-Stage Gas Furnaces - Installation Instructions (IOG-2038F, 12/2026), p.49, p.50",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-goodman-gr9t96-ee3-limit",
+  "unit": "^[GA][RD]9T96",
+  "brand": "Goodman",
+  "equipment": "Gas Furnace",
+  "title": "EE3 primary limit open - overheating from low airflow - GR9T96 / GD9T96",
+  "summary": "The primary limit opens when not enough air goes over the heat exchanger. Fix the airflow, not the limit.",
+  "steps": [
+   "Check the filters and ductwork for blockage. Clean the filters or remove the obstruction.",
+   "Check the circulator blower speed and performance. Correct the speed setting, or replace the blower motor if it failed.",
+   "Tighten or correct loose wiring in the high limit circuit.",
+   "The primary limit sits on the partition panel and resets by itself. The auxiliary limits near the blower also reset by themselves."
+  ],
+  "safety": "Never jumper a limit switch.",
+  "manual": "goodman-amana-gr9t96-gd9t96-furnace-install-iog-2038f",
+  "pages": [
+   50,
+   45
+  ],
+  "source": "GR9T96 / GD9T96 (Amana AR9T96 / AD9T96) two-stage 96% gas furnace, R-32 era (e.g. GR9T960603BN, GD9T960803BN) *R9T96 & *D9T96 Two-Stage Gas Furnaces - Installation Instructions (IOG-2038F, 12/2026), p.50, p.45",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-goodman-gr9t96-flame-sense",
+  "unit": "^[GA][RD]9T96",
+  "brand": "Goodman",
+  "equipment": "Gas Furnace",
+  "title": "EE6 low flame signal or EE4 flame with no call for heat - GR9T96 / GD9T96",
+  "summary": "EE6 is a low flame sense micro amp signal. EE4 is flame sensed when there is no call for heat.",
+  "steps": [
+   "EE6: clean the flame sensor if it is coated or oxidized, and check it sits properly in the burner flame.",
+   "EE6: check the inlet air piping for blockage, length, elbows and termination. A lazy flame from bad combustion air or gas pressure weakens the signal.",
+   "EE6: compare the gas pressure to the rating plate and adjust as needed.",
+   "EE4: look for a short to ground at the flame sensor or in its wiring and correct it.",
+   "EE4: watch for a burner flame that lingers after the call ends, and check the gas valve closes properly (a slow closing valve is a listed cause)."
+  ],
+  "manual": "goodman-amana-gr9t96-gd9t96-furnace-install-iog-2038f",
+  "pages": [
+   50
+  ],
+  "source": "GR9T96 / GD9T96 (Amana AR9T96 / AD9T96) two-stage 96% gas furnace, R-32 era (e.g. GR9T960603BN, GD9T960803BN) *R9T96 & *D9T96 Two-Stage Gas Furnaces - Installation Instructions (IOG-2038F, 12/2026), p.50",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-goodman-gr9t96-ee5-fuse",
+  "unit": "^[GA][RD]9T96",
+  "brand": "Goodman",
+  "equipment": "Gas Furnace",
+  "title": "EE5 open fuse - GR9T96 / GD9T96",
+  "summary": "EE5 means the control's fuse is open. Find the short before putting in a new fuse.",
+  "steps": [
+   "Find and correct the short in the low voltage wiring (thermostat, outdoor unit and accessory wires).",
+   "Check the back of the control board is not touching the mounting panel. If standoffs are missing, replace them.",
+   "Then replace the fuse."
+  ],
+  "manual": "goodman-amana-gr9t96-gd9t96-furnace-install-iog-2038f",
+  "pages": [
+   50
+  ],
+  "source": "GR9T96 / GD9T96 (Amana AR9T96 / AD9T96) two-stage 96% gas furnace, R-32 era (e.g. GR9T960603BN, GD9T960803BN) *R9T96 & *D9T96 Two-Stage Gas Furnaces - Installation Instructions (IOG-2038F, 12/2026), p.50",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-goodman-gr9t96-igniter",
+  "unit": "^[GA][RD]9T96",
+  "brand": "Goodman",
+  "equipment": "Gas Furnace",
+  "title": "EE7 / EEL igniter circuit or EEn igniter open - GR9T96 / GD9T96",
+  "summary": "EE7 and EEL = problem in the igniter circuit (short, bad connection, ground, board relay). EEn = igniter open.",
+  "steps": [
+   "Check and correct the wiring from the control board to the igniter.",
+   "EE7 / EEL: replace a shorted igniter, and check and correct the furnace ground wiring.",
+   "EE7 / EEL: check the igniter output from the control. The igniter relay on the control can be the fault - replace the control if needed.",
+   "EEn: loose or wrong wiring, or a damaged igniter. Replace the igniter if necessary."
+  ],
+  "safety": "Turn off power before handling the igniter. Touching the element with bare fingers, rough handling or vibration can make it fail early.",
+  "manual": "goodman-amana-gr9t96-gd9t96-furnace-install-iog-2038f",
+  "pages": [
+   50,
+   52,
+   46
+  ],
+  "source": "GR9T96 / GD9T96 (Amana AR9T96 / AD9T96) two-stage 96% gas furnace, R-32 era (e.g. GR9T960603BN, GD9T960803BN) *R9T96 & *D9T96 Two-Stage Gas Furnaces - Installation Instructions (IOG-2038F, 12/2026), p.50, p.52, p.46",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-goodman-gr9t96-e11-rollout",
+  "unit": "^[GA][RD]9T96",
+  "brand": "Goodman",
+  "equipment": "Gas Furnace",
+  "title": "E11 open rollout switch - GR9T96 / GD9T96",
+  "summary": "E11 is an open rollout switch. Rollout limits are manual reset - find why the flame rolled out before resetting.",
+  "steps": [
+   "Check the gas pressure and correct it if it is too high.",
+   "Check the burner alignment and correct it.",
+   "Check for a restricted heat exchanger or venting and correct it.",
+   "The rollout limits are on the burner/manifold assembly and must be reset by hand once the cause is fixed."
+  ],
+  "safety": "Do not bypass safety devices. A rollout trip can mean flame coming out of the heat exchanger.",
+  "manual": "goodman-amana-gr9t96-gd9t96-furnace-install-iog-2038f",
+  "pages": [
+   51,
+   45
+  ],
+  "source": "GR9T96 / GD9T96 (Amana AR9T96 / AD9T96) two-stage 96% gas furnace, R-32 era (e.g. GR9T960603BN, GD9T960803BN) *R9T96 & *D9T96 Two-Stage Gas Furnaces - Installation Instructions (IOG-2038F, 12/2026), p.51, p.45",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-goodman-gr9t96-gas-valve-codes",
+  "unit": "^[GA][RD]9T96",
+  "brand": "Goodman",
+  "equipment": "Gas Furnace",
+  "title": "EEb gas valve not powered or EEC gas valve powered when it should be off - GR9T96 / GD9T96",
+  "summary": "Both codes point at the gas valve wiring or the control - the manual says do NOT replace the gas valve for EEb.",
+  "steps": [
+   "EEb (control is not energizing the gas valve when it should): check the wiring in the gas valve circuit for a miswire or open circuit. If wiring is good, replace the control board (the gas valve relay on the board can be stuck open). Do NOT replace the gas valve.",
+   "EEC (gas valve energized when it should be off): cycle 120 VAC power to the control. If EEC is still active, turn the power off and keep going.",
+   "EEC is a wiring issue outside the control board: inspect the system wiring for damage (miswired or shorted gas valve wiring) and repair it.",
+   "If EEC is still active, replace the system wiring harness. If it is still active after that, replace the control board."
+  ],
+  "manual": "goodman-amana-gr9t96-gd9t96-furnace-install-iog-2038f",
+  "pages": [
+   51
+  ],
+  "source": "GR9T96 / GD9T96 (Amana AR9T96 / AD9T96) two-stage 96% gas furnace, R-32 era (e.g. GR9T960603BN, GD9T960803BN) *R9T96 & *D9T96 Two-Stage Gas Furnaces - Installation Instructions (IOG-2038F, 12/2026), p.51",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-goodman-gr9t96-board-power-codes",
+  "unit": "^[GA][RD]9T96",
+  "brand": "Goodman",
+  "equipment": "Gas Furnace",
+  "title": "EEA polarity, E10 grounding, EEE internal fault, EEJ inducer relay - GR9T96 / GD9T96",
+  "summary": "Power, ground and board codes. For EEE and EEJ the manual says not to replace other parts based on the code.",
+  "steps": [
+   "EEA (115 VAC polarity reversed): use the wiring diagram to correct the polarity, verify a proper ground and correct the wiring.",
+   "E10 (grounding fault): poor neutral. Verify the neutral wire connection to the furnace and its continuity to the ground source.",
+   "EEE (control found an internal fault): turn power off for at least 3 minutes, then back on to see if it resets. Inspect the 120V and 24V wiring to and on the furnace for damage or miswiring. If it stays, replace the control board.",
+   "EEJ (inducer motor relay error): the relay is on the control board - replace the control board.",
+   "For EEE and EEJ, do not replace other components based on the code alone."
+  ],
+  "manual": "goodman-amana-gr9t96-gd9t96-furnace-install-iog-2038f",
+  "pages": [
+   51,
+   50
+  ],
+  "source": "GR9T96 / GD9T96 (Amana AR9T96 / AD9T96) two-stage 96% gas furnace, R-32 era (e.g. GR9T960603BN, GD9T960803BN) *R9T96 & *D9T96 Two-Stage Gas Furnaces - Installation Instructions (IOG-2038F, 12/2026), p.51, p.50",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-goodman-gr9t96-r32-mitigation",
+  "unit": "^[GA][RD]9T96",
+  "brand": "Goodman",
+  "equipment": "Gas Furnace",
+  "title": "EAF / EAL / EAS / EAr - R-32 sensor and mitigation mode - GR9T96 / GD9T96",
+  "summary": "These codes put the furnace in mitigation mode for the R-32 coil sensor. Each one has its own check.",
+  "steps": [
+   "EAF (lost communication with the R-32 sensor): the furnace may not be paired with the R-32 cooling unit. Check the sensor wire connection is not loose and the wire is not damaged. Replace the sensor if necessary.",
+   "EAL (sensor detected a refrigerant leak): investigate the indoor coil for a leak. The furnace goes back to normal once no leak is detected and the 5-minute delay is over.",
+   "EAS (sensor detected a fault): investigate the R-32 sensor and replace it if necessary.",
+   "EAr (control found an issue with its internal A2L relay): disconnect any wire on the ALARM terminal and cycle power. If the code clears, repair the wiring on the ALARM terminal. If it does not clear, replace the control board.",
+   "Annual check: R-32 sensor wire connection tight and the wire not damaged."
+  ],
+  "manual": "goodman-amana-gr9t96-gd9t96-furnace-install-iog-2038f",
+  "pages": [
+   52,
+   46
+  ],
+  "source": "GR9T96 / GD9T96 (Amana AR9T96 / AD9T96) two-stage 96% gas furnace, R-32 era (e.g. GR9T960603BN, GD9T960803BN) *R9T96 & *D9T96 Two-Stage Gas Furnaces - Installation Instructions (IOG-2038F, 12/2026), p.52, p.46",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-goodman-gr9t96-blower-ods-faults",
+  "unit": "^[GA][RD]9T96",
+  "brand": "Goodman",
+  "equipment": "Gas Furnace",
+  "title": "EbL / EbU blower current, Ed8 invalid call, and reading the fault history - GR9T96 / GD9T96",
+  "summary": "EbL = blower drawing very little current after the heat on delay. EbU = blower drawing too much during inducer pre-purge. Ed8 = ODS setting does not match the outdoor unit.",
+  "steps": [
+   "EbL: check for loose wiring to and from the blower motor. Verify the motor's 120 volt L1 wire is plugged into CIRC-H on the control. Verify blower voltage, amps and speed setting. Replace the motor if necessary.",
+   "EbU: check for loose blower wiring and for blower power wiring reversed or miswired on the control board.",
+   "Ed8 (invalid call): set up ODS to match the outdoor unit, and set up TON airflow to match the outdoor unit.",
+   "Fault history: press Left or Right until F10 shows, then press the center button to see the stored faults.",
+   "To clear them: press and hold the center button 5 to 30 seconds. The display flashes - - - three times and goes back to F10."
+  ],
+  "manual": "goodman-amana-gr9t96-gd9t96-furnace-install-iog-2038f",
+  "pages": [
+   49,
+   48
+  ],
+  "source": "GR9T96 / GD9T96 (Amana AR9T96 / AD9T96) two-stage 96% gas furnace, R-32 era (e.g. GR9T960603BN, GD9T960803BN) *R9T96 & *D9T96 Two-Stage Gas Furnaces - Installation Instructions (IOG-2038F, 12/2026), p.49, p.48",
+  "confidence": "manual"
  }
 ];

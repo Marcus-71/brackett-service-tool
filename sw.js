@@ -1,4 +1,4 @@
-const CACHE_NAME = "bfc-cache-v588";
+const CACHE_NAME = "bfc-cache-v589";
 // v286: library files that never change between versions (OCR engine, barcode
 // reader, PDF viewer, icons, Education PDFs) live in their own cache, kept from
 // one version to the next. A version update now downloads only the app's own
@@ -146,11 +146,11 @@ const APP_SHELL = [
 const SHELL_HASHES = {
   "./index.html": "7b8d92859db92204c2b7",
   "./style.css": "7c450443f3f9e861b441",
-  "./app.js": "5a56e2b7f72188963d1d",
+  "./app.js": "10f0c8dbd8c48fc0243f",
   "./pt-data.js": "683d0d877945d72a0b2a",
   "./data.js": "1f0a32793cafea212640",
   "./symptoms.js": "3a1755a41228f10ed7fa",
-  "./unit-scenarios.js": "ae329b94c6d30a3d0798",
+  "./unit-scenarios.js": "4a0a68497e1000152a8d",
   "./followups.js": "d2094ee062f8ece63d52",
   "./charging-charts.js": "af52acadc80c259afafa",
   "./daikin-sensors.js": "9e76c4d5d59b3b9bc604",
@@ -165,7 +165,7 @@ const SHELL_HASHES = {
   "./bulletins.js": "6403cf5b5eb6439be626",
   "./inventory.js": "9687f346e000d17e97ad",
   "./guides/daikin-checker-guide.html": "0d7a518082b6f948041a",
-  "./manuals-seed/seed-index.js": "c6fc472b0c09e9c0970f",
+  "./manuals-seed/seed-index.js": "0109f45bd36ff66bdb94",
   "./manifest.json": "c2c8a09eeaf36eba555a",
 };
 // SHELL_HASHES:END
