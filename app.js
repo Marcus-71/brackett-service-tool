@@ -10544,7 +10544,9 @@ const MODEL_PATTERNS = [
   // sheets (SS-DX13SA on daikincomfort.com) and product pages (DP14GM/DP14HM).
   { re: /^D[XZ]1[3-6]S[AN]/, brand: "Daikin", equipment: "Condenser/Heat Pump", series: "Daikin single-stage condenser or heat pump (DX/DZ 13-16 S-series — prior generation)", notes: ["Goodman GSX/GSZ platform — service manual RS6200006 in Manuals → Goodman applies.", "Comfort Alert-style codes 01-09 apply if a monitor module is fitted."] },
   { re: /^DP1[3-6][GH][MEC]/, brand: "Daikin", equipment: "Other", series: "Daikin packaged unit (DP GM gas-electric / DP HM heat pump)", notes: ["Goodman package platform — the package-unit manuals in Manuals → Goodman → Packaged units apply."] },
-  { re: /^DPS[- ]?[0-9]/, brand: "Daikin", equipment: "Other", series: "Daikin Applied Rebel packaged rooftop (DPS), 3-28 ton, R-410A - MicroTech III controlled", notes: ["Single-package commercial RTU (Rebel). Model reads like DPS-010-AHHG4 or DPS010...: DPS, then a 3-digit tonnage (003=3t ... 025=25t, 028=28t). R-410A on this size range (R-32 is only on the larger 45-75 ton Rebel Applied C-cabinet).", "Control is MicroTech III with 3 alarm classes: Warning (auto-clear - e.g. 24=dirty filter, 28=airflow, 40=low superheat, 50/52=over/under economizing), Problem (limits capacity - e.g. 130=low refrigerant charge, 150-167=per-circuit high/low pressure), and Fault (shuts the unit down, most need a manual clear - 208=airflow, 212/216=low/high discharge air temp, 220=high return air temp, 250=emergency stop, 252=freeze). Read them at the keypad or over BACnet/Modbus. The MicroTech III protocol/alarm doc (ED 15112) is in Manuals -> Daikin.", "DPSA (Rebel Applied, 45-230 ton) is a different, larger product - not this rule."] },
+  // 12-21 scan check: DPS must be followed by the 3-digit tonnage (this entry's own note: "DPS, then a 3-digit
+  // tonnage") so a misread Daikin DP5HM residential packaged unit ("DPS5H1M4831AA") is no longer shown as a Rebel rooftop.
+  { re: /^DPS[- ]?[0-9]{3}/, brand: "Daikin", equipment: "Other", series: "Daikin Applied Rebel packaged rooftop (DPS), 3-28 ton, R-410A - MicroTech III controlled", notes: ["Single-package commercial RTU (Rebel). Model reads like DPS-010-AHHG4 or DPS010...: DPS, then a 3-digit tonnage (003=3t ... 025=25t, 028=28t). R-410A on this size range (R-32 is only on the larger 45-75 ton Rebel Applied C-cabinet).", "Control is MicroTech III with 3 alarm classes: Warning (auto-clear - e.g. 24=dirty filter, 28=airflow, 40=low superheat, 50/52=over/under economizing), Problem (limits capacity - e.g. 130=low refrigerant charge, 150-167=per-circuit high/low pressure), and Fault (shuts the unit down, most need a manual clear - 208=airflow, 212/216=low/high discharge air temp, 220=high return air temp, 250=emergency stop, 252=freeze). Read them at the keypad or over BACnet/Modbus. The MicroTech III protocol/alarm doc (ED 15112) is in Manuals -> Daikin.", "DPSA (Rebel Applied, 45-230 ton) is a different, larger product - not this rule."] },
   { re: /^DV[0-9]{2}[FP]EC/, brand: "Daikin", equipment: "Air Handler", series: "Daikin DV**FEC/PEC EEV air handler (R-410A; F = FIT-matched, P = non-FIT)", notes: ["Air-handler code table (EE/Eb/Ed/E5/EF, d/b series, 70-77) in Error Codes applies.", "Model decode: DV + capacity + P/F + E (EEV) + C (communicating) + cabinet B/C/D + 1 (208/230-1) + 4 (R-410A) (SS-DVPEC 03/21, SS-DVFEC 01/22).", "FIT system service manuals are in Manuals → Daikin."] },
   { re: /^D[FM]VE/, brand: "Daikin", equipment: "Air Handler", series: "DFVE/DMVE EEV-series communicating air handler (Daikin FIT indoor)", notes: ["Air-handler diagnostic codes (EC/EE/EF, d, b series) are in Error Codes."] },
   { re: /^DOZP/, brand: "Daikin", equipment: "Other", series: "Daikin One zone panel (DOZP)", notes: ["Zone error codes 25-95 and DOZP troubleshooting flows are in Troubleshoot (search 'DOZP')."] },
@@ -11102,6 +11104,10 @@ const MODEL_PATTERNS = [
   // and the Maintenance Figures search fell on the Trane 4TTV0 card). ClimateMaster IOM 97B0045N03 (Rev. 9 March 2011B)
   // p.3 model key and Technical Guide Section 3 TT27 p.TT54. Sizes 026/038/049/064/072 only, so Trane TTV0xxx never matches.
   { re: /^TT[VHD](?:026|038|049|064|072)[A-Z]/, brand: "ClimateMaster", equipment: "Condenser/Heat Pump", series: "ClimateMaster Tranquility 27 (TT) two-stage water-source / geothermal packaged heat pump, R-410A (V = vertical upflow, H = horizontal, D = downflow); residential when digit 10 = 0, commercial TT units share the prefix", notes: ["Digits 4-6 are the size (026, 038, 049, 064, 072); digit 8 G = 208-230/60/1; digit 9 C = CXM control, D = DXM.", "Digit 10 = 0 is the residential Tranquility 27; commercial TT units (commercial Tranquility 27, Tranquility 30) use the same TTV/TTH/TTD prefix and sizes with a different key (digit 10 = cabinet insulation option, never 0).", "Water-to-air unit: compressor, water coil and blower in one indoor cabinet; no outdoor unit.", "Source: ClimateMaster IOM 97B0045N03 (Rev. 9 March 2011B) p.3 and Residential Products Technical Guide Section 3 TT27 p.TT54."] },
+  // 12-21 scan check (Dave's Daikin DP5HM4831AA plate: no library entry; the phone read DPS5H1M4831AA and the Rebel DPS
+  // rule claimed it). Daikin spec sheet SS-DP5HM-R32 (08/26) p.2 nomenclature (pos 6-7 size, 8 = 3 R-32, 9 = 1 208/230-1)
+  // and p.3 model list: 2431 3031 3631 4231 4831 6031 only. The older R-410A DP5HM (2441-4841) is left out on purpose.
+  { re: /^DP5HM(24|30|36|42|48|60)31/, brand: "Daikin", equipment: "Other", series: "Daikin DP5HM R-32 packaged heat pump, up to 15.2 SEER2 / 6.7 HSPF2, 2-5 tons, multi-position", notes: ["DP5HM2431 has a one-stage scroll; DP5HM3031-6031 have a two-stage scroll for two-stage heating and cooling (spec sheet p1, p3)", "R-32 leak detection, DP5HM2431-4831: unit must be powered except for service; fast LED flash = R-32 leak alarm (also the user-activated system verification test); LED on continuously = delay mode, clears after 5 minutes (spec sheet p34)", "R-32 leak detection, DP5HM6031 (different board): 2 flashes = alarm, leak detected; LED on = EOL test mode, remove 24 VAC from the EOL terminal; 3 s on / 1 s off = mitigation delay, clears after 5 minutes (spec sheet p35)", "Source: Daikin spec sheet SS-DP5HM-R32 (08/26), daikincomfort.com/docs/default-source/dp5hm-r32/ss-dp5hm-r32.pdf"] },
   // --- end triage additions ---
   // ---- v312: library gap audit (Andy 2026-10-16, "push the gaps when tests pass") - each family checked against its manual's model list or nomenclature ----
   { re: /^28[69]BNA0(24|36|48|60)/, brand: "Carrier", equipment: "Condenser/Heat Pump", series: "Bryant Evolution Series 286B / 289B 2-stage heat pump with Puron (R-410A), 2 to 5 tons - 286BNA / 289BNA 024-060", notes: ["Table 5 lists one model plug per size: 286BNA024 HK70EZ041 through 289BNA060 HK70EZ016. Source: Bryant II286-289B-07 p10.","On 286B the outdoor fan is a PSC motor. On 289B it is an ECM motor run by PWM outputs from the control board. Source: II286-289B-07 p7.","Can be wired to an Evolution control or a standard 2-stage thermostat. Source: II286-289B-07 p1."] },
@@ -12833,6 +12839,15 @@ function ocrCleanModelPrefix(raw) {
     const k = s.indexOf("21") + 2, cq = s.slice(0, k) + "Q" + s.slice(k + 1);
     p = ocrLibraryPattern(cq);
     if (p) return { model: tail(cq, cq.match(p.re)[0].length), lib: p, exact: false, tier: 1, fixedFrom: s };
+  }
+  // 12-21 scan check (Dave's Daikin DP5HM4831AA packaged heat pump, read "DPS5H1M4831AA" on the phone and "DPSHM4831AA"
+  // on the bench): the 5 of DP5HM reads as S, S5 or 5, and a 1 can creep in before the M. Only DP + S|S5 + H + 1? + M
+  // + a digit is re-read as DP5HM, and only when DP5HM lands on a library family (SS-DP5HM-R32 p.2-3 sizes 24-60, code 31).
+  const dp5 = s.match(/^DP(S5|S|5)H1?M(?=[0-9])/);
+  if (dp5 && dp5[0] !== "DP5HM") {
+    const c5 = "DP5HM" + s.slice(dp5[0].length);
+    p = ocrLibraryPattern(c5);
+    if (p) return { model: tail(c5, c5.match(p.re)[0].length), lib: p, exact: false, tier: 1, fixedFrom: s };
   }
   if (/^D[RDMC]S7MC/.test(s)) {
     const c9 = s.slice(0, 2) + "9" + s.slice(3, 6) + s.slice(6, 7).replace("O", "0") + s.slice(7);
@@ -17052,7 +17067,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v590";
+const APP_VERSION = "v591";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
