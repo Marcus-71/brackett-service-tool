@@ -12716,6 +12716,15 @@ const OCR_TAIL_FORMATS = [
   // EZ Select instructions print 50VR-C24---3-AD), then options AD / LT / TP (Carrier Product Data 50VR-13PD p.3). A 7 read
   // at the first option letter is the T. keepTo 8: a read that breaks after the size keeps 50VR-C30 (the size) as "check the tag".
   { fam: /^50VR-[0-9A-Z]{3}/, pos: ["5", "0", "V", "R", "-", "AC", "2346", "02468", "-", "356", "0-", "ALT", "DTP"], open: true, swap: { 11: { "7": "T" } }, valid: /^50VR-[AC](24|30|36|42|48|60)/, validLen: 8, keepTo: 8 },
+  // 12-21 scan check (Ron's Carrier 58TP0A070V141312 furnace, plate upside down: the phone read "PLADL0Y0D" (check-tag),
+  // the bench read it after the 180 turn as "58TP0AD70V14131", the 0 of 070 as a D and the last digit lost): Carrier
+  // 58TN / 58TP 80% furnaces are 58T, N|P, 0|1, A|B, input 045 070 090 110 135, motor C|E|M|V (the size lists use V on
+  // 58TP, C on 58TN), cabinet 14 17 21 24, voltage 1|2 + minor series 1-3 (the model line prints "--"), then airflow 08-22
+  // (nomenclature: Carrier 58TP0A-02PD p2, 58TP0B-01PD p3, 58TN0A-03PD p4; sizes 58TP0A-02PD p3-5, 58TN0B-02PD p4-7).
+  // swapNeedsValid: a lookalike swap is used only when the read is long enough to check as a whole (15, the plate's
+  // "--" reads as one dash); a shorter read keeps 58TP0A070 (the size) as "check the tag",
+  // and keepValid: only when that kept input is one of the five real ones (a "58TP0A010" is never shown).
+  { fam: /^58T[NP][01][AB][0-9A-Z]{3}/, pos: ["5", "8", "T", "NP", "01", "AB", "01", "13479", "05", "CEMV", "12", "147"], open: true, keepTo: 9, swapNeedsValid: true, valid: /^58T[NP][01][AB](045|070|090|110|135)[CEMV](14|17|21|24)(-{1,2}|[12][1-3])(08|10|12|14|16|20|22)/, validLen: 15, keepValid: /^58T[NP][01][AB](045|070|090|110|135)$/ },
 ];
 function ocrCheckTail(model) {
   const f = OCR_TAIL_FORMATS.find(x => x.fam.test(model));
@@ -12755,7 +12764,7 @@ function ocrCheckTail(model) {
       // v496: a format with keepTo keeps the part read soundly (through position keepTo - 1) when a later
       // position breaks - still "check the tag", but the size part is shown instead of the garbled tail.
       // 12-18: swapNeedsValid - a swap the format allows only when the whole read is a real model is not kept in a cut.
-      if (f.keepTo && i >= f.keepTo) { const kept = s.slice(0, f.swapNeedsValid && fixed ? f.keepTo : i).join(""); if (ocrLibraryPattern(kept)) return { model: kept, fixed: false, bad: true, cut: true }; }
+      if (f.keepTo && i >= f.keepTo) { const kept = s.slice(0, f.swapNeedsValid && fixed ? f.keepTo : i).join(""); if (ocrLibraryPattern(kept) && (!f.keepValid || f.keepValid.test(kept))) return { model: kept, fixed: false, bad: true, cut: true }; }
       return { model, fixed: false, bad: true };
     }
     // 12-09 daily (Nick's Lennox SLP98DF070V36B-01, read "SLP98DFO70V368B-01" and shown "...V36BB-01"): with ghost,
@@ -12771,10 +12780,10 @@ function ocrCheckTail(model) {
   // 12-02: a format with valid checks the fixed read as a whole (e.g. 59TP cabinet pairs 14/17/21/24);
   // a read that fails it keeps the part through keepTo as "check the tag", or is "check the tag" as read.
   // 12-18: swapNeedsValid on a read too short for the valid check: the swap can't be confirmed, keep through keepTo.
-  if (f.swapNeedsValid && fixed && f.keepTo && out.length < (f.validLen || 0)) { const kept = out.slice(0, f.keepTo); if (ocrLibraryPattern(kept)) return { model: kept, fixed: false, bad: true, cut: true }; return { model, fixed: false, bad: true }; }
+  if (f.swapNeedsValid && fixed && f.keepTo && out.length < (f.validLen || 0)) { const kept = out.slice(0, f.keepTo); if (ocrLibraryPattern(kept) && (!f.keepValid || f.keepValid.test(kept))) return { model: kept, fixed: false, bad: true, cut: true }; return { model, fixed: false, bad: true }; }
   if (f.valid && out.length >= (f.validLen || 0) && !f.valid.test(out)) {
     // 12-08: when the valid check ends at keepTo, the kept part is the very part that failed (SLP98UH010): never keep it.
-    if (f.keepTo && f.keepTo < f.validLen) { const kept = out.slice(0, f.keepTo); if (ocrLibraryPattern(kept)) return { model: kept, fixed: false, bad: true, cut: true }; }
+    if (f.keepTo && f.keepTo < f.validLen) { const kept = out.slice(0, f.keepTo); if (ocrLibraryPattern(kept) && (!f.keepValid || f.keepValid.test(kept))) return { model: kept, fixed: false, bad: true, cut: true }; }
     return { model, fixed: false, bad: true };
   }
   if (fixed && !ocrLibraryPattern(out)) return { model, fixed: false, bad: true };
@@ -17043,7 +17052,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v589";
+const APP_VERSION = "v590";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form

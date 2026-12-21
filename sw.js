@@ -1,4 +1,4 @@
-const CACHE_NAME = "bfc-cache-v589";
+const CACHE_NAME = "bfc-cache-v590";
 // v286: library files that never change between versions (OCR engine, barcode
 // reader, PDF viewer, icons, Education PDFs) live in their own cache, kept from
 // one version to the next. A version update now downloads only the app's own
@@ -146,7 +146,7 @@ const APP_SHELL = [
 const SHELL_HASHES = {
   "./index.html": "7b8d92859db92204c2b7",
   "./style.css": "7c450443f3f9e861b441",
-  "./app.js": "10f0c8dbd8c48fc0243f",
+  "./app.js": "602ec18f504bf43ab4ee",
   "./pt-data.js": "683d0d877945d72a0b2a",
   "./data.js": "1f0a32793cafea212640",
   "./symptoms.js": "3a1755a41228f10ed7fa",
