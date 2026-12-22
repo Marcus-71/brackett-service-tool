@@ -11532,6 +11532,14 @@ function decodeCapacity(model, equipment, series) {
   // 06 / 08 / 10 (P11-858 p.4, R11-888 p.4; 1st / 2nd-stage input P11-858 p.9-12, R11-888 p.11-16).
   const rhpk = model.match(/^R(?:DFX|GE[AX])YC(024|036|048|060)A[JCD]V(06|08|10)[2T]/);
   if (rhpk) { const btu = parseInt(rhpk[1], 10), heat = { "06": "42,000 / 60,000", "08": "56,000 / 80,000", "10": "70,000 / 100,000" }[rhpk[2]]; return `${btu / 12} ton (${btu},000 BTU/h nominal cooling), gas heat input ${heat} BTU/h (1st / 2nd stage)`; }
+  // 12-22 scan check (Cameron's Lennox 14ACX-041-230-01, no size shown): 14ACX size codes 041 = 3.5, 047 = 4, 059 = 5 tons are not in
+  // the general list below (Lennox 14ACX Installation and Service Procedure, Corp. 0638-L10, p.2 Model Number Identification).
+  const lx14 = model.match(/^14ACX-?(041|047|059)/);
+  if (lx14) return { "041": "3.5", "047": "4", "059": "5" }[lx14[1]] + " ton nominal (Lennox size code " + lx14[1] + ")";
+  // 12-22 scan check (Ron's Daikin DZ6VSA361EAB, no size shown): DX6VS / DZ6VS, the 2 digits after A|S = 18 1.5 ... 60 5 tons
+  // (Daikin DX6VS / DZ6VS installation & service reference p.2: 1.5-3.0 ton = 18/24/30/36, 3.5-5.0 ton = 42/48/60).
+  const fit6 = model.match(/^D[XZ]6VS[AS](18|24|30|36|42|48|60)1/);
+  if (fit6) return btuTon(parseInt(fit6[1], 10));
   if (packaged) return null;   // v500: no unchecked size guess on a packaged / rooftop unit (see the top of this function)
   let m = model.match(/(018|024|030|036|042|048|060)(?=[A-Z0-9-]|$)/);
   // Some brands (Carrier 24VNA936, 25VNA836) embed 2-digit tonnage codes instead.
@@ -12685,8 +12693,11 @@ const OCR_TAIL_FORMATS = [
   // The bench read of the same plate gave "SLP98DF070XV368-09" (cabinet B read as 8), also shown as sure: with the X or V
   // read, the cooling digits and cabinet letter are checked too, so an 8 there is the B. A read that breaks inside the
   // input is "check the tag" as read; one that breaks after it keeps SLP98DF070 (the size) as "check the tag" (keepTo 10).
-  { fam: /^SLP9[89][UD][HF][0-9OIT]{3}X/, pos: ["S", "L", "P", "9", "89", "UD", "HF", "01", "1379", "05", "X", "V", "346", "068", "BCD"], open: true, swap: { 8: { T: "7" } }, keepTo: 10, valid: /^SLP9[89](UH|DF)(070|090|110|135)XV(36|48|60)[BCD]/, validLen: 15, ghost: true },
-  { fam: /^SLP9[89][UD][HF][0-9OIT]{3}V/, pos: ["S", "L", "P", "9", "89", "UD", "HF", "01", "1379", "05", "V", "346", "068", "BCD"], open: true, swap: { 8: { T: "7" } }, keepTo: 10, valid: /^SLP9[89](UH|DF)(070|090|110|135)V(36|48|60)[BCD]/, validLen: 14, ghost: true },
+  // 12-22 scan check (Ron's Lennox SLP98DF090XV48C-08, phone read "SLP98DFO90XVASC-08" shown "SLP98DF090XV", bench
+  // "SLP98DF090XV45C-08"): in this plate font the 8 of the cooling size reads as a 5 or S and the 4 as an A. 48 is the only
+  // cooling size that starts with a 4 (36 / 48 / 60, valid below), so 45, 4S, A5 and AS there are the 48; 35 and 65 still fail the check.
+  { fam: /^SLP9[89][UD][HF][0-9OIT]{3}X/, pos: ["S", "L", "P", "9", "89", "UD", "HF", "01", "1379", "05", "X", "V", "346", "068", "BCD"], open: true, swap: { 8: { T: "7" }, 12: { A: "4" }, 13: { "5": "8", S: "8" } }, keepTo: 10, valid: /^SLP9[89](UH|DF)(070|090|110|135)XV(36|48|60)[BCD]/, validLen: 15, ghost: true },
+  { fam: /^SLP9[89][UD][HF][0-9OIT]{3}V/, pos: ["S", "L", "P", "9", "89", "UD", "HF", "01", "1379", "05", "V", "346", "068", "BCD"], open: true, swap: { 8: { T: "7" }, 11: { A: "4" }, 12: { "5": "8", S: "8" } }, keepTo: 10, valid: /^SLP9[89](UH|DF)(070|090|110|135)V(36|48|60)[BCD]/, validLen: 14, ghost: true },
   { fam: /^SLP9[89][UD][HF]/, pos: ["S", "L", "P", "9", "89", "UD", "HF", "01", "1379", "05"], open: true, swap: { 8: { T: "7" } }, keepTo: 10, valid: /^SLP9[89](UH|DF)(070|090|110|135)/, validLen: 10 },
   // 12-04 daily (Ron's Carrier 50VT-B36---30TP plate, 3:33 PM: the bench zoom re-read "50VT-836---30" replaced the full
   // photo's right read 50VT-B36-30TP, and the 8 sent it to the generic Carrier packaged entry with no size): Carrier 50VT
@@ -12754,6 +12765,15 @@ const OCR_TAIL_FORMATS = [
   // EZ Select instructions print 50VR-C24---3-AD), then options AD / LT / TP (Carrier Product Data 50VR-13PD p.3). A 7 read
   // at the first option letter is the T. keepTo 8: a read that breaks after the size keeps 50VR-C30 (the size) as "check the tag".
   { fam: /^50VR-[0-9A-Z]{3}/, pos: ["5", "0", "V", "R", "-", "AC", "2346", "02468", "-", "356", "0-", "ALT", "DTP"], open: true, swap: { 11: { "7": "T" } }, valid: /^50VR-[AC](24|30|36|42|48|60)/, validLen: 8, keepTo: 8 },
+  // 12-22 scan check (Ron's Daikin DZ6VSA361EAB heat pump, a 3 ton; bench read "DZ6VSAI81EAS" and shown as a sure
+  // DZ6VSA181EAS, a 1.5 ton): Daikin DX6VS / DZ6VS outdoor units are D, X|Z, 6VS, A|S, size 18 24 30 36 42 48 60, then 1
+  // (Daikin DX6VS / DZ6VS installation & service reference p.2, p.20). The E (Enhanced Capacity) build is listed only as DZ6VSA241E /
+  // 361E / 421E / 481E (same manual p.20), so a 181E is a misread. No size is guessed: DZ6VSA is kept as "check the tag".
+  { fam: /^D[XZ]6VS[AS]/, pos: ["D", "XZ", "6", "V", "S", "AS", "12346", "02468", "1"], open: true, strict: true, keepTo: 6, valid: /^D([XZ]6VS[AS](18|24|30|36|42|48|60)1(?!E)|Z6VSA(24|36|42|48)1E)/, validLen: 9 },
+  // 12-22 scan check (Cameron's Lennox 14ACX-041-230-01 plate, phone read "SLZ3ZZ2" and shown as a sure Mitsubishi indoor
+  // unit): the Mitsubishi M- and S-series indoor units are MSZ / MFZ / MLZ / SLZ / SEZ / SVZ, then 1-2 letters and the 2-digit size
+  // (MSZ-FS09NA, MFZ-KJ12NA, MLZ-KP18, SLZ-KF15, SEZ-KD18, SVZ-KP36). A read that does not go on that way is "check the tag".
+  { fam: /^(M[SFL]|S[LEV])Z/, pos: ["MS"], open: true, strict: true, valid: /^(M[SFL]|S[LEV])Z-?[A-Z]{1,2}[0-9]{2}/, validLen: 4 },
   // 12-21 scan check (Ron's Carrier 58TP0A070V141312 furnace, plate upside down: the phone read "PLADL0Y0D" (check-tag),
   // the bench read it after the 180 turn as "58TP0AD70V14131", the 0 of 070 as a D and the last digit lost): Carrier
   // 58TN / 58TP 80% furnaces are 58T, N|P, 0|1, A|B, input 045 070 090 110 135, motor C|E|M|V (the size lists use V on
@@ -13896,7 +13916,9 @@ async function ocrTagTextPasses(file, onStatus) {
     // that fits it.
     if (fields.serial && fields.serialSource === "label" && best && best.serial && best.serialSource === "label" && best.serial !== fields.serial
         && !ocrBareSerialFitsBrand(fitBrand, fields.serial) && ocrBareSerialFitsBrand(fitBrand, best.serial)) { fields.serial = best.serial; }
-    if (fields.serial && (fields.serialSource !== "label" || fitBrand === "Aprilaire") && !ocrBareSerialFitsBrand(fitBrand, fields.serial)) { fields.serial = ""; fields.serialSource = ""; }
+    // 12-22 (Nick's Goodman GDS80904BXBA, S/N 0610152055 shown as "010132032"): a Goodman serial is 10 digits, so an 8- or
+    // 9-digit read has a digit missing and would give a wrong year; it is dropped and the SERIAL label is read again below.
+    if (fields.serial && (fields.serialSource !== "label" || fitBrand === "Aprilaire" || (/^(Goodman|Amana)/.test(fitBrand || "") && /^\d{8,9}$/.test(fields.serial))) && !ocrBareSerialFitsBrand(fitBrand, fields.serial)) { fields.serial = ""; fields.serialSource = ""; }
     // 1208 (Vern's Carrier ASPBS1CCA016 plate, S/N 1907V23445: two passes read SERIAL# "1007V23445", a model-line zoom
     // "1907V23445", and the first pass won): when another pass or zoom read a different labelled or serial-shaped serial
     // of the same length that differs in one character, re-read the serial word itself at six zoom sizes (64 down to 30,
@@ -17099,7 +17121,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v593";
+const APP_VERSION = "v594";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
