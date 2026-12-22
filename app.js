@@ -11972,7 +11972,11 @@ function extractTagFields(text) {
   // Lennox prints its M/N with long spaced dashes ("G61MP – 60C – 111 – 09"); OCR
   // returns them as em/en dashes or "~" with spaces around, which split the model
   // into pieces and none of them was found. Lines and tokens use this copy.
-  const upN = ocrNormDashes(up);
+  // 12-22 scan check (Ron's American Standard AUE1B060A9361AF, two photos): the plate's narrow 1s leave gaps, so OCR gives
+  // "AUE 1B060A9361AF" or "AUE1B060A936 1AF" and the 3-letter piece was too short to be a model. Only the *UE1 furnace shape
+  // is joined (A|T, UE, 1, cabinet, 3 size characters, design letter ...); ocrCheckTail then checks every position.
+  const upN = ocrNormDashes(up).replace(/(^|[^A-Z0-9])([AT]UE) ?(?=[1ILT][A-D8][0-9BDOQSG]{3}[A-Z0-9]{2})/g, "$1$2")
+    .replace(/(^|[^A-Z0-9])([AT]UE[1ILT][A-D8][0-9BDOQSG]{3}[A-Z0-9]{3,4}) (?=[1ILT]A[A-Z]?(?![A-Z0-9]))/g, "$1$2");
   // v300: the plate's own printed date (MFG DATE / DATE OF MANUFACTURE / PROD DATE).
   // Kept from the first OCR pass that sees it - later passes may crop it away.
   const plateDate = plateDateYear(up);
@@ -12743,6 +12747,12 @@ const OCR_TAIL_FORMATS = [
   // in the input). keepTo 8: a read that breaks after the input keeps TUC1C100 (the size) as "check the tag".
   // Only a cabinet letter after the 1: the older lettered *UC-C (TUC100C948B) does not match.
   { fam: /^[AT][UD]C[1IL][BCD][0-9A-Z]/, pos: ["AT", "UD", "C", "1", "BCD", "01", "02468", "0", "@", "9", "2346", "02468"], open: true, strict: true, swap: { 3: { I: "1", L: "1" }, 9: { S: "9", G: "9" } }, keepTo: 8 },
+  // 12-22 scan check (Ron's American Standard AUE1B060A9361AF, one photo read "AUE1B0B0AS1S" and shown as a sure model): the
+  // XB 80 *UE1 furnaces are A|T, UE, 1, cabinet A-D, input 040 060 080 100 120 140, A, 9, airflow 24 36 48 60, 1, A, revision
+  // letter; only 11 combinations exist (Trane Product Data 22-1666-09 p.3; Installer's Guide 18-CD19D4-17 p.1). strict: a B in
+  // the input is 6 or 8, and 060 and 080 are both real in the B cabinet, so it is never guessed: AUE1B is kept as "check the
+  // tag" (keepTo 5, cutKeep; an 8 read at the cabinet spot is the B but the size after it is dropped too, cutSwap; swapNeedsValid: a read that needed a swap is used only when the whole of it is a real model).
+  { fam: /^[AT]UE[1ILT][A-D8]/, pos: ["AT", "U", "E", "1", "ABCD", "01", "02468", "0", "A", "9", "2346", "0468", "1", "A", "@"], open: true, strict: true, swap: { 3: { I: "1", L: "1", T: "1" }, 4: { "8": "B" }, 9: { S: "9" }, 12: { I: "1", L: "1", T: "1" } }, swapNeedsValid: true, keepTo: 5, cutKeep: true, cutSwap: 4, valid: /^[AT]UE1(A040A924|A060A924|A060A936|B060A936|B080A936|B080A948|B100A936|C100A948|C100A960|D120A960|D140A960)/, validLen: 12 },
   // 12-14 scan check (Dave's American Standard TUC100C948B7, phone read "TUC100C9488", bench "TUC100094887", both shown
   // as a sure model): the older lettered Trane / American Standard furnaces are A|T, U|D, C|D|H|X|Y, input 040-140,
   // cabinet letter, 9, airflow (or V on the R9V variable-speed ones), a digit, then a design letter (TUC100C948BA / B4 /
@@ -12802,7 +12812,7 @@ function ocrCheckTail(model) {
   const slash = model.indexOf("/");
   const s = model.replace("/", "").split("");
   const ok = (ch, cls) => cls === "#" ? /[0-9]/.test(ch) : cls === "@" ? /[A-Z]/.test(ch) : cls.includes(ch);
-  let fixed = false;
+  let fixed = false, unsure = false;
   for (let i = 0; i < Math.min(s.length, f.pos.length); i++) {
     if (ok(s[i], f.pos[i])) continue;
     const swaps = ((f.strict ? "" : /[A-Z]/.test(s[i]) ? (OCR_LETTER_TO_DIGIT[s[i]] || "") : (OCR_DIGIT_TO_LETTER[s[i]] || "")) + ((f.swap && f.swap[i] && f.swap[i][s[i]]) || "")).split("").filter((c, k, a) => c && ok(c, f.pos[i]) && a.indexOf(c) === k);
@@ -12822,7 +12832,7 @@ function ocrCheckTail(model) {
       // v496: a format with keepTo keeps the part read soundly (through position keepTo - 1) when a later
       // position breaks - still "check the tag", but the size part is shown instead of the garbled tail.
       // 12-18: swapNeedsValid - a swap the format allows only when the whole read is a real model is not kept in a cut.
-      if (f.keepTo && i >= f.keepTo) { const kept = s.slice(0, f.swapNeedsValid && fixed ? f.keepTo : i).join(""); if (ocrLibraryPattern(kept) && (!f.keepValid || f.keepValid.test(kept))) return { model: kept, fixed: false, bad: true, cut: true }; }
+      if (f.keepTo && i >= f.keepTo) { const kept = s.slice(0, f.cutKeep || (f.swapNeedsValid && fixed) ? f.keepTo : i).join(""); if (ocrLibraryPattern(kept) && (!f.keepValid || f.keepValid.test(kept))) return { model: kept, fixed: false, bad: true, cut: true }; }
       return { model, fixed: false, bad: true };
     }
     // 12-09 daily (Nick's Lennox SLP98DF070V36B-01, read "SLP98DFO70V368B-01" and shown "...V36BB-01"): with ghost,
@@ -12830,9 +12840,12 @@ function ocrCheckTail(model) {
     // twice: the digit is dropped instead of swapped (only formats marked ghost; the valid check below still applies).
     if (((f.ghost && i === f.pos.length - 1) || (f.ghostAt && f.ghostAt.includes(i))) && /[0-9]/.test(s[i]) && s[i + 1] === swaps[0]) { s.splice(i, 1); fixed = true; continue; }
     s[i] = swaps[0]; fixed = true;
+    if (f.cutSwap === i) unsure = true;
   }
   // past a closed format only a revision suffix (-01, 02) may follow
   if (!f.open && s.length > f.pos.length && !/^-?[0-9]{1,2}$/.test(s.slice(f.pos.length).join(""))) return { model, fixed: false, bad: true };
+  // 12-22: cutSwap - a swap at this spot shows the plate's 6, 8 and B can't be told apart, so the size after it is not trusted.
+  if (unsure && ocrLibraryPattern(s.slice(0, f.keepTo).join(""))) return { model: s.slice(0, f.keepTo).join(""), fixed: false, bad: true, cut: true };
   let out = s.join("");
   if (slash >= 0) out = out.slice(0, slash) + "/" + out.slice(slash);
   // 12-02: a format with valid checks the fixed read as a whole (e.g. 59TP cabinet pairs 14/17/21/24);
@@ -13895,6 +13908,28 @@ async function ocrTagTextPasses(file, onStatus) {
           if (zc.lib && zc.tier === 2) c = mkCand({ ...c, box: null, zat: bv.at }, zc, c.conf, { zoomed: true });
         }
       } catch (e) { if (e !== OCR_STOP) throw e; }
+    }
+    // 12-22 scan check (Ron's American Standard AUE1B060A9361AF): on a dim plate the grey reads turn the 6 into an 8 or B, the
+    // flattened (even-light) reads do not. A *UE1 read cut to AUE1B gets its line re-read flattened at four sizes; the model is
+    // used only when one read gives a whole real model, at least two reads give its input (060) and none gives another input or model.
+    // The serial two of these reads agree on goes with it. Otherwise it stays "check the tag".
+    if (c.tailBad && /^[AT]UE1[A-D]$/.test(c.model) && c.box) {
+      const seen = {}, inputs = {}, serials = {};
+      for (const [size, straight] of [[24, true], [36, true], [48, true], [30, false]]) {
+        if (ocrStopRequested) throw OCR_STOP;
+        let data = null;
+        try { data = await ocrZoomLine(worker, photo, c.box, c.rad, c.deg, c.passScale, size, straight, { l: 6, r: 12, u: 1.2, d: 2.2, psm: "6" }, true); } catch (e) { data = null; }
+        const zf = data && extractTagFields(data.text || ""), zc = zf && zf.model ? ocrCleanModel(zf.model) : null;
+        const inp = zf && zf.model ? (ocrNormDashes(zf.model.toUpperCase()).replace(/[OQ]/g, "0").match(/^[AT]UE.[A-D8](\d{3})/) || [])[1] : "";
+        if (inp) inputs[inp] = (inputs[inp] || 0) + 1;
+        if (zf && zf.serial && zf.serialSource === "label" && ocrTraneSerialShape(zf.serial)) serials[zf.serial] = (serials[zf.serial] || 0) + 1;
+        if (zc && zc.lib && !zc.tailBad && /^[AT]UE1[A-D](04|06|08|10|12|14)0A9\d{2}1A[A-Z]?$/.test(zc.model)) seen[zc.model] = (seen[zc.model] || 0) + 1;
+      }
+      const full = Object.keys(seen);
+      if (full.length === 1 && Object.keys(inputs).length === 1 && inputs[full[0].slice(5, 8)] >= 2) {
+        const sn = Object.keys(serials).find(k => serials[k] >= 2);
+        c = mkCand(sn ? { ...c, fields: { ...c.fields, serial: sn, serialSource: "label" } } : c, ocrCleanModel(full[0]), c.conf, { zoomed: true });
+      }
     }
     const fields = c.fields;
     fields.model = c.model;
@@ -17121,7 +17156,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v594";
+const APP_VERSION = "v595";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
