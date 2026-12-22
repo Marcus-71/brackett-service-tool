@@ -11166,6 +11166,8 @@ const MODEL_PATTERNS = [
   // 12-16 scan check (Dustin's Carrier 50VR-C30---30TP plate, serial 5220F50410, read "S0VR-C30-307P", not in library):
   // Carrier 50VR-A / -C two-stage packaged heat pump, R-410A (Carrier Product Data 50VR-13PD p.3 nomenclature, p.4-5).
   { re: /^50VR-?[AC](24|30|36|42|48|60)/, brand: "Carrier", equipment: "Other", series: "Carrier Performance 15 50VR-A / -C two-stage single-packaged heat pump - R-410A (Puron), 2 to 5 ton", notes: ["Reading the model (Carrier Product Data 50VR-13PD p.3, Model Number Nomenclature): 50VR, then the major series letter, then the nominal cooling size 24 = 2, 30 = 2.5, 36 = 3, 42 = 3.5, 48 = 4, 60 = 5 ton, then the electrical supply 3 = 208/230-1-60, 5 = 208/230-3-60, 6 = 460-3-60, then the minor series, then options (AD = advanced dehumidification with tin plated indoor coil hairpins, single phase only; LT = low cabinet air leakage and tin plated indoor coil hairpins; TP = base unit with tin plated indoor coil hairpins, single phase only). Per the 50VR-13PD electrical data, 460-3-60 is only on 50VR-A36 to A60 and C24 is single phase only.", "50VR-13PD lists 50VR-C only in sizes 24 and 30, and 50VR-A only in sizes 36-60 (p.4 AHRI capacities, p.5 physical data).", "Factory charge, R-410A (50VR-13PD p.5 Physical Data): size 24 = 8.2 lb, 30 = 11.2 lb, 36 = 11.0 lb, 42 = 14.6 lb, 48 = 12.0 lb, 60 = 14.8 lb. Read this unit's own rating plate first: it prints the factory charge and 'CHARGE UNIT PER INSTALLATION INSTRUCTIONS'.", "One scroll compressor, two stages of cooling and heating (50VR-13PD title page and p.5)."] },
+  // 12-22 scan check (Ron's Aprilaire 1850, two photos read nothing): the whole model is four digits, so it is anchored at both ends.
+  { re: /^18(?:30|[57]0[FW]?|52)$/, brand: "Aprilaire", equipment: "Other", series: "Aprilaire 1800 Series whole-house dehumidifier (1830 / 1850 / 1852 / 1870), 120 V; the 1850 series is R-410A", notes: ["This is a whole-house dehumidifier. Its size is pints of water per day at 80 F / 60% RH, not tons: 1830 = 70, 1850 = 95, 1870 = 130 (Aprilaire product guide p.8; test condition from the troubleshooting manual p.13). 1850W / 1870W = hard wired. 1850F / 1870F = free-standing on casters, no duct collars. 1852 = 95 pints, the 1850 on casters with duct collars (1850 Series spec sheet, Form 888).","Codes on the display (troubleshooting manual for 1830 / 1850 / 1870, p.2-9): E1 = internal humidity / temperature sensor. E2 = high refrigeration pressure (discharge line over 190 F). E3 = lost communication with a Model 76 remote control. E4 = insufficient capacity (suction line did not drop at least 5 F in 20 minutes). E5 = high temperature thermistor, E6 = low temperature thermistor, open or shorted. E7 = float switch input open; with no float switch, check the jumper. E8 = inlet air below 50 F, above 104 F, or dew point below 40 F; it clears by itself. E9 = outdoor temperature sensor out of range; shows only if ventilation is enabled with temperature limits selected. From serial 212015A16241 on, E1 and E8 do not show when set to External Control and Single Zone.","WARNING: 120 volts can cause serious injury or death. Disconnect power before servicing and do not touch live, exposed 120 V wiring or terminals. Troubleshooting is for a qualified HVAC service person (troubleshooting manual p.1; 1850F manual p.1).","Serial number: first two digits = week, next four = year (troubleshooting manual p.2: 212015A16241 = the 21st week of 2015)."] },
 ];
 
 // Nominal capacity from the digits embedded in most model numbers.
@@ -11189,6 +11191,9 @@ function decodeCapacity(model, equipment, series) {
   const coil4 = model.match(/^C[AHS][CPU][EFT](1824|3030|3131|3137|3636|3642|3743|4860|4961)/);
   if (coil4) return { "1824": "1.5 to 2", "3030": "2.5", "3131": "2.5", "3137": "2.5 to 3", "3636": "3", "3642": "3 to 3.5", "3743": "3 to 3.5", "4860": "4 to 5", "4961": "4 to 5" }[coil4[1]] + " ton nominal capacity range (coil code " + coil4[1] + ")";
   // 1207: GE Appliances Altitude 3-zone outdoor 3G24AD2BEA - the submittal calls it a 3 ZONE outdoor unit with rated cooling 24,000 BTU/h, so the leading 3 is not tons.
+  // 12-22: Aprilaire dehumidifiers are sized in pints per day, never tons (Aprilaire product guide p.8, 1850 Series spec sheet Form 888; test condition from the troubleshooting manual p.13).
+  const aprDh = model.match(/^18(?:(3)0|([57])0[FW]?|52)$/);
+  if (aprDh) return { "3": "70", "5": "95", "7": "130" }[aprDh[1] || aprDh[2] || "5"] + " pints per day (dehumidifier, at 80 F / 60% RH)";
   if (/^3G24AD2BEA/.test(model)) return "2 ton (24,000 BTU/h rated cooling; 3-zone outdoor unit)";
   // Daikin branch provider box: 048 / 049 are model codes, not a capacity (SiUS181305E p.16).
   if (/^BPMKS04[89]/.test(model)) return null;
@@ -11797,7 +11802,11 @@ function ocrTraneSerialShape(s) {
 // blank beats a wrong serial. Formats as decodeSerialYear: Carrier / ICP week+year+letter+5
 // (ICP also letter+9 digits), Lennox / Allied plant+year+letter+5, Goodman / Daikin YYMM then
 // 6 digits or letter+5, Trane ocrTraneSerialShape, Rheem / Ruud start with a letter.
+// 12-22: Aprilaire dehumidifier serials are week, 4-digit year, letter, 5 digits (Aprilaire's troubleshooting manual p.2:
+// 212015A16241 = the 21st week of 2015; Ron's 1850 plate: 202019A80197).
+function ocrAprilaireSerial(s) { return /^(?:0[1-9]|[1-4]\d|5[0-3])20[0-4]\d[A-Z]\d{5}$/.test(s || ""); }
 function ocrBareSerialFitsBrand(brand, s) {
+  if (brand === "Aprilaire") return ocrAprilaireSerial(s);
   const fam = serialBrandFamily(brand), c4 = /^\d{4}[A-Z]\d{5}$/.test(s);
   if (fam === "carrier") return c4 && serialWeekOk(s.slice(0, 2));
   if (fam === "icp") return (c4 && serialWeekOk(s.slice(0, 2))) || /^[A-Z]\d{9}$/.test(s);
@@ -11893,6 +11902,7 @@ const BRAND_NAME_HINTS = [
   ["HEIL", "ICP"], ["TEMPSTAR", "ICP"], ["COMFORTMAKER", "ICP"], ["ARCOAIRE", "ICP"], ["DAY & NIGHT", "ICP"], ["DAY AND NIGHT", "ICP"], ["KEEPRITE", "ICP"], ["AIRQUEST", "ICP"], ["INTERNATIONAL COMFORT PRODUCTS", "ICP"],
   ["CHAMPION", "York"], ["FRASER-JOHNSTON", "York"], ["FRASER JOHNSTON", "York"],
   ["AMERISTAR", "Trane"], ["WEATHERTRON", "Trane"], ["TRUCOMFORT", "Trane"], ["ACCUCOMFORT", "Trane"],
+  ["APRILAIRE", "Aprilaire"],
 ];
 function detectBrandInText(up) {
   for (const [word, brand] of BRAND_NAME_HINTS) if (up.includes(word)) return brand;
@@ -12084,6 +12094,7 @@ function extractTagFields(text) {
     for (let ti = 0; ti < tokens.length; ti++) {
       const t = tokens[ti];
       if (mixedNoise.has(t.replace(/[./]/g, ""))) continue;
+      if (/^18\d\d[FW]$/.test(t)) continue;   // 12-22: "1850W" is watts on any other plate; an Aprilaire model is read off its MODEL label below
       if (ti >= plain.length) modelFromProd = true;   // read in ocrTagText: cannot end a scan on its own
       // A slash inside a model is real on Lennox/ADP (LC23/37Y9BG, CRX35-30/36B):
       // keep it when the family still matches with it, else drop it as before.
@@ -12156,7 +12167,18 @@ function extractTagFields(text) {
   // sequence (the ICP serial rule in decodeSerialYear). On an ICP furnace model (*8M / *9M), a serial of one letter, then
   // O / D / Q, then 8 digits has the 0 of the year read as a letter; it is fixed only when the week that follows is 01-53.
   if (serial && model && /^[CFGHNRT][89I]M[A-Z]/.test(model) && /^[A-Z][ODQ]\d{8}$/.test(serial) && /^(0[1-9]|[1-4]\d|5[0-3])$/.test(serial.slice(3, 5))) serial = serial[0] + "0" + serial.slice(2);
-  return { model: model.replace(/[.]+$/, ""), serial: serial.replace(/[.]+$/, ""), serialSource, modelSource, brandHint: detectBrandInText(up), modelFromProd: !!(model && modelFromProd) };
+  // 12-22 scan check (Ron's Aprilaire 1850 dehumidifier, two photos read nothing): its model is only four digits ("Model 1850"),
+  // under the 5-character floor every model rule above has. It is taken only beside the MODEL label, only on a plate with
+  // Aprilaire's own words, and only for the models in the library. On such a plate a token found with no label ("5,881,806", a
+  // patent number) is not a model, and a serial that breaks Aprilaire's format is left blank.
+  let brandHint = detectBrandInText(up);
+  if (/P?R[I1L]LA[I1L]RE|RESEARCH\s+PROD|PINTS\s*\/\s*DAY/.test(up)) {
+    const am = upN.match(/(?:^|[^A-Z])M[O0]DEL\s*[:.]?\s*(18(?:30|[57]0[FW]?|52))(?![A-Z0-9])/);
+    if (am) { model = am[1]; modelSource = "label"; modelFromProd = false; brandHint = "Aprilaire"; }
+    else if (modelSource === "pattern") { model = ""; modelSource = ""; modelFromProd = false; }
+    if (serial && brandHint === "Aprilaire" && !ocrAprilaireSerial(serial)) { serial = ""; serialSource = ""; }
+  }
+  return { model: model.replace(/[.]+$/, ""), serial: serial.replace(/[.]+$/, ""), serialSource, modelSource, brandHint, modelFromProd: !!(model && modelFromProd) };
 }
 
 let tessWorkerPromise = null;
@@ -12470,6 +12492,7 @@ function ocrLiteralNineAlt(p, cand, i) {
 // 6 digits (Oct 2004 on), or 4 letters + 6 digits (before). Vern's TM9E read "WOH1407347" for
 // W2H1407347 there. Other brands are not checked.
 function ocrSerialFitsBrand(brand, serial) {
+  if (brand === "Aprilaire") return ocrAprilaireSerial(serial);
   if (brand !== "York") return true;
   return /^[A-Z][0-9][A-Z][0-9]{7}$/.test(serial) || /^[A-Z]{4}[0-9]{6}$/.test(serial);
 }
@@ -13873,7 +13896,7 @@ async function ocrTagTextPasses(file, onStatus) {
     // that fits it.
     if (fields.serial && fields.serialSource === "label" && best && best.serial && best.serialSource === "label" && best.serial !== fields.serial
         && !ocrBareSerialFitsBrand(fitBrand, fields.serial) && ocrBareSerialFitsBrand(fitBrand, best.serial)) { fields.serial = best.serial; }
-    if (fields.serial && fields.serialSource !== "label" && !ocrBareSerialFitsBrand(fitBrand, fields.serial)) { fields.serial = ""; fields.serialSource = ""; }
+    if (fields.serial && (fields.serialSource !== "label" || fitBrand === "Aprilaire") && !ocrBareSerialFitsBrand(fitBrand, fields.serial)) { fields.serial = ""; fields.serialSource = ""; }
     // 1208 (Vern's Carrier ASPBS1CCA016 plate, S/N 1907V23445: two passes read SERIAL# "1007V23445", a model-line zoom
     // "1907V23445", and the first pass won): when another pass or zoom read a different labelled or serial-shaped serial
     // of the same length that differs in one character, re-read the serial word itself at six zoom sizes (64 down to 30,
@@ -17076,7 +17099,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v592";
+const APP_VERSION = "v593";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
