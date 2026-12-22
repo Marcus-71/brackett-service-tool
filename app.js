@@ -3270,8 +3270,15 @@ function askTopItems(units, limit) {
   // the family prefix, so the unit's own figures card tied with them and fell out of the top 5.
   const live1 = askLiveUnits(units), whole = live1.length === 1 ? live1[0].alts[0] : "";
   const wholeModel = whole && whole.length >= 8 && /[a-z]/.test(whole) && /\d/.test(whole) && /^[a-z0-9-]+$/.test(whole) ? whole : "";
+  // 12-21 daily (Dave 12-16 "13GCSXA-24-068X code 2"): a one-digit code is every board's code, so askCodeToks
+  // leaves it out - but asked together with a model, that unit's own "Code 2" row is the answer, not its figures card.
+  const digitM = (!units.codeToks || !units.codeToks.length) && String(units.rq || "").toLowerCase().match(/\b(?:codes?|errors?|faults?)\s*#?\s*(\d)(?![\d.\w-])/);
+  const digitRe = digitM ? new RegExp("^(?:code\\s*)?" + digitM[1] + "(?![\\d.])") : null;
+  const digitModel = digitRe ? askLiveUnits(units).filter(u => u.model || u.pre) : [];
   for (const it of idx) {
     let { sc, tsc } = askScoreItem(units, it);
+    if (sc > 1 && digitModel.length && it.kind === "code" && (it.codesLit || []).some(c => digitRe.test(c)) &&
+        digitModel.some(u => u.alts.some(x => askTermHit(it.hay, x)))) tsc += 3;
     if (sc > 0 && wholeModel && it.kind === "maint" && hayHasTerm(it.titleHay || "", wholeModel)) tsc += 1;   // exact card ahead of its family card
     // v434: a unit card is long (some now carry whole pressure tables), so it can hold every word of a
     // question that is not about that unit at all ("can a daikin one touch display outdoor temperature all the
@@ -11108,6 +11115,8 @@ const MODEL_PATTERNS = [
   // rule claimed it). Daikin spec sheet SS-DP5HM-R32 (08/26) p.2 nomenclature (pos 6-7 size, 8 = 3 R-32, 9 = 1 208/230-1)
   // and p.3 model list: 2431 3031 3631 4231 4831 6031 only. The older R-410A DP5HM (2441-4841) is left out on purpose.
   { re: /^DP5HM(24|30|36|42|48|60)31/, brand: "Daikin", equipment: "Other", series: "Daikin DP5HM R-32 packaged heat pump, up to 15.2 SEER2 / 6.7 HSPF2, 2-5 tons, multi-position", notes: ["DP5HM2431 has a one-stage scroll; DP5HM3031-6031 have a two-stage scroll for two-stage heating and cooling (spec sheet p1, p3)", "R-32 leak detection, DP5HM2431-4831: unit must be powered except for service; fast LED flash = R-32 leak alarm (also the user-activated system verification test); LED on continuously = delay mode, clears after 5 minutes (spec sheet p34)", "R-32 leak detection, DP5HM6031 (different board): 2 flashes = alarm, leak detected; LED on = EOL test mode, remove 24 VAC from the EOL terminal; 3 s on / 1 s off = mitigation delay, clears after 5 minutes (spec sheet p35)", "Source: Daikin spec sheet SS-DP5HM-R32 (08/26), daikincomfort.com/docs/default-source/dp5hm-r32/ss-dp5hm-r32.pdf"] },
+  // 12-21 daily: Dave asked for the 80% Daikin furnace model number; the R-32 era single-stage DR80SN (and DR80TN, DR80SC-U) had no rule.
+  { re: /^DR80(SN|TN|SC)(04|06|08|10|12)0[345][A-D]/, brand: "Daikin", equipment: "Gas Furnace", series: "Daikin DR80SN (single-stage, 9-speed), DR80TN (two-stage, 9-speed) or DR80SC-U (single-stage, variable-speed communicating, ultra-low NOx) 80% upflow / horizontal gas furnace, R-32 ready", notes: ["Read DR80SN0804B as D (Daikin) R (upflow / horizontal) 80 (80% AFUE) S (single stage; T = two stage) N (multi-speed ECM, 9 taps; C = variable speed, communicating) 080 (80,000 BTU input) 4 (1600 CFM; 3 = 1200, 5 = 2000) B (17-1/2 in. cabinet; A = 14, C = 21, D = 24-1/2).", "A U after the cabinet letter = ultra-low NOx (made for California air district rules).", "Gas pressures, temperature rise, filter: see the rating plate and the unit's own Daikin manual - no figures card for this series in the app yet.", "Source: Daikin spec sheets SS-DR80SN_DD80SN-R32 (08/24) p.2-3, SS-DR80SN-U-R32 (08/24) p.2-3, SS-DR80TN_DD80TN-R32 (02/25) p.2-3, SS-DR80SC-U-R32 (01/25) p.2-3; flyer PF-80FURNACE_R32_04-25 p.2."] },
   // --- end triage additions ---
   // ---- v312: library gap audit (Andy 2026-10-16, "push the gaps when tests pass") - each family checked against its manual's model list or nomenclature ----
   { re: /^28[69]BNA0(24|36|48|60)/, brand: "Carrier", equipment: "Condenser/Heat Pump", series: "Bryant Evolution Series 286B / 289B 2-stage heat pump with Puron (R-410A), 2 to 5 tons - 286BNA / 289BNA 024-060", notes: ["Table 5 lists one model plug per size: 286BNA024 HK70EZ041 through 289BNA060 HK70EZ016. Source: Bryant II286-289B-07 p10.","On 286B the outdoor fan is a PSC motor. On 289B it is an ECM motor run by PWM outputs from the control board. Source: II286-289B-07 p7.","Can be wired to an Evolution control or a standard 2-stage thermostat. Source: II286-289B-07 p1."] },
@@ -17067,7 +17076,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v591";
+const APP_VERSION = "v592";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
