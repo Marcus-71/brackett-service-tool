@@ -11168,6 +11168,8 @@ const MODEL_PATTERNS = [
   { re: /^50VR-?[AC](24|30|36|42|48|60)/, brand: "Carrier", equipment: "Other", series: "Carrier Performance 15 50VR-A / -C two-stage single-packaged heat pump - R-410A (Puron), 2 to 5 ton", notes: ["Reading the model (Carrier Product Data 50VR-13PD p.3, Model Number Nomenclature): 50VR, then the major series letter, then the nominal cooling size 24 = 2, 30 = 2.5, 36 = 3, 42 = 3.5, 48 = 4, 60 = 5 ton, then the electrical supply 3 = 208/230-1-60, 5 = 208/230-3-60, 6 = 460-3-60, then the minor series, then options (AD = advanced dehumidification with tin plated indoor coil hairpins, single phase only; LT = low cabinet air leakage and tin plated indoor coil hairpins; TP = base unit with tin plated indoor coil hairpins, single phase only). Per the 50VR-13PD electrical data, 460-3-60 is only on 50VR-A36 to A60 and C24 is single phase only.", "50VR-13PD lists 50VR-C only in sizes 24 and 30, and 50VR-A only in sizes 36-60 (p.4 AHRI capacities, p.5 physical data).", "Factory charge, R-410A (50VR-13PD p.5 Physical Data): size 24 = 8.2 lb, 30 = 11.2 lb, 36 = 11.0 lb, 42 = 14.6 lb, 48 = 12.0 lb, 60 = 14.8 lb. Read this unit's own rating plate first: it prints the factory charge and 'CHARGE UNIT PER INSTALLATION INSTRUCTIONS'.", "One scroll compressor, two stages of cooling and heating (50VR-13PD title page and p.5)."] },
   // 12-22 scan check (Ron's Aprilaire 1850, two photos read nothing): the whole model is four digits, so it is anchored at both ends.
   { re: /^18(?:30|[57]0[FW]?|52)$/, brand: "Aprilaire", equipment: "Other", series: "Aprilaire 1800 Series whole-house dehumidifier (1830 / 1850 / 1852 / 1870), 120 V; the 1850 series is R-410A", notes: ["This is a whole-house dehumidifier. Its size is pints of water per day at 80 F / 60% RH, not tons: 1830 = 70, 1850 = 95, 1870 = 130 (Aprilaire product guide p.8; test condition from the troubleshooting manual p.13). 1850W / 1870W = hard wired. 1850F / 1870F = free-standing on casters, no duct collars. 1852 = 95 pints, the 1850 on casters with duct collars (1850 Series spec sheet, Form 888).","Codes on the display (troubleshooting manual for 1830 / 1850 / 1870, p.2-9): E1 = internal humidity / temperature sensor. E2 = high refrigeration pressure (discharge line over 190 F). E3 = lost communication with a Model 76 remote control. E4 = insufficient capacity (suction line did not drop at least 5 F in 20 minutes). E5 = high temperature thermistor, E6 = low temperature thermistor, open or shorted. E7 = float switch input open; with no float switch, check the jumper. E8 = inlet air below 50 F, above 104 F, or dew point below 40 F; it clears by itself. E9 = outdoor temperature sensor out of range; shows only if ventilation is enabled with temperature limits selected. From serial 212015A16241 on, E1 and E8 do not show when set to External Control and Single Zone.","WARNING: 120 volts can cause serious injury or death. Disconnect power before servicing and do not touch live, exposed 120 V wiring or terminals. Troubleshooting is for a qualified HVAC service person (troubleshooting manual p.1; 1850F manual p.1).","Serial number: first two digits = week, next four = year (troubleshooting manual p.2: 212015A16241 = the 21st week of 2015)."] },
+  // 12-23 scan check (Ron's Goodman GDPI100-4, S/N 9210071302, three photos read nothing): spark-to-pilot downflow furnace, early 1990s (Goodman IO-134 12/91 p.1; repair parts RP-160A cover).
+  { re: /^GDPI(?:050-?[23]|075-?[34]|100-?4|120-?5|140-?5)/, brand: "Goodman", equipment: "Gas Furnace", series: "Goodman GDPI downflow gas furnace, spark-lit pilot (early 1990s)", notes: ["Ignition is a spark-lit pilot: a module lights the pilot and the pilot lights the burners (Goodman IO-134 p.17, p.21). It has no hot surface igniter, and Goodman's book gives no flash codes for it, so the Goodman flash codes in Error Codes do not apply.", "The number in the model is not the input: the plate on a GDPI100-4 reads 92,000 BTU/h. Use the input printed on the plate.", "Old recall (CPSC 09-323): certain Goodman-built furnaces made October 1988 to July 1994, model GDPI included, when vented through a sidewall with gray or black plastic pipe marked Plexvent, Plexvent II or Ultravent. That pipe can crack or come apart and leak carbon monoxide."] },
 ];
 
 // Nominal capacity from the digits embedded in most model numbers.
@@ -11191,6 +11193,8 @@ function decodeCapacity(model, equipment, series) {
   const coil4 = model.match(/^C[AHS][CPU][EFT](1824|3030|3131|3137|3636|3642|3743|4860|4961)/);
   if (coil4) return { "1824": "1.5 to 2", "3030": "2.5", "3131": "2.5", "3137": "2.5 to 3", "3636": "3", "3642": "3 to 3.5", "3743": "3 to 3.5", "4860": "4 to 5", "4961": "4 to 5" }[coil4[1]] + " ton nominal capacity range (coil code " + coil4[1] + ")";
   // 1207: GE Appliances Altitude 3-zone outdoor 3G24AD2BEA - the submittal calls it a 3 ZONE outdoor unit with rated cooling 24,000 BTU/h, so the leading 3 is not tons.
+  // 12-23: Goodman GDPI - the model number is not the input. GDPI100-4 = 92,000 on its rating plate (Ron's photo, S/N 9210071302); the other sizes are left blank.
+  if (/^GDPI/.test(model)) return /^GDPI100/.test(model) ? "92,000 BTU/h input (natural gas, from the rating plate)" : null;
   // 12-22: Aprilaire dehumidifiers are sized in pints per day, never tons (Aprilaire product guide p.8, 1850 Series spec sheet Form 888; test condition from the troubleshooting manual p.13).
   const aprDh = model.match(/^18(?:(3)0|([57])0[FW]?|52)$/);
   if (aprDh) return { "3": "70", "5": "95", "7": "130" }[aprDh[1] || aprDh[2] || "5"] + " pints per day (dehumidifier, at 80 F / 60% RH)";
@@ -11976,7 +11980,10 @@ function extractTagFields(text) {
   // "AUE 1B060A9361AF" or "AUE1B060A936 1AF" and the 3-letter piece was too short to be a model. Only the *UE1 furnace shape
   // is joined (A|T, UE, 1, cabinet, 3 size characters, design letter ...); ocrCheckTail then checks every position.
   const upN = ocrNormDashes(up).replace(/(^|[^A-Z0-9])([AT]UE) ?(?=[1ILT][A-D8][0-9BDOQSG]{3}[A-Z0-9]{2})/g, "$1$2")
-    .replace(/(^|[^A-Z0-9])([AT]UE[1ILT][A-D8][0-9BDOQSG]{3}[A-Z0-9]{3,4}) (?=[1ILT]A[A-Z]?(?![A-Z0-9]))/g, "$1$2");
+    .replace(/(^|[^A-Z0-9])([AT]UE[1ILT][A-D8][0-9BDOQSG]{3}[A-Z0-9]{3,4}) (?=[1ILT]A[A-Z]?(?![A-Z0-9]))/g, "$1$2")
+    // 12-23 scan check (Ron's Goodman GDPI100-4): the dot-matrix model reads "BOPI100-4" / "GOPI100-4" / "SOPI100-4" on every pass and
+    // fit no family. Only this shape with one of the real GDPI sizes (Goodman RP-160A, IO-134) is put back to GDPI.
+    .replace(/(^|[^A-Z0-9])[GBSC60][DO0B]P[I1L](?=(?:[O0]50-[23]|[O0]75-[34]|[1IL][O0][O0]-4|[1IL]2[O0]-5)(?![A-Z0-9]))/g, "$1GDPI");
   // v300: the plate's own printed date (MFG DATE / DATE OF MANUFACTURE / PROD DATE).
   // Kept from the first OCR pass that sees it - later passes may crop it away.
   const plateDate = plateDateYear(up);
@@ -12880,6 +12887,14 @@ function ocrCleanModelPrefix(raw) {
   const s = ocrNormDashes((raw || "").toUpperCase()).replace(/\s+/g, "").replace(/-+(SER[I1L]AL|S\/N)(N[O0])?$/, "");
   if (!s) return { model: "", lib: null, exact: false, tier: 0 };
   const tail = (str, n) => str.slice(0, n) + str.slice(n).replace(/O/g, "0").replace(/I/g, "1");
+  // 12-23 scan check (Ron's Goodman GDPI100-4, read "BOPI100-4"): the plate's dot-matrix G reads as B / S / C / 6 / 0, the D as O / 0 / B,
+  // the I as 1 / L. Only that shape followed by one of the real GDPI sizes (Goodman RP-160A, IO-134) is re-read.
+  const gdpi = s.match(/^[GBSC60][DO0B]P[I1L]([O0]50-?[23]|[O0]75-?[34]|[1IL][O0][O0]-?4|[1IL]2[O0]-?5)(?![0-9A-Z])/);
+  if (gdpi) {
+    const cg = "GDPI" + gdpi[1].replace(/O/g, "0").replace(/[IL]/g, "1").replace(/^(\d{3})(?=\d)/, "$1-");
+    const pg = ocrLibraryPattern(cg);
+    if (pg) return { model: cg, lib: pg, exact: cg === s, tier: cg === s ? 2 : 1, fixedFrom: cg === s ? undefined : s };
+  }
   let p = ocrLibraryPattern(s);
   if (p) return { model: tail(s, s.match(p.re)[0].length), lib: p, exact: true, tier: ocrMatchTier(p) };
   // 1111 (Nick's Trane S9V2B080U4PSAAB, read "SOV2B..."): a far-off Trane S9 furnace label
@@ -17176,7 +17191,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v596";
+const APP_VERSION = "v597";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
