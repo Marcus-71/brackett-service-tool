@@ -12660,6 +12660,10 @@ const OCR_TAIL_FORMATS = [
   // airflow) varies and is left as read. valid: the cabinet code must be one of the four pairs (V1T7 is not V11);
   // keepTo 9: a read that breaks after the input keeps 59TP6B080 (the size) as "check the tag".
   { fam: /^59TP[0-9][A-Z0-9]/, pos: ["5", "9", "T", "P", "567", "ABC", "01", "02468", "0", "EV", "12", "147"], open: true, keepTo: 9, valid: /^59TP[567][ABC](040|060|080|100|120)[EV](14|17|21|24)/, validLen: 12 },
+  // 12-22 nightly (Ron's Carrier 58MTA080-F-12116 of 12-17, read "58MTADB0"): Carrier 58MTA furnaces come only in input
+  // sizes 060 080 100 120 (Carrier 58MTA-7SI p.4: 060-12 080-12 080-16 100-16 100-20 120-20). Only the size is checked;
+  // what follows is left as read. A swapped digit always shows as "check the tag" (re-read).
+  { fam: /^58MTA/, pos: ["5", "8", "M", "T", "A", "01", "0268", "0"], open: true, valid: /^58MTA(060|080|100|120)/, validLen: 8 },
   // 12-03 scan check (Ron's ICP N9MP2075B12B1, read "NIMP2075B1281" and shown as a model): ICP *9MP furnaces are
   // brand C|H|N|T, 9, MP, pipes 1|2|D, input 040 050 060 075 080 100 125, cabinet B|F|J|L, airflow 08 12 14 16 20,
   // marketing letter, revision digit (ICP 440 01 1024 04 p.59 nomenclature). An I read for the 9 is the 9.
@@ -12897,6 +12901,14 @@ function ocrCleanModelPrefix(raw) {
   // 1207 (Ron's Daikin DD97MC0804CNAA furnace, read "DDS7MCOB04CNAA"): the 9 in a Daikin 97MC
   // modulating furnace reads as an S. Only D + R|D|M|C + S7MC is re-read, only when the 9 lands on
   // a library family; ocrCheckTail then checks the size / airflow / cabinet (OCR_TAIL_FORMATS).
+  // 12-22 nightly (Ron's Carrier 58MTA080-F-12116 of 12-17, zooms read "SBMTA080" / "S8MTA080"): the 58 of a 58MTA furnace
+  // reads as S8 / SB / 5B. Only that shape followed by a 3-character size is re-read, and only when 58MTA lands on a
+  // library family; ocrCheckTail then checks the size.
+  if (/^(S8|SB|5B)MTA[01OD][0-9OBDQG]{2}/.test(s)) {
+    const c58 = "58" + s.slice(2);
+    p = ocrLibraryPattern(c58);
+    if (p) return { model: tail(c58, 5), lib: p, exact: false, tier: 1, fixedFrom: s };
+  }
   // 12-15 scan check (Vern's Lennox G21Q4-80-1 pulse furnace, read "G2104-80-1"): the Q in the
   // dashed G21 / GSR21 form reads as a 0 / O. Only G21|GSR21 + 0|O + design digit 3-5 + dash + input
   // is re-read, and only when the Q lands on a library family.
@@ -13727,6 +13739,10 @@ async function ocrTagTextPasses(file, onStatus) {
   // 1207 (Vern's Carrier FB4CNF036 plate): the same library model read off its MODEL label on 3+
   // separate passes is an agreement, even when no single pass reaches the confidence bar (49.8 vs 50).
   const labelReads = {};
+  // 12-22 nightly (Ron's dim Carrier 58MTA080 label of 12-17): the same model read on 2+ separate full passes, each one
+  // sound by its published format (OCR_TAIL_FORMATS valid), is shown as "check the tag" when nothing better turns up.
+  const formatReads = {};
+  const formatSound = (m) => { const f = m ? OCR_TAIL_FORMATS.find(x => x.fam.test(m)) : null; return !!(f && f.valid && m.length >= (f.validLen || 0) && f.valid.test(m)); };
   const heaterKitRead = (m) => { const p = m ? ocrLibraryPattern(m) : null; return !!(p && p.equipment === "Other" && /heat(?:er)? kit|heat-strip kit/i.test(p.series || "")); };
   const vetoed =(c) => !!(c && c.fixedFrom && !(c.fields && c.fields.modelSource === "label") && labelCand && labelCand.deg !== c.deg);
   // v309: a non-library read shaped like a Trane serial is the serial, never the model. On
@@ -13832,6 +13848,7 @@ async function ocrTagTextPasses(file, onStatus) {
     // candidate unless read very confidently.
     if (fields.modelSource === "pattern" && (clean.tier <= 0 || (clean.tier === 1 && clean.model.length < 7)) && (w ? w.conf : 0) < 90) return null;
     const c = mkCand({ fields, box: w && w.box, rad: turn, deg, passScale, event }, clean, w ? w.conf : fields.confidence);
+    if (clean.lib && !clean.tailBad && formatSound(clean.model)) formatReads[clean.model] = (formatReads[clean.model] || 0) + 1;
     if (clean.tailBad) cutReads.add(ocrNormDashes(String(fields.model || "").toUpperCase()).replace(/[^A-Z0-9]/g, ""));
     if (fields.modelFromProd && c.tier > 1) c.tier = 1;   // v311: a PROD-line number needs a second look, a later pass may read the MODEL line
     if (fields.modelSource === "label" && clean.lib && !heaterKitRead(clean.model) && (!labelUnit || c.conf > labelUnit.conf)) labelUnit = c;
@@ -14346,9 +14363,11 @@ async function ocrTagTextPasses(file, onStatus) {
       const text = ocrNormDashes((data.text || "").toUpperCase().replace(/!/g, "1").replace(/([A-Z0-9])@(?=[A-Z0-9])/g, "$10"));
       const f = extractTagFields(text);
       const toks = [f.model, ...text.split(/[^A-Z0-9-]+/)].filter(t => t && t.length >= 5 && /[0-9]/.test(t));
+      const zoomSeen = new Set();   // one zoom counts once per model
       for (const t of toks) {
         const zc = ocrCleanModel(t);
         const w = ocrModelWords(data, t), conf = w ? w.conf : (data.confidence || 0);
+        if (zc.lib && !zc.tailBad && formatSound(zc.model) && !zoomSeen.has(zc.model)) { zoomSeen.add(zc.model); formatReads[zc.model] = (formatReads[zc.model] || 0) + 1; }
         if (!(zc.tier === 2 || (zc.lib && zc.tier === 1 && conf >= 70))) continue;
         if (ocrCarrierProdShape(zc.model)) continue;   // v311: a PROD number is not the model
         // v319: an all-digit read with more digits right after it on its line is a piece of a
@@ -14500,6 +14519,7 @@ async function ocrTagTextPasses(file, onStatus) {
       }
     }
     if (bcOk) return await finish(bc);
+    if (bc && bc.lib && !vetoed(bc) && !serialAsModel(bc) && !bc.tailBad && (formatReads[bc.model] || 0) >= 2) return await finish({ ...bc, tailBad: true });
     // v279: a clean labelled read the library doesn't know yet - shown as "not in
     // the library" (and uploaded for the nightly check) instead of "can't read".
     if (labelCand && !serialAsModel(labelCand)) return await finish({ ...labelCand, event: "tag model read from its label, not in library" });
@@ -17156,7 +17176,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v595";
+const APP_VERSION = "v596";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
