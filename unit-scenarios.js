@@ -11458,5 +11458,351 @@ const UNIT_SCENARIOS = [
   ],
   "source": "GR9T96 / GD9T96 (Amana AR9T96 / AD9T96) two-stage 96% gas furnace, R-32 era (e.g. GR9T960603BN, GD9T960803BN) *R9T96 & *D9T96 Two-Stage Gas Furnaces - Installation Instructions (IOG-2038F, 12/2026), p.49, p.48",
   "confidence": "manual"
+ },
+ {
+  "id": "u-goodman-gphm5-r32-board-leds",
+  "unit": "^GPHM5(24|30|36|42|48)31",
+  "brand": "Goodman",
+  "equipment": "Other",
+  "title": "Blower runs but no heat or cool - read the R-32 leak board lights - GPHM5",
+  "summary": "The refrigerant detection board stops heating and cooling and runs the indoor blower when its sensor reads R-32. The red and green lights on the board in the control box say which it is: leak, delay, sensor or board.",
+  "steps": [
+   "Look at the red and green lights on the refrigerant detection board in the control box. The code table is also on the label on the back side of the control box panel.",
+   "Red off, green slow (2 seconds on, 2 seconds off): normal operation. The board is not reporting a leak or a fault, so look elsewhere first.",
+   "Red flashing fast, green slow: R32 leak alarm, the control detects an active leak. Treat it as a real leak: find it and repair it before the unit goes back in service. Do not use a halide torch or any open flame to look.",
+   "Red on steady, green slow: delay mode. The level has dropped and the unit goes back to normal in 5 minutes. If it reads refrigerant again it goes back into the leak mode, so look for a leak.",
+   "Red 2 flashes then off 5 seconds, green off: control board internal fault. Replace the board these lights are on (the refrigerant detection board), not the defrost board.",
+   "Red 3 flashes (sensor communication fault) or 4 flashes (sensor fault), green slow: power off, check the R32 sensor connection, then power back on. Replace the sensor if the code comes back.",
+   "Red off, green flashing fast: someone started the manual system test. Push the button 2 times to start it, 1 time to stop it.",
+   "Replacement sensor the manual lists: Sensata RGD-00ML12 (Daikin PN SER2A08012). Use only the specified sensor."
+  ],
+  "safety": "R-32 is flammable. Keep flames and other ignition sources away. Never bypass the sensor or the board. High voltage in the control box: read the lights without touching anything, then disconnect all power before you unplug or replace a sensor or board. There may be more than one power source.",
+  "manual": "goodman-gphm5-r32-package-hp-install-iog-3036d",
+  "pages": [
+   21,
+   20,
+   17,
+   1,
+   6
+  ],
+  "source": "GPHM5 (R-32, 2-4 ton: GPHM52431, GPHM53031, GPHM53631, GPHM54231, GPHM54831) GPHM5 15.2 SEER2 \"M\" Series R-32 Packaged Heat Pump, 2-4 Ton - Installation Instructions (IOG-3036D, 12/2026), p.21, p.20, p.17, p.1, p.6",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-goodman-gphm5-defrost-test",
+  "unit": "^GPHM5(24|30|36|42|48)31",
+  "brand": "Goodman",
+  "equipment": "Other",
+  "title": "Outdoor coil iced up in heat - testing the PCBDM161 defrost control and sensor - GPHM5",
+  "summary": "Force a defrost from the test pins and take three voltage readings. That tells you if the defrost board is good before you replace it. Then check the sensor opens and closes at the right temperatures.",
+  "steps": [
+   "How it works: the sensor closes at about 30 F (+/- 5) and the board counts 30, 60 or 90 minutes of heat call, set by the jumper. Defrost ends when the sensor opens at about 60 F, or after 12 minutes.",
+   "Power on, unit not running: put a jumper wire across DFT and R (R-DFT) on the defrost board.",
+   "Take the jumper off the timer pins and put it across the test pins. The manual says not to use a screwdriver or a field supplied jumper on the test pins.",
+   "Set the thermostat to call for heat. The unit should go into defrost within 23 seconds. Take the jumper off the test pins right away.",
+   "Normal, not a fault: from the factory the board stops the compressor for 30 seconds going into and out of defrost, and it has a 3 minute compressor off delay. Let the compressor come back on before you read DF1 to DF2.",
+   "Read C to O: should be 24 volts. Read W/W2 to C: should be 24 volts. Read across DF1 and DF2: should be line voltage (208-230 VAC), which means the fan relay is open.",
+   "A reading still wrong with the compressor running: replace the defrost board. All good: check the sensor.",
+   "Sensor: tape a temperature lead on the tube next to it and insulate it. Cool the sensor: it should close at about 30 F. Warm it: it should open at about 60 F. If not, replace it. Also check it is tight on the tube; poor contact can keep the unit in defrost until it trips on high pressure.",
+   "Board and sensor both good: check the refrigerant charge. The manual says low charge also frosts the outdoor coil. Its chart also lists a dirty outdoor coil and the outdoor fan not running.",
+   "When done: thermostat off, power off, take the jumper off DFT and put the timer jumper back on 30, 60 or 90."
+  ],
+  "safety": "The unit is live during this test. DF1 and DF2 carry 208-230 volts and their names look like DFT and R-DFT, so check each terminal before you put the jumper on. Disconnect all power for any other work; there may be more than one power source.",
+  "manual": "goodman-gphm5-r32-package-hp-install-iog-3036d",
+  "pages": [
+   15,
+   20,
+   23,
+   19
+  ],
+  "source": "GPHM5 (R-32, 2-4 ton: GPHM52431, GPHM53031, GPHM53631, GPHM54231, GPHM54831) GPHM5 15.2 SEER2 \"M\" Series R-32 Packaged Heat Pump, 2-4 Ton - Installation Instructions (IOG-3036D, 12/2026), p.15, p.20, p.23, p.19",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-goodman-gphm5-will-not-run",
+  "unit": "^GPHM5(24|30|36|42|48)31",
+  "brand": "Goodman",
+  "equipment": "Other",
+  "title": "Unit will not run, or outdoor fan runs and compressor does not - GPHM5",
+  "summary": "Work the manual's chart from power to contactor to pressure controls to compressor. A hot compressor needs at least 2 hours for its overload to reset before you call it bad.",
+  "steps": [
+   "Nothing runs: check for unit voltage at the contactor. No voltage: check the breaker, fuses and for loose connections. Do not reset a breaker or replace a fuse until you have tested for what caused it.",
+   "Check the thermostat is set right and calling.",
+   "Wait out the 3 minute compressor off delay, then check for 24 volts at the contactor coil. 24 volts there but the contacts stay open: replace the contactor. No 24 volts: check the pressure controls (next step), the wiring and the transformer.",
+   "Check the pressure controls (listed as optional). High pressure opens at 610 psig, low pressure opens at 22 psig. If one is open, check the refrigerant charge.",
+   "Outdoor fan runs but the compressor does not: check for unit voltage to the compressor and tighten all connections. Turn all power off before you tighten anything or take off the compressor terminal plug or cover, and never run the compressor with the plug or cover off. With the unit operating, compressor voltage must be within 10% of nameplate.",
+   "Check the capacitor. Replace it if it is weak, open or shorted.",
+   "Overload open: wait at least 2 hours for it to reset. If it is still open, replace the compressor.",
+   "Compressor short cycles instead: check for correct voltage, refrigerant charge, and airflow indoors and outdoors, and check the expansion device."
+  ],
+  "safety": "High voltage. Disconnect all power before servicing; there may be more than one power source.",
+  "manual": "goodman-gphm5-r32-package-hp-install-iog-3036d",
+  "pages": [
+   23,
+   15,
+   19,
+   4
+  ],
+  "source": "GPHM5 (R-32, 2-4 ton: GPHM52431, GPHM53031, GPHM53631, GPHM54231, GPHM54831) GPHM5 15.2 SEER2 \"M\" Series R-32 Packaged Heat Pump, 2-4 Ton - Installation Instructions (IOG-3036D, 12/2026), p.23, p.15, p.19, p.4",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-goodman-gphm3-r32-board-leds",
+  "unit": "^[GA]PHM3(24|30|36|42|48|60)31",
+  "brand": "Goodman",
+  "equipment": "Other",
+  "title": "Blower runs but no heat or cool - read the R-32 leak board lights - GPHM3 / APHM3",
+  "summary": "The refrigerant detection board stops heating and cooling and runs the indoor blower when its sensor reads R-32. The red and green lights on the board in the control box say which it is: leak, delay, sensor or board.",
+  "steps": [
+   "Look at the red and green lights on the refrigerant detection board in the control box. The code table is also on the label on the back side of the control box panel.",
+   "Red off, green slow (2 seconds on, 2 seconds off): normal operation. The board is not reporting a leak or a fault, so look elsewhere first.",
+   "Red flashing fast, green slow: R32 leak alarm, the control detects an active leak. Treat it as a real leak: find it and repair it before the unit goes back in service. Do not use a halide torch or any open flame to look.",
+   "Red on steady, green slow: delay mode. The level has dropped and the unit goes back to normal in 5 minutes. If it reads refrigerant again it goes back into the leak mode, so look for a leak.",
+   "Red 2 flashes then off 5 seconds, green off: control board internal fault. Replace the board these lights are on (the refrigerant detection board), not the defrost board.",
+   "Red 3 flashes (sensor communication fault) or 4 flashes (sensor fault), green slow: power off, check the R32 sensor connection, then power back on. Replace the sensor if the code comes back.",
+   "Red off, green flashing fast: someone started the manual system test. Push the button 2 times to start it, 1 time to stop it.",
+   "Replacement sensor the manual lists: Sensata RGD-00ML12 (Daikin PN SER2A08012). Use only the specified sensor."
+  ],
+  "safety": "R-32 is flammable. Keep flames and other ignition sources away. Never bypass the sensor or the board. High voltage in the control box: read the lights without touching anything, then disconnect all power before you unplug or replace a sensor or board. There may be more than one power source.",
+  "manual": "goodman-amana-gphm3-aphm3-r32-package-hp-install-iog-3035e",
+  "pages": [
+   21,
+   18,
+   1,
+   6
+  ],
+  "source": "GPHM3 / APHM3 (R-32, 2-5 ton) A/GPHM3 13.4 SEER2 \"M\" Series R-32 Packaged Heat Pump - Installation Instructions (IOG-3035E, 12/2026), p.21, p.18, p.1, p.6",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-goodman-gphm3-defrost-test",
+  "unit": "^[GA]PHM3(24|30|36|42|48|60)31",
+  "brand": "Goodman",
+  "equipment": "Other",
+  "title": "Outdoor coil iced up in heat - testing the PCBDM161 defrost control and sensor - GPHM3 / APHM3",
+  "summary": "Force a defrost from the test pins and take three voltage readings. That tells you if the defrost board is good before you replace it. Then check the sensor opens and closes at the right temperatures.",
+  "steps": [
+   "How it works: the sensor closes at about 30 F (+/- 5) and the board counts 30, 60 or 90 minutes of heat call, set by the jumper. Defrost ends when the sensor opens at about 60 F, or after 12 minutes.",
+   "Power on, unit not running: put a jumper wire across DFT and R (R-DFT) on the defrost board.",
+   "Take the jumper off the timer pins and put it across the test pins. The manual says not to use a screwdriver or a field supplied jumper on the test pins.",
+   "Set the thermostat to call for heat. The unit should go into defrost within 23 seconds. Take the jumper off the test pins right away.",
+   "Normal, not a fault: from the factory the board stops the compressor for 30 seconds going into and out of defrost, and it has a 3 minute compressor off delay. Let the compressor come back on before you read DF1 to DF2.",
+   "Read C to O: should be 24 volts. Read W/W2 to C: should be 24 volts. Read across DF1 and DF2: should be line voltage (208-230 VAC), which means the fan relay is open.",
+   "A reading still wrong with the compressor running: replace the defrost board. All good: check the sensor.",
+   "Sensor: tape a temperature lead on the tube next to it and insulate it. Cool the sensor: it should close at about 30 F. Warm it: it should open at about 60 F. If not, replace it. Also check it is tight on the tube; poor contact can keep the unit in defrost until it trips on high pressure.",
+   "Board and sensor both good: check the refrigerant charge. The manual says low charge also frosts the outdoor coil.",
+   "When done: thermostat off, power off, take the jumper off DFT and put the timer jumper back on 30, 60 or 90."
+  ],
+  "safety": "The unit is live during this test. DF1 and DF2 carry 208-230 volts and their names look like DFT and R-DFT, so check each terminal before you put the jumper on. Disconnect all power for any other work; there may be more than one power source.",
+  "manual": "goodman-amana-gphm3-aphm3-r32-package-hp-install-iog-3035e",
+  "pages": [
+   15,
+   22,
+   19
+  ],
+  "source": "GPHM3 / APHM3 (R-32, 2-5 ton) A/GPHM3 13.4 SEER2 \"M\" Series R-32 Packaged Heat Pump - Installation Instructions (IOG-3035E, 12/2026), p.15, p.22, p.19",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-goodman-gphm3-will-not-run",
+  "unit": "^[GA]PHM3(24|30|36|42|48|60)31",
+  "brand": "Goodman",
+  "equipment": "Other",
+  "title": "Unit will not run, or outdoor fan runs and compressor does not - GPHM3 / APHM3",
+  "summary": "Work the manual's chart from power to contactor to pressure controls to compressor. A hot compressor needs at least 2 hours for its overload to reset before you call it bad.",
+  "steps": [
+   "Nothing runs: check for unit voltage at the contactor. No voltage: check the breaker, fuses and for loose connections. Do not reset a breaker or replace a fuse until you have tested for what caused it.",
+   "Check the thermostat is set right and calling.",
+   "Wait out the 3 minute compressor off delay, then check for 24 volts at the contactor coil. 24 volts there but the contacts stay open: replace the contactor. No 24 volts: check the pressure controls (next step), the wiring and the transformer.",
+   "Check the pressure controls (listed as optional). High pressure opens at 610 psig, low pressure opens at 22 psig. If one is open, check the refrigerant charge, or reset the high pressure control. If it opens again, find out why; do not keep resetting it.",
+   "Outdoor fan runs but the compressor does not: check for unit voltage to the compressor and tighten all connections. Turn all power off before you tighten anything or take off the compressor terminal plug or cover, and never run the compressor with the plug or cover off. With the unit operating, compressor voltage must be within 10% of nameplate.",
+   "Check the capacitor. Replace it if it is weak, open or shorted.",
+   "Overload open: wait at least 2 hours for it to reset. If it is still open, replace the compressor.",
+   "Compressor short cycles instead: check for correct voltage, refrigerant charge, and airflow indoors and outdoors."
+  ],
+  "safety": "High voltage. Disconnect all power before servicing; there may be more than one power source.",
+  "manual": "goodman-amana-gphm3-aphm3-r32-package-hp-install-iog-3035e",
+  "pages": [
+   24,
+   15,
+   19,
+   4
+  ],
+  "source": "GPHM3 / APHM3 (R-32, 2-5 ton) A/GPHM3 13.4 SEER2 \"M\" Series R-32 Packaged Heat Pump - Installation Instructions (IOG-3035E, 12/2026), p.24, p.15, p.19, p.4",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-amana-aphm5-r32-board-leds",
+  "unit": "^APHM5(24|30|36|42|48)31",
+  "brand": "Amana",
+  "equipment": "Other",
+  "title": "Blower runs but no heat or cool - read the R-32 leak board lights - APHM5",
+  "summary": "The refrigerant detection board stops heating and cooling and runs the indoor blower when its sensor reads R-32. The red and green lights on the board in the control box say which it is: leak, delay, sensor or board.",
+  "steps": [
+   "Look at the red and green lights on the refrigerant detection board in the control box. The code table is also on the label on the back side of the control box panel.",
+   "Red off, green slow (2 seconds on, 2 seconds off): normal operation. The board is not reporting a leak or a fault, so look elsewhere first.",
+   "Red flashing fast, green slow: R32 leak alarm, the control detects an active leak. Treat it as a real leak: find it and repair it before the unit goes back in service. Do not use a halide torch or any open flame to look.",
+   "Red on steady, green slow: delay mode. The level has dropped and the unit goes back to normal in 5 minutes. If it reads refrigerant again it goes back into the leak mode, so look for a leak.",
+   "Red 2 flashes then off 5 seconds, green off: control board internal fault. Replace the board these lights are on (the refrigerant detection board), not the defrost board.",
+   "Red 3 flashes (sensor communication fault) or 4 flashes (sensor fault), green slow: power off, check the R32 sensor connection, then power back on. Replace the sensor if the code comes back.",
+   "Red off, green flashing fast: someone started the manual system test. Push the button 2 times to start it, 1 time to stop it.",
+   "Replacement sensor the manual lists: Sensata RGD-00ML12 (Daikin PN SER2A08012). Use only the specified sensor."
+  ],
+  "safety": "R-32 is flammable. Keep flames and other ignition sources away. Never bypass the sensor or the board. High voltage in the control box: read the lights without touching anything, then disconnect all power before you unplug or replace a sensor or board. There may be more than one power source.",
+  "manual": "amana-aphm5-r32-package-hp-2-4-ton-install-ioa-3035e",
+  "pages": [
+   21,
+   18,
+   1,
+   6
+  ],
+  "source": "APHM5 (R-32, 2-4 ton: APHM52431, APHM53031, APHM53631, APHM54231, APHM54831) APHM5 15.2 SEER2 \"M\" Series R-32 Packaged Heat Pump, 2-4 Ton - Installation Instructions (IOA-3035E, 2026), p.21, p.18, p.1, p.6",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-amana-aphm5-defrost-test",
+  "unit": "^APHM5(24|30|36|42|48)31",
+  "brand": "Amana",
+  "equipment": "Other",
+  "title": "Outdoor coil iced up in heat - testing the PCBDM161 defrost control and sensor - APHM5",
+  "summary": "Force a defrost from the test pins and take three voltage readings. That tells you if the defrost board is good before you replace it. Then check the sensor opens and closes at the right temperatures.",
+  "steps": [
+   "How it works: the sensor closes at about 30 F (+/- 5) and the board counts 30, 60 or 90 minutes of heat call, set by the jumper. Defrost ends when the sensor opens at about 60 F, or after 12 minutes.",
+   "Power on, unit not running: put a jumper wire across DFT and R (R-DFT) on the defrost board.",
+   "Take the jumper off the timer pins and put it across the test pins. The manual says not to use a screwdriver or a field supplied jumper on the test pins.",
+   "Set the thermostat to call for heat. The unit should go into defrost within 23 seconds. Take the jumper off the test pins right away.",
+   "Normal, not a fault: from the factory the board stops the compressor for 30 seconds going into and out of defrost, and it has a 3 minute compressor off delay. Let the compressor come back on before you read DF1 to DF2.",
+   "Read C to O: should be 24 volts. Read W/W2 to C: should be 24 volts. Read across DF1 and DF2: should be line voltage (208-230 VAC), which means the fan relay is open.",
+   "A reading still wrong with the compressor running: replace the defrost board. All good: check the sensor.",
+   "Sensor: tape a temperature lead on the tube next to it and insulate it. Cool the sensor: it should close at about 30 F. Warm it: it should open at about 60 F. If not, replace it. Also check it is tight on the tube; poor contact can keep the unit in defrost until it trips on high pressure.",
+   "Board and sensor both good: check the refrigerant charge. The manual says low charge also frosts the outdoor coil.",
+   "When done: thermostat off, power off, take the jumper off DFT and put the timer jumper back on 30, 60 or 90."
+  ],
+  "safety": "The unit is live during this test. DF1 and DF2 carry 208-230 volts and their names look like DFT and R-DFT, so check each terminal before you put the jumper on. Disconnect all power for any other work; there may be more than one power source.",
+  "manual": "amana-aphm5-r32-package-hp-2-4-ton-install-ioa-3035e",
+  "pages": [
+   15,
+   14,
+   22,
+   20
+  ],
+  "source": "APHM5 (R-32, 2-4 ton: APHM52431, APHM53031, APHM53631, APHM54231, APHM54831) APHM5 15.2 SEER2 \"M\" Series R-32 Packaged Heat Pump, 2-4 Ton - Installation Instructions (IOA-3035E, 2026), p.15, p.14, p.22, p.20",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-amana-aphm5-will-not-run",
+  "unit": "^APHM5(24|30|36|42|48)31",
+  "brand": "Amana",
+  "equipment": "Other",
+  "title": "Unit will not run, or outdoor fan runs and compressor does not - APHM5",
+  "summary": "Work the manual's chart from power to contactor to pressure controls to compressor. A hot compressor needs at least 2 hours for its overload to reset before you call it bad.",
+  "steps": [
+   "Nothing runs: check for unit voltage at the contactor. No voltage: check the breaker, fuses and for loose connections. Do not reset a breaker or replace a fuse until you have tested for what caused it.",
+   "Check the thermostat is set right and calling.",
+   "Wait out the 3 minute compressor off delay, then check for 24 volts at the contactor coil. 24 volts there but the contacts stay open: replace the contactor. No 24 volts: check the pressure controls (next step), the wiring and the transformer.",
+   "Check the pressure controls (listed as optional). High pressure opens at 610 psig, low pressure opens at 22 psig. If one is open, check the refrigerant charge, or reset the high pressure control. If it opens again, find out why; do not keep resetting it.",
+   "Outdoor fan runs but the compressor does not: check for unit voltage to the compressor and tighten all connections. Turn all power off before you tighten anything or take off the compressor terminal plug or cover, and never run the compressor with the plug or cover off. With the unit operating, compressor voltage must be within 10% of nameplate.",
+   "Check the capacitor. Replace it if it is weak, open or shorted.",
+   "Overload open: wait at least 2 hours for it to reset. If it is still open, replace the compressor.",
+   "Compressor short cycles instead: check for correct voltage, refrigerant charge, and airflow indoors and outdoors."
+  ],
+  "safety": "High voltage. Disconnect all power before servicing; there may be more than one power source.",
+  "manual": "amana-aphm5-r32-package-hp-2-4-ton-install-ioa-3035e",
+  "pages": [
+   24,
+   15,
+   20,
+   4
+  ],
+  "source": "APHM5 (R-32, 2-4 ton: APHM52431, APHM53031, APHM53631, APHM54231, APHM54831) APHM5 15.2 SEER2 \"M\" Series R-32 Packaged Heat Pump, 2-4 Ton - Installation Instructions (IOA-3035E, 2026), p.24, p.15, p.20, p.4",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-daikin-dp3hh-r32-board-leds",
+  "unit": "^DP3HH(24|30|36|42|48|60)31",
+  "brand": "Daikin",
+  "equipment": "Other",
+  "title": "Blower runs but no heat or cool - read the R-32 leak board lights - DP3HH",
+  "summary": "The refrigerant detection board stops heating and cooling and runs the indoor blower when its sensor reads R-32. The red and green lights on the board in the control box say which it is: leak, delay, sensor or board.",
+  "steps": [
+   "Look at the red and green lights on the refrigerant detection board in the control box. The code table is also on the label on the back side of the control box panel.",
+   "Red off, green slow (2 seconds on, 2 seconds off): normal operation. The board is not reporting a leak or a fault, so look elsewhere first.",
+   "Red flashing fast, green slow: R32 leak alarm, the control detects an active leak. Treat it as a real leak: find it and repair it before the unit goes back in service. Do not use a halide torch or any open flame to look.",
+   "Red on steady, green slow: delay mode. The level has dropped and the unit goes back to normal in 5 minutes. If it reads refrigerant again it goes back into the leak mode, so look for a leak.",
+   "Red 2 flashes then off 5 seconds, green off: control board internal fault. Replace the board these lights are on (the refrigerant detection board), not the defrost board.",
+   "Red 3 flashes (sensor communication fault) or 4 flashes (sensor fault), green slow: power off, check the R32 sensor connection, then power back on. Replace the sensor if the code comes back.",
+   "Red off, green flashing fast: someone started the manual system test. Push the button 2 times to start it, 1 time to stop it.",
+   "Replacement sensor the manual lists: Sensata RGD-00ML12 (Daikin PN SER2A08012). Use only the specified sensor."
+  ],
+  "safety": "R-32 is flammable. Keep flames and other ignition sources away. Never bypass the sensor or the board. High voltage in the control box: read the lights without touching anything, then disconnect all power before you unplug or replace a sensor or board. There may be more than one power source.",
+  "manual": "daikin-dp3hh-r32-package-hp-install-iod-3038c",
+  "pages": [
+   21,
+   16,
+   17,
+   1,
+   6,
+   7
+  ],
+  "source": "DP3HH (R-32, 2-5 ton: DP3HH2431 to DP3HH6031) DP3HH 13.4 SEER2 \"H\" Series R-32 Packaged Heat Pump - Installation Instructions (IOD-3038C, 12/2026), p.21, p.16, p.17, p.1, p.6, p.7",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-daikin-dp3hh-defrost-test",
+  "unit": "^DP3HH(24|30|36|42|48|60)31",
+  "brand": "Daikin",
+  "equipment": "Other",
+  "title": "Outdoor coil iced up in heat - testing the PCBDM161 defrost control and sensor - DP3HH",
+  "summary": "Force a defrost from the test pins and take three voltage readings. That tells you if the defrost board is good before you replace it. Then check the sensor opens and closes at the right temperatures.",
+  "steps": [
+   "How it works: the sensor closes at about 30 F (+/- 5) and the board counts 30, 60 or 90 minutes of heat call, set by the jumper. Defrost ends when the sensor opens at about 60 F, or after 12 minutes.",
+   "Power on, unit not running: put a jumper wire across DFT and R (R-DFT) on the defrost board.",
+   "Take the jumper off the timer pins and put it across the test pins. The manual says not to use a screwdriver or a field supplied jumper on the test pins.",
+   "Set the thermostat to call for heat. The unit should go into defrost within 23 seconds. Take the jumper off the test pins right away.",
+   "Normal, not a fault: from the factory the board stops the compressor for 30 seconds going into and out of defrost, and it has a 3 minute compressor off delay. Let the compressor come back on before you read DF1 to DF2.",
+   "Read C to O: should be 24 volts. Read W/W2 to C: should be 24 volts. Read across DF1 and DF2: should be line voltage (208-230 VAC), which means the fan relay is open.",
+   "A reading still wrong with the compressor running: replace the defrost board. All good: check the sensor.",
+   "Sensor: tape a temperature lead on the tube next to it and insulate it. Cool the sensor: it should close at about 30 F. Warm it: it should open at about 60 F. If not, replace it. Also check it is tight on the tube; poor contact can keep the unit in defrost until it trips on high pressure.",
+   "Board and sensor both good: check the refrigerant charge. The manual says low charge also frosts the outdoor coil.",
+   "When done: thermostat off, power off, take the jumper off DFT and put the timer jumper back on 30, 60 or 90."
+  ],
+  "safety": "The unit is live during this test. DF1 and DF2 carry 208-230 volts and their names look like DFT and R-DFT, so check each terminal before you put the jumper on. Disconnect all power for any other work; there may be more than one power source.",
+  "manual": "daikin-dp3hh-r32-package-hp-install-iod-3038c",
+  "pages": [
+   15,
+   14,
+   21,
+   20
+  ],
+  "source": "DP3HH (R-32, 2-5 ton: DP3HH2431 to DP3HH6031) DP3HH 13.4 SEER2 \"H\" Series R-32 Packaged Heat Pump - Installation Instructions (IOD-3038C, 12/2026), p.15, p.14, p.21, p.20",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-daikin-dp3hh-will-not-run",
+  "unit": "^DP3HH(24|30|36|42|48|60)31",
+  "brand": "Daikin",
+  "equipment": "Other",
+  "title": "Unit will not run, or outdoor fan runs and compressor does not - DP3HH",
+  "summary": "Work the manual's chart from power to contactor to pressure controls to compressor. A hot compressor needs at least 2 hours for its overload to reset before you call it bad.",
+  "steps": [
+   "Nothing runs: check for unit voltage at the contactor. No voltage: check the breaker, fuses and for loose connections. Do not reset a breaker or replace a fuse until you have tested for what caused it.",
+   "Check the thermostat is set right and calling.",
+   "Wait out the 3 minute compressor off delay, then check for 24 volts at the contactor coil. 24 volts there but the contacts stay open: replace the contactor. No 24 volts: check the pressure controls (next step), the wiring and the transformer.",
+   "Check the pressure controls (listed as optional). High pressure opens at 610 psig, low pressure opens at 22 psig. If one is open, check the refrigerant charge, or reset the high pressure control. If it opens again, find out why; do not keep resetting it.",
+   "Outdoor fan runs but the compressor does not: check for unit voltage to the compressor and tighten all connections. Turn all power off before you tighten anything or take off the compressor terminal plug or cover, and never run the compressor with the plug or cover off. With the unit operating, compressor voltage must be within 10% of nameplate.",
+   "Check the capacitor. Replace it if it is weak, open or shorted.",
+   "Overload open: wait at least 2 hours for it to reset. If it is still open, replace the compressor.",
+   "Compressor short cycles instead: check for correct voltage, refrigerant charge, and airflow indoors and outdoors."
+  ],
+  "safety": "High voltage. Disconnect all power before servicing; there may be more than one power source.",
+  "manual": "daikin-dp3hh-r32-package-hp-install-iod-3038c",
+  "pages": [
+   24,
+   15,
+   20,
+   3
+  ],
+  "source": "DP3HH (R-32, 2-5 ton: DP3HH2431 to DP3HH6031) DP3HH 13.4 SEER2 \"H\" Series R-32 Packaged Heat Pump - Installation Instructions (IOD-3038C, 12/2026), p.24, p.15, p.20, p.3",
+  "confidence": "manual"
  }
 ];
