@@ -11288,6 +11288,10 @@ function decodeCapacity(model, equipment, series) {
     // (58TN0B-02PD p.4, 58TP0B-01PD p.4). The low-NOx 58TN1B / 58TP1B upflow differs (42,000 / 63,000 ...), so no line for those.
     const c58 = model.match(/^58T[NP]([01])B(045|070|090|110|135)/);
     if (c58) return c58[1] === "0" ? { "045": "44,000", "070": "66,000", "090": "88,000", "110": "110,000", "135": "132,000" }[c58[2]] + " BTU/h input on high fire (Carrier 58TN0B / 58TP0B product data)" : null;
+    // 12-27 scan check (Ron's 58MEC080-F-10112, no size shown because of the dash): Carrier 58MEC 060 / 080 / 100 / 120 = 60,000 /
+    // 80,000 / 100,000 / 120,000 Btuh input on high (58MEC-02PD p.5 Specifications, "Input Btuh High").
+    const mec = model.match(/^58MEC(060|080|100|120)(?![0-9])/);
+    if (mec) return `${parseInt(mec[1], 10)},000 BTU/h input on high fire (Carrier 58MEC-02PD)`;
     // v502: 026 = 26,000 (59SC5A026S1408, N9MSE0261408); the search below found the cabinet/airflow digits "140" first.
     if (/^(?:59S[CP][56][AB]|N9MSE|915SA|9[0-9]{2}S[A-Z])0?26/.test(model) || /^[A-Z0-9]{3,6}026[0-9]{4}/.test(model)) return "26,000 BTU/h input";
     // 054/072/096/108/126/144 are Nortek (Frigidaire/Maytag/Gibson/Intertherm) furnace input codes.
@@ -12293,8 +12297,15 @@ function ocrWrapWorker(w) {
   w.recognize = (img, opts, output, jobId) => orig(img, opts || {}, output || { text: true, blocks: true }, jobId).then((r) => { ocrFlatWords(r && r.data); return r; });
   return w;
 }
+// 12-27 scan check (Ron's Daikin DD97MC0603BNAA, bench read "DD97MCOB03BNAA" and shown as DD97MC0803BNAA, 80,000 for a 60,000
+// furnace): how often this scan's reads of a Daikin 97MC model gave a plain 6 or a plain 8 for the size digit.
+// Counted on every read of the photo, used by settle97 in ocrTagTextPasses only.
+let ocr97Size = { "6": 0, "8": 0 };
+function ocr97Count(text) {
+  for (const m of String(text || "").toUpperCase().matchAll(/[O0Q]([68])[O0Q]3[BI8]{1,2}N[A-Z]{2}/g)) ocr97Size[m[1]]++;
+}
 function ocrRecognize(worker, canvas, opts) {
-  return worker.recognize(canvas, opts).catch((e) => {
+  return worker.recognize(canvas, opts).then((r) => { ocr97Count(r && r.data && r.data.text); return r; }).catch((e) => {
     if (e !== OCR_STOP && tessWorkerSuspect !== worker) { tessWorkerSuspect = worker; try { trackEvent("ocr read failed: " + String(e && e.message || e).slice(0, 80)); } catch (x) {} }
     throw e;
   });
@@ -13736,6 +13747,7 @@ async function ocrBoxedSerial(worker, base, mAnchor, sAnchor, modelDigits, stopC
 }
 
 async function ocrTagTextPasses(file, onStatus) {
+  ocr97Size = { "6": 0, "8": 0 };
   const photo = await loadPhotoForOcr(file);
   const base = photo.base;
   const worker = await getTessWorker(onStatus);
@@ -13767,7 +13779,11 @@ async function ocrTagTextPasses(file, onStatus) {
   const serialsRead = new Set();
   // 1208: how many reads (passes and model-line zooms) gave each labelled / serial-shaped serial - serial tie-break only
   const serialTally = new Map();
-  const tallySerial = (f) => { if (f && f.serial && f.serial.length >= 6 && (f.serialSource === "label" || f.serialSource === "shape")) serialTally.set(f.serial, (serialTally.get(f.serial) || 0) + 1); };
+  const tallySerial = (f) => { if (f && f.serial && f.serial.length >= 6 && (f.serialSource === "label" || f.serialSource === "shape")) serialTally.set(f.serial, (serialTally.get(f.serial) || 0) + 1); else tallyBare(f); };
+  // 12-27 (Ron's DD97MC0603BNAA, S/N 2607385938: "LISERIE: 2607385938" lost its label word, two later passes read 2607385838
+  // off the label): 10-digit reads without a label, counted for the serial tie-break only when they are one character off.
+  const bareTally = new Map();
+  const tallyBare = (f) => { if (f && /^\d{10}$/.test(f.serial || "")) bareTally.set(f.serial, (bareTally.get(f.serial) || 0) + 1); };
   const serialAsModel = (c) => !!(c && !c.lib && c.model && (ocrTraneSerialShape(c.model) ||
     (c.model.length >= 6 && [...serialsRead].some(s => s.includes(c.model) || c.model.includes(s)))));
   // 12-14 scan check (Dave's TUC100C948B7 read "TUC100094887"): a library read that fails its format check
@@ -13927,8 +13943,30 @@ async function ocrTagTextPasses(file, onStatus) {
     const split = voteSplit(reads.map(r => r.model), kept.model);
     return { c: kept, agree: false, split };
   };
+  // 12-27 scan check (Ron's DD97MC0603BNAA): on a blurred Daikin 97MC plate the 6 of the size reads as a B, and the format check
+  // turned every B into the 8. 0603B and 0803B are both real models, so the B says nothing: only plain 6 and plain 8 reads
+  // count. The digit in hand stands with 2+ plain reads and none against it; otherwise the line is read again three times,
+  // evened out (a stop keeps the model as "check the tag"). Then 3+ plain reads of the other digit and none of this one change it; anything less clear is "check the
+  // tag" with the digit read more often. (0804C is the only size with a 4, so its 8 is never in doubt.)
+  const settle97 = async (c) => {
+    const m = /^(D[RDMC]97MC0)([68])(0(?!4).*)$/.exec(c.model || "");
+    if (!m) return c;
+    const d = m[2], o = d === "6" ? "8" : "6", n = ocr97Size;
+    if (n[d] >= 2 && !n[o]) return c;
+    const at = c.box ? c : c.zat;
+    if (at && at.box) for (const size of [36, 48, 60]) {
+      if (ocrStopRequested) return { ...c, tailBad: true };   // a stop here keeps the model
+      try { await ocrZoomLine(worker, photo, at.box, at.rad, at.deg, at.passScale, size, true, undefined, true); } catch (e) { if (e === OCR_STOP) return { ...c, tailBad: true }; }
+    }
+    if (n[d] >= 2 && !n[o]) return c;
+    if (n[o] <= n[d]) return { ...c, tailBad: true };
+    const zc = ocrCleanModel(m[1] + o + m[3]);
+    if (!zc.lib) return { ...c, tailBad: true };
+    const out = mkCand(c, { ...zc, fixedFrom: zc.fixedFrom || c.fixedFrom }, c.conf, { zoomed: true });
+    return n[o] >= 3 && !n[d] && !c.tailBad ? out : { ...out, tailBad: true };
+  };
   const finish = async (c0) => {
-    let c = c0;
+    let c = await settle97(c0);
     if (labelUnit && heaterKitRead(c.model)) c = { ...labelUnit, model: labelUnit.model.replace(/-+$/, ""), event: "tag model taken from its MODEL label over a heater-kit number" };
     // v443: a Generac-shaped model with its MODEL label word seen - the boxed value votes on it.
     // A clear vote for other digits replaces the read (0064520 -> 0064620 on Vern's plate).
@@ -13992,7 +14030,7 @@ async function ocrTagTextPasses(file, onStatus) {
     // light evened out - the plain zooms split 3/3 on this plate, the evened ones 4/1) and count every read; the rival
     // replaces the kept serial only when it then has MORE reads than the kept one (a tie keeps it) and fits the brand.
     const oneOff = (a, b) => { let d = 0; for (let k = 0; k < a.length; k++) if (a[k] !== b[k] && ++d > 1) return false; return d === 1; };
-    const rivals = fields.serial && rank(fields) >= 2 ? [...serialTally.keys()].filter(s => s.length === fields.serial.length && oneOff(s, fields.serial)) : [];
+    const rivals = fields.serial && rank(fields) >= 2 ? [...new Set([...serialTally.keys(), ...bareTally.keys()])].filter(s => s.length === fields.serial.length && oneOff(s, fields.serial)) : [];
     const sAt = rivals.length ? serialSeen.slice().sort((a, b) => b.rank - a.rank || b.conf - a.conf)[0] : null;
     if (sAt) {
       try {
@@ -14002,9 +14040,10 @@ async function ocrTagTextPasses(file, onStatus) {
           try { data = await ocrZoomLine(worker, photo, sAt.box, sAt.rad, sAt.deg, sAt.passScale, size, size === 44, undefined, true); } catch (e) { data = null; }
           if (data) tallySerial(extractTagFields(data.text || ""));
         }
-        const n = (s) => serialTally.get(s) || 0;
+        const n = (s) => (serialTally.get(s) || 0) + (bareTally.get(s) || 0);
         const top = rivals.filter(s => ocrBareSerialFitsBrand(fitBrand, s)).sort((a, b) => n(b) - n(a))[0];
-        if (top && n(top) > n(fields.serial)) { fields.serial = top; trackEvent("tag serial settled by a vote of zoomed reads"); }
+        // 12-27: a rival never read off a label or by its shape needs 3+ reads and a lead of 2
+        if (top && n(top) > n(fields.serial) && (serialTally.has(top) || (n(top) >= 3 && n(top) >= n(fields.serial) + 2))) { fields.serial = top; trackEvent("tag serial settled by a vote of zoomed reads"); }
       } catch (e) { if (e !== OCR_STOP) throw e; }
     }
     // v314: no labelled or serial-shaped serial yet - read beside the SERIAL label word (Dave's
@@ -17191,7 +17230,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v602";
+const APP_VERSION = "v603";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
