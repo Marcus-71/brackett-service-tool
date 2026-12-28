@@ -894,19 +894,32 @@ function codesRecentUnit(all, search) {
   return { ids, label, scan: askCtx.src === "scan" };
 }
 
+// v615 (Ron 12-27 "E11" / "EE2" on a DD97MC; Andy 12-28 "Yes, fix it here"): the Daikin furnaces and blowers that share
+// a Goodman board have their code rows filed under Goodman, with the Daikin models named in the family text. Picking
+// Daikin left all of them out. A row belongs to a brand when it is filed there, or - for the brands listed here -
+// when its family text names that brand (NOT clauses do not count). One test for the Error Codes filters and the
+// Tag Scanner's codes button, so the number on the button stays the list it opens.
+const CODE_SHARED_BRANDS = { Daikin: /\bdaikin\b/i };
+function codeIsBrand(c, brand) {
+  if (brand === "All" || c.brand === brand) return true;
+  const re = CODE_SHARED_BRANDS[brand];
+  return !!re && re.test(String(c.family || "")) && re.test(codeFamilyOwnText(c.family));
+}
+
 function renderCodes() {
   const all = getAllCodes();
   // Chip options reflect the OTHER active filter, so a brand/equipment with zero
   // matches for the current selection never shows up as a dead-end heading.
-  const brands = ["All", ...uniqueSorted(all.filter(c => codesState.equipment === "All" || c.equipment === codesState.equipment).map(c => c.brand))];
-  const equips = ["All", ...uniqueSorted(all.filter(c => codesState.brand === "All" || c.brand === codesState.brand).map(c => c.equipment))];
+  const inEquip = all.filter(c => codesState.equipment === "All" || c.equipment === codesState.equipment);
+  const brands = ["All", ...uniqueSorted([...inEquip.map(c => c.brand), ...Object.keys(CODE_SHARED_BRANDS).filter(b => inEquip.some(c => codeIsBrand(c, b)))])];
+  const equips = ["All", ...uniqueSorted(all.filter(c => codeIsBrand(c, codesState.brand)).map(c => c.equipment))];
   if (!brands.includes(codesState.brand)) codesState.brand = "All";
   if (!equips.includes(codesState.equipment)) codesState.equipment = "All";
 
   renderChips("brandChips", brands, codesState.brand, (v) => { codesState.brand = v; renderCodes(); }, "All Brands");
   renderChips("equipChips", equips, codesState.equipment, (v) => { codesState.equipment = v; renderCodes(); }, "All Equipment");
 
-  const inFilters = (c) => (codesState.brand === "All" || c.brand === codesState.brand) &&
+  const inFilters = (c) => codeIsBrand(c, codesState.brand) &&
     (codesState.equipment === "All" || c.equipment === codesState.equipment);
   // Same test as textIncludes(), with the search read once and each card's text built once (it was
   // rebuilt for all 5,000+ cards on every key - 0.8 s a key on a slowed-down phone).
@@ -15359,7 +15372,7 @@ function renderScanResult(info) {
     const sy = decodeSerialYear(info.brand || info.brandGuess, info.serial, info.equipment);
     if (sy && sy.year !== info.plateDate.year) facts.push(["Serial says", serialYearText(sy) + " - the printed date is the one to trust"]);
   } else if (info.age) facts.push(["Year made", info.age]);
-  let brandCodes = info.brand ? getAllCodes().filter(c => c.brand === info.brand && c.equipment === info.equipment) : [];
+  let brandCodes = info.brand ? getAllCodes().filter(c => codeIsBrand(c, info.brand) && c.equipment === info.equipment) : [];
   const twinModel = info.brand === "Carrier" ? carrierTwinModel(info.model) : "";
   // accuracy #5: the count on the codes button and the list it opens come from one function
   // (codeFamilyRows, also used by the Error Codes screen), and the button passes the MODEL on, so the
@@ -15375,7 +15388,7 @@ function renderScanResult(info) {
   if (!famPre && ["Daikin", "Goodman", "Amana"].includes(info.brand)) {
     for (const b of ["Daikin", "Goodman", "Amana"]) {
       if (b === info.brand) continue;
-      const bc = getAllCodes().filter(c => c.brand === b && c.equipment === info.equipment);
+      const bc = getAllCodes().filter(c => codeIsBrand(c, b) && c.equipment === info.equipment);
       const r = codeFamilyRows(info.model, bc);
       if (r.pre) { famRows = r; famPre = r.pre; brandCodes = bc; codeBrand = b; break; }
     }
@@ -17242,7 +17255,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v614";
+const APP_VERSION = "v615";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
