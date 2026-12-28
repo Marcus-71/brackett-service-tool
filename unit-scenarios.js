@@ -11804,5 +11804,221 @@ const UNIT_SCENARIOS = [
   ],
   "source": "DP3HH (R-32, 2-5 ton: DP3HH2431 to DP3HH6031) DP3HH 13.4 SEER2 \"H\" Series R-32 Packaged Heat Pump - Installation Instructions (IOD-3038C, 12/2026), p.24, p.15, p.20, p.3",
   "confidence": "manual"
+ },
+ {
+  "id": "u-carrier-59sp6c-no-heat-display",
+  "unit": "^59SP6C",
+  "brand": "Carrier",
+  "equipment": "Gas Furnace",
+  "title": "No heat, display dark, rapid flash or btL - 59SP6C",
+  "summary": "Start of the manual's troubleshooting chart: power, door switch, transformer, polarity, then read the 3-digit code.",
+  "steps": [
+   "btL on the 3-digit display: cycle power. Still btL = replace the control board.",
+   "Status light off: the light (not the 3-digit display) stays off for 1 minute after MENU or NEXT is pressed, so wait. Then check 115V at L1 and L2. No 115V: is the door switch closed? Is 115V reaching the switch? Is the breaker closed? 115V at the switch but nothing past it = replace the door switch. Breaker closed but no 115V at the switch = check the wire from the breaker to the furnace.",
+   "115V present: check 24V at SEC-1 and SEC-2. No 24V = replace the transformer. 24V present but light still off = replace the furnace control.",
+   "Light flashing rapidly with no pause = code 10.1, line voltage polarity reversed - the furnace will not run. Check 115V polarity at each junction; on twinned furnaces also check the 24V transformer phasing.",
+   "24.1 = the 3A automotive fuse on the control is blown by a short in the 24V wiring, including thermostat leads. Disconnect the thermostat leads to find the short and replace only with a 3A fuse.",
+   "Read codes: only the major code (first 2 digits) flashes through the sight glass - short flashes then long flashes. Take the door off and hold the door switch to see the full code. MENU to FLt, then NEXT steps through the last 7 codes, newest first ('non' = none). There must be no thermostat call and the blower off-delay must be finished. Codes erase after 72 hours of powered operation; CLr clears them.",
+   "No code and no response to W, Y or G: check 24V at those thermostat terminals on the control. No 24V = thermostat or cable. 24V there: disconnect the thermostat wires and try a jumper - works on the jumper = the thermostat is not compatible (ballast resistor, connect Com24V, or replace it); still fails = replace the control.",
+   "New control board: it must be programmed (service app or super plug) with the program number on the rating plate before the furnace will run. Never use a different number."
+  ],
+  "safety": "Shock hazard: hold the door switch by hand only while reading the display - never tape or jumper it. Keep the other hand off bare terminals.",
+  "manual": "carrier-59sp6c-furnace-01si",
+  "pages": [
+   66,
+   67,
+   68,
+   58,
+   51,
+   49,
+   50
+  ],
+  "source": "59SP6C Single-Stage Non-Communicating 25-Speed ECM Multipoise Condensing Gas Furnace with InteliSense - Installation, Start-up, Operating and Service and Maintenance Instructions (59SP6C-01SI, Ed. 12/26), p.66, p.67, p.68, p.58, p.51, p.49, p.50",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-carrier-59sp6c-ignition",
+  "unit": "^59SP6C",
+  "brand": "Carrier",
+  "equipment": "Gas Furnace",
+  "title": "Inducer runs, no flame (34.1 / 14.1) - 59SP6C",
+  "summary": "Ignition sequence and the manual's 34.1 chart: igniter, gas valve, then burners.",
+  "steps": [
+   "Sequence: control checks the pressure switch contacts (LPS and HPS) are open and starts the inducer. When the collector box switch (LPS) closes, HUM gets 24V and a 15-second prepurge runs. Then the hot surface igniter warms up for 17 seconds.",
+   "The gas valve opens; 5 seconds later a 2-second flame-proving period starts. No flame = up to 3 more trials, then 14.1 ignition lockout. It resets by itself after 3 hours, or by cutting 115V, or by breaking 24V at SEC1 / SEC2 (not at W, G or R).",
+   "34.1 check list: low inlet gas pressure, control ground continuity, manual shut-off valve, green/yellow wire connected to the burner box screw, flame sensor not grounded or touching the casing. Natural gas inlet pressure: 4.5 to 13.6 in. w.c.",
+   "Pull the R wire (the display must read idL, no W, Y or G call) and run the component test (MENU to tSt, then Ct). Does the igniter glow orange/white by the end of the 15-second warm-up?",
+   "No glow: unplug the igniter harness and run the test again - check 115V between pin 1 and NEUTRAL-L2 on the control for the 15 seconds. No 115V = replace the control. 115V there = check the harness and igniter for continuity and replace the bad part.",
+   "Glows: put R back, call for heat, meter across the gas valve. No 24V = check connections, then replace the control. 24V but no gas = make sure every gas valve is on, then replace the valve. Gas but no light = flame carryover / rough ignition, low inlet pressure, firing rate, blocked or wrong carry-over gap (.045 in. nominal).",
+   "21.1 = 24V on the gas valve when there should be none: turn power off, wait 5 minutes, retry. Check for a stuck-closed gas valve relay on the control or a mis-wire / short on the gas valve wire.",
+   "New control board: it must be programmed (service app or super plug) with the program number on the rating plate before the furnace will run. Never use a different number."
+  ],
+  "safety": "Shock hazard: hold the door switch by hand only, never tape it, and keep off bare terminals. Never look for gas leaks with a flame - use soap solution.",
+  "manual": "carrier-59sp6c-furnace-01si",
+  "pages": [
+   68,
+   64,
+   67,
+   50,
+   52,
+   55,
+   61
+  ],
+  "source": "59SP6C Single-Stage Non-Communicating 25-Speed ECM Multipoise Condensing Gas Furnace with InteliSense - Installation, Start-up, Operating and Service and Maintenance Instructions (59SP6C-01SI, Ed. 12/26), p.68, p.64, p.67, p.50, p.52, p.55, p.61",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-carrier-59sp6c-flame-loss",
+  "unit": "^59SP6C",
+  "brand": "Carrier",
+  "equipment": "Gas Furnace",
+  "title": "Lights, then drops out (34.2 / 34.3 / 14.2 / 14.3) - 59SP6C",
+  "summary": "Flame-loss codes and the flame sensor current branch of the chart.",
+  "steps": [
+   "34.2 = flame lost after it was proven, before the heating blower came on. 34.3 = flame lost after the blower on-delay.",
+   "14.2 = flame lost 3 times after 70 seconds of heating. 14.3 = lockout after 7 flame losses in one heat call. Check manifold pressure and gas firing rate and look for inlet pressure dropping (fluctuating) while it runs.",
+   "Burners light but don't stay on: call for heat again and read the flame sensor DC microamps during trial for ignition.",
+   "Below 0.5 microamps: power and gas off, clean the flame sensor with 0000 fine steel wool (no sandpaper or emery cloth), then read again. Nominal is 4.0 to 6.0 microamps. Still low = replace the electrode (flame sensor).",
+   "0.5 microamps or higher: check the connections and retry. Near 4.0 - 6.0 and the burners still won't stay on = replace the control, and program the new one with the program number on the rating plate.",
+   "22.1 false flame = flame proven while the gas valve is off; the inducer runs until it clears. Check for a stuck-open or leaking gas valve."
+  ],
+  "manual": "carrier-59sp6c-furnace-01si",
+  "pages": [
+   68,
+   67,
+   61,
+   50
+  ],
+  "source": "59SP6C Single-Stage Non-Communicating 25-Speed ECM Multipoise Condensing Gas Furnace with InteliSense - Installation, Start-up, Operating and Service and Maintenance Instructions (59SP6C-01SI, Ed. 12/26), p.68, p.67, p.61, p.50",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-carrier-59sp6c-pressure-switch",
+  "unit": "^59SP6C",
+  "brand": "Carrier",
+  "equipment": "Gas Furnace",
+  "title": "Pressure switch codes (32.1 / 31.2 / 31.3 / 23.x) - 59SP6C",
+  "summary": "The manual's pressure switch codes, check list and switch test.",
+  "steps": [
+   "Two switches: LPS on the collector box must close for the 15-second prepurge to start. HPS on the inducer housing is ignored until 1 minute after the gas valve closes.",
+   "32.1 = main switch (LPS) open more than 5 minutes or reopened: the inducer shuts off for 15 minutes before it retries. 31.2 = HPS did not close within 1 minute after the gas valve closed, or reopened. 31.3 = secondary switch lockout after three trials.",
+   "Check list for these codes: vent sizing, low inducer voltage (115V), low inlet gas pressure (if an LGPS is used), combustion air, disconnected or blocked pressure tubing, bad inducer motor, bad pressure switch, wind, restricted vent, restricted or blocked condensate drainage.",
+   "23.1 = main switch stuck closed, 23.2 = secondary switch stuck closed: look for a blocked pressure tube or a switch stuck closed. 14.4 = lockout after 7 pressure switch open events in one heat call.",
+   "Prove the switch: power off, unplug the inducer motor leads, power on, call for heat, wait 1 minute. The igniter must NOT glow. If it glows, shut the furnace down right away and find out why the switch did not work. Note: the start-up text says the light flashes 32.2 here, but the service label and chart have no 32.2 - the open main switch is listed as 32.1.",
+   "Then turn 115V power off, reconnect the inducer wires, put the door back on and turn power on. The blower runs 90 seconds before the heat call starts again, then it should light normally."
+  ],
+  "manual": "carrier-59sp6c-furnace-01si",
+  "pages": [
+   67,
+   68,
+   64,
+   57,
+   58,
+   51
+  ],
+  "source": "59SP6C Single-Stage Non-Communicating 25-Speed ECM Multipoise Condensing Gas Furnace with InteliSense - Installation, Start-up, Operating and Service and Maintenance Instructions (59SP6C-01SI, Ed. 12/26), p.67, p.68, p.64, p.57, p.58, p.51",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-carrier-59sp6c-limit",
+  "unit": "^59SP6C",
+  "brand": "Carrier",
+  "equipment": "Gas Furnace",
+  "title": "Cycling on the limit (33.1 -> 13.1) and temperature rise - 59SP6C",
+  "summary": "Limit / rollout codes and how the manual says to set the rise.",
+  "steps": [
+   "33.1 = a switch opened in the main limit circuit (limit, draft safeguard, flame rollout, or the blocked vent shutoff switch of a chimney adapter kit). The blower runs 4 minutes or until the switch remakes, whichever is longer. Open longer than 3 minutes = 13.1 lockout, auto-reset after 3 hours.",
+   "The flame rollout switch and the blocked vent shutoff switch (BVSS) are manual reset. Correct the cause before resetting (combustion air, gas pressure setting, burner or orifice position, venting) - never jumper the rollout switch.",
+   "33.1 check list: dirty filter or restricted ducts, loose blower wheel, bad switch or connections, bad blower motor or capacitor, wrong gas input.",
+   "Rise must be inside the range on the rating plate; aim for the middle or slightly above. Measure with the blower door ON - readings with it off are wrong.",
+   "Rise out of range: check gas input, altitude derate, and duct static over 0.50 in. w.c. Raise blower speed (Ht menu) to lower the rise, lower the speed to raise it.",
+   "Prove the limit: run at least 5 minutes, slowly block the return with cardboard until the limit trips, unblock it - burners relight when it cools. If the limit does not trip, find out why and fix it before leaving the furnace running."
+  ],
+  "manual": "carrier-59sp6c-furnace-01si",
+  "pages": [
+   67,
+   57,
+   51,
+   49
+  ],
+  "source": "59SP6C Single-Stage Non-Communicating 25-Speed ECM Multipoise Condensing Gas Furnace with InteliSense - Installation, Start-up, Operating and Service and Maintenance Instructions (59SP6C-01SI, Ed. 12/26), p.67, p.57, p.51, p.49",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-carrier-59sp6c-blower-control",
+  "unit": "^59SP6C",
+  "brand": "Carrier",
+  "equipment": "Gas Furnace",
+  "title": "Blower and control codes (15.1 / 41.x / 45.x / 25.x / 12.1) - 59SP6C",
+  "summary": "Blower lockouts, control failures and program codes on this board.",
+  "steps": [
+   "15.1 = blower rpm lockout (no blower rpm seen): heating and cooling are locked out for 3 hours. In cooling, if the blower is not confirmed running within 30 seconds the control opens Y/Y1 OUT so the outdoor unit can't run. Check blower wire connections and the blower motor.",
+   "41.1 = no blower rpm at start-up, 41.2 = rpm lost while running: loose blower wires or a failed blower motor.",
+   "45.1 / 45.2 / 45.3 = control failure (flame circuit / memory, gas valve relay won't close, EEPROM). Cycle power; if 45 comes back, replace the control.",
+   "25.x = program problem: 25.1 no program, 25.2 corrupted program (reprogram with the service app or a super plug), 25.4 running on the backup program, 25.5 installer settings corrupted (reselect them), 25.6 wrong program, 25.3 twinned furnaces with different program numbers - the main unit won't run. No heat with 25.1, 25.2 or 25.6. 25.7 = non-condensing program in a condensing furnace. Reprogram with the program number on the rating plate; replace the control if it stays; the new one needs the same number put in before it will run.",
+   "27.x = super plug program missing or bad: remove the plug and retry, then try a different super plug, then replace the control.",
+   "12.1 after a power loss: with the refrigerant setting (rEF) on A2L, the sensor has to warm up first - the light goes solid when it is ready. A heat call before that shows 12.1 and runs the blower alone for 90 seconds, then it heats normally. With SyS or OFF set, 12.1 and the same 90-second blower run start 2 seconds after power returns if there is still a heat call.",
+   "52.1 / 52.2 = supply air sensor (SAT) open / shorted, 53.1 / 53.2 = return air sensor (RAT) open / shorted: check the connection at the board and the sensor wires.",
+   "19.1 / 19.2 = lost communication with the thermostat or outdoor unit (only after it has talked once): check the R and Y wires at the control and the thermostat."
+  ],
+  "manual": "carrier-59sp6c-furnace-01si",
+  "pages": [
+   67,
+   68,
+   64,
+   63,
+   50
+  ],
+  "source": "59SP6C Single-Stage Non-Communicating 25-Speed ECM Multipoise Condensing Gas Furnace with InteliSense - Installation, Start-up, Operating and Service and Maintenance Instructions (59SP6C-01SI, Ed. 12/26), p.67, p.68, p.64, p.63, p.50",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-carrier-59sp6c-a2l-leak",
+  "unit": "^59SP6C",
+  "brand": "Carrier",
+  "equipment": "Gas Furnace",
+  "title": "A2L leak sensor codes and dissipation mode (56.x) - 59SP6C",
+  "summary": "What the furnace does when its coil sensor finds R-454B, and what each 56 code means.",
+  "steps": [
+   "For a coil sensor plugged into the furnace board (rEF = A2L). With a separate dissipation board on the coil (rEF = SyS), follow that board's instructions.",
+   "56.1 = refrigerant dissipation active. Cooling is locked out (outdoor unit stopped), heat is held off at least 5 minutes (another page of the manual says 15), and the blower runs at the higher of the high cooling or heating airflow for at least 15 minutes and until the leak clears. The chart's 56.1 lockout for the outdoor unit is 15 minutes.",
+   "56.1: find and fix the leak with a separate R-454B detector. If there is no leak, replace the sensor. 56.3 = dissipation off-delay active (leak gone) - still check for a leak with a separate detector; cooling may be weak if charge was lost.",
+   "56.2 = sensor open: check the A2L sensor harness at the board and the sensor; power cycle; repeats = replace the sensor. 56.5 sensor fault and 56.6 overcurrent / wrong sensor: power cycle; repeats = replace the sensor.",
+   "56.7 = Y inverted: Y wires on the wrong terminals - check the furnace and thermostat diagrams. 56.8 = Y OUT shorted to Y TSTAT: Y wires touching. 56.9 = sensor setting mismatch: set the board's refrigerant setting (rEF: A2L, SyS or OFF) to match how the sensor is installed.",
+   "A2L test after a repair: it needs a Y call and no faults. MENU to tSt, choose A2L. For 60 seconds it runs dissipation: outdoor compressor must stop and the fan run. Then it goes back to normal."
+  ],
+  "manual": "carrier-59sp6c-furnace-01si",
+  "pages": [
+   67,
+   65,
+   52,
+   22
+  ],
+  "source": "59SP6C Single-Stage Non-Communicating 25-Speed ECM Multipoise Condensing Gas Furnace with InteliSense - Installation, Start-up, Operating and Service and Maintenance Instructions (59SP6C-01SI, Ed. 12/26), p.67, p.65, p.52, p.22",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-carrier-59sp6c-condensate-freeze",
+  "unit": "^59SP6C",
+  "brand": "Carrier",
+  "equipment": "Gas Furnace",
+  "title": "Frozen trap or drain line, shut down in a cold space - 59SP6C",
+  "summary": "Freeze protection and winterizing rules from this condensing furnace's manual.",
+  "steps": [
+   "Where it can go below 32 F the drain trap AND drain line must be protected. Carrier strongly recommends the Condensate Freeze Protection kit: a condensate trap with a heat pad that replaces the factory trap.",
+   "No kit: cover the factory trap with self-regulating, shielded, waterproof heat tape rated 3 to 6 watts per foot at 115V, 40 F. Either way, wrap the drain line with the same tape. Poorly covered traps can freeze, crack and leak. Prime the trap before running the furnace.",
+   "A plugged drain or a failed condensate pump can shut the furnace down, and restricted or blocked condensate drainage is on the pressure switch check list (31.2, 31.3, 32.1).",
+   "Heat tape check: look for nicks, cuts, gnawing or discolored insulation (replace it if damaged) and make sure its power circuit is on.",
+   "Furnace left off below 32 F must be winterized with propylene glycol (RV / pool antifreeze), never ethylene glycol: gas and power off, then one quart through each of the top and middle unused collector box ports opposite the trap. Put the rubber plug back in each port. With a condensate pump, check with its maker that the antifreeze is safe for it. Flush a condensate pump with clear water at restart; the glycol does not need to be removed."
+  ],
+  "manual": "carrier-59sp6c-furnace-01si",
+  "pages": [
+   12,
+   62,
+   63,
+   67
+  ],
+  "source": "59SP6C Single-Stage Non-Communicating 25-Speed ECM Multipoise Condensing Gas Furnace with InteliSense - Installation, Start-up, Operating and Service and Maintenance Instructions (59SP6C-01SI, Ed. 12/26), p.12, p.62, p.63, p.67",
+  "confidence": "manual"
  }
 ];

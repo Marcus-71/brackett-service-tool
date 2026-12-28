@@ -72459,30 +72459,110 @@ const TSTAT_NEW_1117B = {
     "TSTATIIIAWF-01"
    ],
    "type": "smart-wifi",
-   "stages": "Carrier: compatible with single- and two-stage systems and one indoor air quality accessory. With the Performance 27VPA9 variable-speed heat pump, ComfortAdjust manages up to 21 adaptable stages of heating and cooling. Carrier Tech Specs 01-TSTAT-127-01 (2026): Conventional 2H/2C, Heat Pump 4H/2C; gas, oil, electric, dual-fuel, forced air and heat pump; humidifier / dehumidifier, ERV or HRV accessories.",
+   "stages": "Carrier: compatible with single- and two-stage systems and up to two indoor air quality accessories (ACC1/ACC1* and ACC2). With the Performance 27VPA9 variable-speed heat pump, ComfortAdjust manages up to 21 adaptable stages of heating and cooling. Carrier Tech Specs 01-TSTAT-127-01 (2026): Conventional 2H/2C, Heat Pump 4H/2C; gas, oil, electric, dual-fuel, forced air and heat pump; humidifier / dehumidifier, ERV or HRV accessories.",
    "sort": 20,
    "confidence": "verify",
    "power": {
-    "cWire": "",
+    "cWire": "required",
     "batteries": "",
-    "notes": "Carrier Tech Specs 01-TSTAT-127-01: powering method 'Wired 24 VAC through terminals C, Rc or Rh'; power consumption 3 watts or less. Optional InteliSense-enabled C-wire Adapter P/N TSTATXXZAW-01 (sold separately). The sheet does not say whether a C wire is required."
+    "notes": "Needs 24 VAC between C and Rh and/or Rc - it will not run without C (TSTATCCIAWF-01SI p.7). Rh and Rc come joined by a shunt jumper. 3 watts or less (Tech Specs 01-TSTAT-127-01). No C wire in the wall: run a new wire, or use the InteliSense-enabled C-wire Adapter P/N TSTATXXZAW-01 (sold separately)."
    },
    "terminals": [
     {
-     "t": "ACC1, ACC1*, W1A1, W2A2, O/B, S1, S2, C, Y1, Y2, G, RC, RH, ACC2",
-     "fn": "Wire terminal labels as printed in Carrier Tech Specs 01-TSTAT-127-01.",
-     "notes": "The sheet does not say what each terminal does or what the * on ACC1 means - check the installation manual in the box before wiring."
+     "t": "Rc",
+     "fn": "24 VAC power (cooling, for split transformers)",
+     "notes": "Joined to Rh by the shunt jumper. Two transformers: remove the jumper. Outdoor unit R goes here (on a boiler + AC air handler job, the air handler R)."
+    },
+    {
+     "t": "Rh",
+     "fn": "24 VAC power (heating, for split transformers)",
+     "notes": "Two transformers: indoor unit R goes here (on a boiler + AC air handler job, the boiler R)."
+    },
+    {
+     "t": "C",
+     "fn": "24 VAC common",
+     "notes": "Required."
+    },
+    {
+     "t": "W1/A1",
+     "fn": "Heat stage 1, or auxiliary heat stage 1 on a heat pump",
+     "notes": ""
+    },
+    {
+     "t": "W2/A2",
+     "fn": "Heat stage 2, or auxiliary heat stage 2 on a heat pump",
+     "notes": ""
+    },
+    {
+     "t": "G",
+     "fn": "Fan",
+     "notes": ""
+    },
+    {
+     "t": "Y1",
+     "fn": "Cooling stage 1 / heat pump stage 1",
+     "notes": ""
+    },
+    {
+     "t": "Y2",
+     "fn": "Cooling stage 2 / heat pump stage 2",
+     "notes": ""
+    },
+    {
+     "t": "O/B",
+     "fn": "Reversing valve: energized with Cool or with Heat, picked in setup",
+     "notes": "Set the changeover to match the heat pump maker's instructions."
+    },
+    {
+     "t": "ACC1, ACC1*",
+     "fn": "Accessory dry contact (2 terminals)",
+     "notes": "Dehumidifier, humidifier, ventilation, ERV or HRV. Use these for a device that has its own 24V transformer."
+    },
+    {
+     "t": "ACC2",
+     "fn": "Accessory 24V output (1 terminal)",
+     "notes": "For accessories without their own power; its other wire goes to C. Do not connect a device that has its own 24V transformer here."
+    },
+    {
+     "t": "S1, S2",
+     "fn": "Wired outdoor or indoor temperature sensor, or water leak / float switch input",
+     "notes": "Sensors must be 10k NTC."
     }
    ],
    "wiringNotes": [
-    "Carrier has still not posted the installation manual for the Smart Thermostat Advanced (carrier.com, shareddocs and an HVACpartners search for TSTATCCIAWF on 20 Nov 2026 found only the Tech Specs sheet and brochure). Terminal functions, wiring and installer settings: use the installation manual in the box.",
-    "Do not use the Smart Thermostat featuring InteliSense (TSTATCCIEWF-01) card's terminals for this thermostat - Carrier lists them as different SKUs."
+    "Warning: the thermostat has strong magnets that can be harmful to pacemaker wearers. Never take the board out of the plastic housing.",
+    "Turn off all power first - there may be more than one disconnect. Set the mounting base on the wall before attaching wires.",
+    "Two transformers, one in the indoor unit and one in the outdoor unit: take out the Rc/Rh shunt jumper, indoor R to Rh, outdoor R to Rc, both commons to C. W is fed from Rh and Y from Rc. Boiler plus AC air handler with two transformers: boiler R to Rh, air handler R to Rc, C from the air handler (diagram p.68). If the job is later changed to one transformer, add a field-supplied jumper between Rc and Rh.",
+    "Wire: 18-22 AWG single-strand. Runs over 100 ft use 20 AWG or larger; 250 ft is the most per run.",
+    "Dehumidify with the system (FT fan coil or variable-speed furnace with a DH / DEHUM terminal): wire ACC2 to Dehum or Dh on the indoor board and set that output to Normally Closed in the Service Tech App.",
+    "Do not use the Smart Thermostat featuring InteliSense (TSTATCCIEWF-01) card's terminals for this thermostat - it is a different model."
    ],
    "setup": {
-    "access": "On the thermostat: the menu icon (hamburger) on the Main screen opens Menu, which shows System, Network, Preferences, Advanced and Cleaning Mode. Menu > System includes Name, InteliSense Equipment (ION: SmartSense Equipment), Dealer Info & Contact, Time & Day, Status, Reset and About (IM-HK-05 figures). Homeowner setup is through the Carrier SmartHome app. The installer settings themselves are not in any public Carrier document.",
-    "keySettings": [],
-    "installerTest": "Not in any public Carrier document.",
-    "factoryReset": "Menu > System > Reset shows Network Reset, Factory Reset and InteliSense Reset (Carrier / Bryant; ION shows SmartSense Reset). The public document does not say what Factory Reset clears."
+    "access": "First power-up walks through setup: language, then Service Technician or Homeowner. Service Technician shows a QR code for the Carrier Service Tech App; 'Continue on Device' does a basic setup on the screen. After that, the menu icon (hamburger) opens Menu, which shows System, Network, Preferences, Advanced and Cleaning Mode. Once the homeowner is on Wi-Fi, setup changes can also be made through the Connected Portal. These app names and screens are from the Carrier manual; for the Bryant and ION versions use that brand's app and check that unit's own instructions.",
+    "keySettings": [
+     {
+      "setting": "System type (on the thermostat)",
+      "options": "Standard, Heat Pump, Dual Fuel",
+      "notes": "Then heat / cool stages. Standard also asks for fan operation. Heat Pump and Dual Fuel ask whether the changeover (O/B) is energized with Heat or Cool. A wrong system type can damage the equipment."
+     },
+     {
+      "setting": "Accessories, wire detection and custom settings (Service Tech App)",
+      "options": "Connect to Equipment > Smart Thermostat Advanced > Scan QR Code, then Pair Device on the thermostat",
+      "notes": "Then outdoor and indoor unit type, stages, accessories, 'Start Wire Detection', and Factory or Custom Settings. Carrier recommends the default settings unless local code says otherwise."
+     },
+     {
+      "setting": "Cycles per hour (app)",
+      "options": "Heating and cooling set separately, 0.5 steps",
+      "notes": "Heating defaults, minimum run / minimum off in minutes: Standard Gas 7 / 5 (5 cph), Standard Electric 5 / 3 (7.5 cph), Heat Pump and Dual Fuel 15 / 5 (3 cph). Cooling AC / HP 15 / 5 (3 cph)."
+     },
+     {
+      "setting": "Setpoint gap",
+      "options": "3 F minimum, 15 F maximum between heating and cooling setpoints",
+      "notes": ""
+     }
+    ],
+    "installerTest": "At the end of setup, press Test for each stage of heating, cooling, AUX heat and fan. Check that air blows at the vents and the right equipment and stage runs; a test can be stopped early once airflow is confirmed.",
+    "factoryReset": "Menu > System > Reset > Factory Reset > Reset Now. It erases everything, HVAC system type and Wi-Fi included, so the thermostat has to be set up again. Network Reset clears only Wi-Fi, Bluetooth and Matter and keeps the HVAC settings. InteliSense Reset clears the equipment learning and relearns after the reboot (ION shows SmartSense Reset)."
    },
    "techTips": [
     {
@@ -72490,8 +72570,8 @@ const TSTAT_NEW_1117B = {
      "source": "Carrier IM-HK-05 InteliSense/SmartSense Equipment Relearning (Edition 06/26), section 3.2 (PDF p.43-51)"
     },
     {
-     "text": "Carrier Smart Thermostat Advanced installer setup, aux heat and heat pump O/B settings, and what each terminal does are not public - Carrier has not posted the installation manual. Use the manual in the box. The Tech Specs sheet (01-TSTAT-127-01) only gives the terminal labels, 24 VAC power through C, Rc or Rh, and Conventional 2H/2C and Heat Pump 4H/2C.",
-     "source": "Searched carrier.com product page, carrier.com Product Documents and shareddocs on 17 Nov 2026 and HVACpartners on 20 Nov 2026; Carrier Smart Thermostat Advanced Tech Specs 01-TSTAT-127-01"
+     "text": "After a power outage the schedule stays paused until the Carrier Smart Thermostat Advanced gets back on the internet - it has no backup clock. If only Wi-Fi drops, it keeps following the schedule. The compressor will not start until it has been off 5 minutes.",
+     "source": "Carrier TSTATCCIAWF-01 Installation Instructions (TSTATCCIAWF-01SI, Edition 07/26), p.38, p.47"
     },
     {
      "text": "Reset menu on the Advanced: Menu > System > Reset has Network Reset, Factory Reset and InteliSense Reset. LED edge colors: orange heating, blue cooling, green fan, purple off, yellow utility energy management event.",
@@ -72532,6 +72612,16 @@ const TSTAT_NEW_1117B = {
      "code": "InteliSense Equipment: Not Found",
      "meaning": "InteliSense / SmartSense capabilities were not detected on the equipment (equipment with them shows 'Found').",
      "action": "Shown at Menu > System > InteliSense Equipment (ION: SmartSense Equipment) after a relearn. Carrier also says to confirm all connectors to the control board are fully seated and all sensors properly connected."
+    },
+    {
+     "code": "Display doesn't power up",
+     "meaning": "Screen stays dark after power is applied - first check for missing 24 VAC",
+     "action": "Check for 24 VAC between Rc/Rh and C, reset the breaker if it tripped, and make sure the furnace door is fully closed. The screen can take about 10 seconds to light."
+    },
+    {
+     "code": "Wired Sensor Temperature Error",
+     "meaning": "Problem with the sensor on S1 / S2",
+     "action": "Check the wiring and make sure S1/S2 is set up correctly. Sensors must be 10k NTC."
     }
    ],
    "troubleshooting": [],
@@ -72544,7 +72634,7 @@ const TSTAT_NEW_1117B = {
    "howTo": [
     {
      "label": "",
-     "note": "Only the InteliSense relearn is in a public Carrier document.",
+     "note": "",
      "topics": [
       {
        "title": "InteliSense / SmartSense relearn after a control board change",
@@ -72564,6 +72654,12 @@ const TSTAT_NEW_1117B = {
    ],
    "manuals": [
     {
+     "title": "Carrier Smart Thermostat Advanced Installation Instructions (TSTATCCIAWF-01SI, 07/26)",
+     "docType": "install",
+     "seedFile": "carrier-tstatcciawf-01-smart-thermostat-advanced-01si.pdf",
+     "url": "https://www.shareddocs.com/hvac/docs/1009/Public/0B/TSTATCCIAWF-01SI.pdf"
+    },
+    {
      "title": "InteliSense / SmartSense Equipment Relearning (IM-HK-05, 06/26) - section 3.2 Smart Thermostat Advanced",
      "docType": "service",
      "url": "https://www.shareddocs.com/hvac/docs/1009/Public/06/IM-HK-05.pdf"
@@ -72574,7 +72670,7 @@ const TSTAT_NEW_1117B = {
      "url": "https://www.shareddocs.com/hvac/docs/1010/Public/0D/01-TSTAT-127-01.pdf"
     }
    ],
-   "sourceNotes": "Carrier Smart Thermostat Advanced Tech Specs 01-TSTAT-127-01 (listed on HVACpartners 11/17/2026; PDF (c)2026); Carrier IM-HK-05 InteliSense/SmartSense Equipment Relearning (Edition 06/26); carrier.com product page TSTATCCIAWF-01 'Carrier Smart Thermostat Advanced featuring InteliSense' (read 17 Nov 2026); carrier.com news 'Carrier Debuts the Next Generation in HVAC Solutions at International Builders' Show' (Feb. 17, 2026).",
+   "sourceNotes": "Carrier TSTATCCIAWF-01 Installation Instructions (TSTATCCIAWF-01SI, Edition 07/26); Carrier Smart Thermostat Advanced Tech Specs 01-TSTAT-127-01 (listed on HVACpartners 11/17/2026; PDF (c)2026); Carrier IM-HK-05 InteliSense/SmartSense Equipment Relearning (Edition 06/26); carrier.com product page TSTATCCIAWF-01 'Carrier Smart Thermostat Advanced featuring InteliSense' (read 17 Nov 2026); carrier.com news 'Carrier Debuts the Next Generation in HVAC Solutions at International Builders' Show' (Feb. 17, 2026).",
    "img": ""
   }
  ],

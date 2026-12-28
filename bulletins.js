@@ -1098,21 +1098,37 @@ const BULLETINS = [
       "Permanent kit ACAENCDIS01A (takes either sensor, Gen 1 or Gen 2 port) is due January 2027.",
       "Gen 2 furnace boards also have an input for the A2L audible alarm accessory, RAT / SAT sensor terminals (sensors are an accessory on Comfort series), and Y1 / Y2 for 2-stage cooling on every Comfort series furnace.",
       "Check the coil and furnace generation on both rating plates before start-up - a mixed pair without the kit has no leak dissipation.",
+      "Coil model numbers (101-26-31, 12/16/2026): sensor-only Gen 2 coils are CAAMP****BSA, CAAVU****BSA, CSAHP****BSA, CVAMB****XSA and CVAVB****XSA. Coils with the dissipation kit in the box are CAAMP****AMA, CAAVU****AMA, CSAHP****AMA, CVAMA****XMA and CVAVA****XMA; last orders for those are due March 1, 2027.",
       "Comfort and Performance series Gen 2 furnaces are ComfortAdjust ready: with a ComfortAdjust outdoor unit and thermostat the outdoor unit sets the furnace airflow. With a non-ComfortAdjust outdoor unit the furnace uses the low / high speeds set at install. With any other 2-stage thermostat the system runs only Adaptive 5-Speed heating (heat pump) and cooling (V5 note)."
     ],
     priority: "normal", confidential: true,
-    source: "HVACpartners 101-26-09"
+    source: "HVACpartners 101-26-09, coil models from 101-26-31"
   },
   {
-    id: "carrier-101-26-11", brand: "Carrier", number: "101-26-11", docNo: "", rev: "Rev 5", date: "2026-12-01", type: "Product",
+    id: "carrier-101-26-34", brand: "Carrier", number: "101-26-34", docNo: "", rev: "V1", date: "2026-12-16", type: "Product",
+    title: "90%+ furnace sharing a vent with a draft hood water heater - DuraVent FasNSeal 80/90 now allowed",
+    applies: { modelRe: ["^59"] },
+    appliesText: "All Carrier 90%+ (condensing, Category IV) gas furnaces, only when replacing an 80% furnace that is common vented with a draft hood water heater that stays in service.",
+    summary: "Changing an 80% furnace to a 90%+ furnace means changing the vent from Category I to Category IV. When the old furnace shares its vent with a draft hood water heater and no other way to vent the new furnace is available, Carrier now accepts DuraVent FasNSeal 80/90 for that one case.",
+    steps: [
+      "Use it only for this case: 80% furnace out, 90%+ furnace in, and the draft hood water heater stays on a DuraVent Type B vent system. Try the other venting options for the new furnace first.",
+      "Height limit is 35 ft. The maximum equivalent vent length (MEVL) charts in the furnace installation instructions still apply.",
+      "Use only DuraVent parts, vent terminations included, and follow the DuraVent FasNSeal 80/90 installation instructions - the furnace manual does not have the detailed steps. Do not mix brands.",
+      "All other 90%+ installs: vent with PVC / ABS DWV or DuraVent PolyPro polypropylene as the furnace manual shows, and follow local codes for Category IV venting."
+    ],
+    priority: "normal", confidential: true,
+    source: "HVACpartners 101-26-34"
+  },
+  {
+    id: "carrier-101-26-11", brand: "Carrier", number: "101-26-11", docNo: "", rev: "Rev 6", date: "2026-12-17", type: "Product",
     title: "FT5BD Next Gen air handler - only AFBEH heat kits fit, no electric heat on 115V",
     applies: { modelRe: ["^FT5BD", "^AFBEH"] },
-    appliesText: "Carrier Performance series FT5BD Next Gen air handler with InteliSense (FT5BD2417X00, FT5BD3617X00, FT5BD4821X00, FT5BD6021X00), replacing the FT5 (FT5AN...). R-454B. First shipments January 2027; FT5 stays available for now.",
+    appliesText: "Carrier Performance series FT5BD Next Gen air handler with InteliSense (FT5BD2417X00, FT5BD3617X00, FT5BD4821X00, FT5BD6021X00), replacing the FT5 (FT5AN...). R-454B. First shipments February 2027 (Rev 6); FT5 stays available for now.",
     summary: "New air handler with a mixed-flow fan, Vertex V-coil, control board moved out of the airstream, sight glass + LED status display and NFC set-up through the service tech app. Dual voltage, multipoise (upflow and horizontal left from the factory). It takes only the new AFBEH electric heaters.",
     steps: [
       "Heat kits: old KFFEH heaters do NOT fit the FT5BD, and the new AFBEH heaters do NOT fit older air handlers. Use only a factory-approved AFBEH heater.",
       "AFBEHS = standard staged heater, AFBEHM = modulating heater. Digit 10 is the cabinet width: 2 = 17 in. cabinet (for example AFBEHS10N21), 3 = 21 in. cabinet (AFBEHS10N31). Digit 9: N = no protection, B = breaker, F = fuse, 3 = 3-phase.",
-      "Swap examples from the bulletin: KFFEH0901N10 -> AFBEHS10N21 / AFBEHS10N31 (10 kW), KFFEH2601C10 -> AFBEHS10B21 / AFBEHS10B31 (10 kW breaker), KFFEH0801N08 -> AFBEHS08N21 / AFBEHS08N31 (8 kW). 3-phase heaters come in Q1 2027.",
+      "Swap examples from the bulletin: KFFEH0901N10 -> AFBEHS10N21 / AFBEHS10N31 (10 kW), KFFEH2601C10 -> AFBEHS10B21 / AFBEHS10B31 (10 kW breaker), KFFEH0801N08 -> AFBEHS08N21 / AFBEHS08N31 (8 kW). 3-phase heaters come in Q1 2027. Staged AFBEHS heaters ship from February 2027, modulating AFBEHM from March 2027 (dates can change). AFBEHM25321 was dropped in Rev 6 - it is not being launched.",
       "Dual voltage: electric heat only works when the unit runs on 208/230V. Set up for 115V, the heat strips will not come on - that is by design.",
       "Modulating heat (in 1 kW steps) only works with a Performance series Next Gen variable-speed outdoor unit + this air handler + a Smart or Advanced thermostat with InteliSense + the AFBEHM heater + return and supply air (RAT / SAT) sensors installed.",
       "Status and faults: read the LED display through the sight glass. Downflow needs the downflow base kit; no conversion kit is needed for horizontal or downflow. The filter door is now magnetic.",

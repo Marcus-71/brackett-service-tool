@@ -1,4 +1,4 @@
-const CACHE_NAME = "bfc-cache-v606";
+const CACHE_NAME = "bfc-cache-v607";
 // v286: library files that never change between versions (OCR engine, barcode
 // reader, PDF viewer, icons, Education PDFs) live in their own cache, kept from
 // one version to the next. A version update now downloads only the app's own
@@ -146,26 +146,26 @@ const APP_SHELL = [
 const SHELL_HASHES = {
   "./index.html": "8451afb53b720feb839e",
   "./style.css": "a12eeb7e5f4a28937c40",
-  "./app.js": "240d4d1e1f1799f502c7",
+  "./app.js": "f58afe8489b4d99d3d4b",
   "./pt-data.js": "683d0d877945d72a0b2a",
   "./data.js": "1f0a32793cafea212640",
   "./symptoms.js": "824a19ae36861a459253",
-  "./unit-scenarios.js": "4b66448e64ff795aef3a",
+  "./unit-scenarios.js": "e8cca922223055ff097a",
   "./followups.js": "d2094ee062f8ece63d52",
   "./charging-charts.js": "af52acadc80c259afafa",
   "./daikin-sensors.js": "9e76c4d5d59b3b9bc604",
   "./brand-sensors.js": "731df2e88bce24521e44",
   "./sensors.js": "8c995965d00c0d577010",
   "./toolbox.js": "c67328fc6c22100d95ec",
-  "./thermostats.js": "183b4564bad583d97945",
+  "./thermostats.js": "7c42bb9f9ba09feab065",
   "./generators.js": "55fc970e07b90a372141",
   "./kohler-gens.js": "a3c07e4c7ac0c17a330f",
   "./weather.js": "5b9215e305c303ac986f",
   "./maint.js": "55303cfe07470b4ec888",
-  "./bulletins.js": "6403cf5b5eb6439be626",
+  "./bulletins.js": "f59d6021eb1ee0b21f40",
   "./inventory.js": "9687f346e000d17e97ad",
   "./guides/daikin-checker-guide.html": "0d7a518082b6f948041a",
-  "./manuals-seed/seed-index.js": "3e8aa2971a33fbd7db7a",
+  "./manuals-seed/seed-index.js": "92c6804770e4b89cf890",
   "./manifest.json": "c2c8a09eeaf36eba555a",
 };
 // SHELL_HASHES:END
