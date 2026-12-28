@@ -17230,7 +17230,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v607";
+const APP_VERSION = "v608";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
@@ -17308,12 +17308,14 @@ function readTrackQueue() {
   try { return JSON.parse(localStorage.getItem(TRACK_QUEUE_KEY) || "[]"); } catch (e) { return []; }
 }
 
-function trackEvent(eventName) {
+// `at` = the text of the time to log (clock taps pass their own); returns false when the phone could not save it.
+function trackEvent(eventName, at) {
   let queue = readTrackQueue();
-  queue.push({ e: eventName, t: new Date().toLocaleString(), v: APP_VERSION });
+  queue.push({ e: eventName, t: typeof at === "string" ? at : new Date().toLocaleString(), v: APP_VERSION });
   if (queue.length > 200) queue = queue.slice(-200);
-  safeSet(TRACK_QUEUE_KEY, queue);
+  const saved = safeSet(TRACK_QUEUE_KEY, queue);
   flushTrackQueue();
+  return saved;
 }
 
 // v464 (11-19 audit #6): a crash on a tech's phone used to leave no trace in the office. The first 5
@@ -17779,8 +17781,10 @@ function punchFromScan() {
 // v606: one place logs a clock in / clock out, from the shop signs and from the two pills on the home screen.
 function logPunch(out) {
   const who = getTechName();
-  const now = new Date();
-  trackEvent(out ? "punch out" : "punch in");
+  const now = new Date(), word = out ? "out" : "in", stamp = now.toLocaleString();
+  noteMissedClockOut();
+  const saved = trackEvent("punch " + word, stamp);
+  if (saved) keepClockCopy(word, now, stamp); else sendClockNow(word, stamp);
   try { localStorage.setItem(CLOCK_KEY, JSON.stringify({ k: out ? "out" : "in", t: now.getTime() })); } catch (e) {}
   const old = document.querySelector(".punch-overlay");
   if (old) old.remove();
@@ -17794,12 +17798,100 @@ function logPunch(out) {
       <h2>${out ? "Clocked out" : "Clocked in"}</h2>
       <div class="punch-time">${time}</div>
       <p>${escapeHtmlPunch(techPerson(who))} &middot; ${day}</p>
-      <p class="punch-net">${navigator.onLine ? "Sent to the office." : "No signal - saved with this time and sent when you have signal."}</p>
+      <p class="punch-net">${navigator.onLine ? "Sending to the office..." : CLOCK_SAVED_TEXT}</p>
       <button type="button" class="tech-name-btn punch-ok">OK</button>
     </div>`;
   document.body.appendChild(ov);
   ov.querySelector(".punch-ok").onclick = () => ov.remove();
+  if (saved) showClockSent(ov.querySelector(".punch-net"), "punch " + word, stamp);
   refreshNoLunch();
+}
+// v608 (Andy 2026-12-28: "Add both"): "Sent" is shown only once the tap has left the phone, every tap is sent a second
+// time later as "clock copy in" / "clock copy out" with the SAME time (the time sheet uses the copy only when the first
+// one never arrived), and a clock in with no clock out is brought up the next morning.
+const CLOCK_SAVED_TEXT = "No signal - saved with this time and sent when you have signal.";
+const CLOCK_COPY_KEY = "bfc-clock-copies", CLOCK_MISSED_KEY = "bfc-clock-missed";
+function showClockSent(el, name, stamp) {
+  let tries = 0;
+  const look = () => {
+    if (!el || !el.isConnected) return;
+    if (!readTrackQueue().some((q) => q.e === name && q.t === stamp)) { el.textContent = "Sent to the office."; return; }
+    if (++tries >= 20 || !navigator.onLine) { el.textContent = CLOCK_SAVED_TEXT; if (tries > 400) return; }
+    setTimeout(look, tries < 20 ? 500 : 3000);
+  };
+  look();
+}
+// the phone's storage is full or blocked, so the tap could not be queued: send it straight away and say so if it fails
+function sendClockNow(word, stamp) {
+  const body = new URLSearchParams();
+  body.set(TRACK_FIELDS.tech, getTechName());
+  body.set(TRACK_FIELDS.event, "punch " + word + " @ " + stamp);
+  body.set(TRACK_FIELDS.version, APP_VERSION);
+  const say = (t) => { const el = document.querySelector(".punch-overlay .punch-net"); if (el) el.textContent = t; };
+  fetch(TRACK_URL, { method: "POST", mode: "no-cors", body })
+    .then(() => say("Sent to the office."), () => say("NOT SENT - this phone could not save it. Tell the office this time."));
+}
+function readClockCopies() {
+  try { const l = JSON.parse(localStorage.getItem(CLOCK_COPY_KEY) || "[]"); return Array.isArray(l) ? l : []; } catch (e) { return []; }
+}
+function keepClockCopy(word, now, stamp) {
+  safeSet(CLOCK_COPY_KEY, readClockCopies().concat({ k: word, t: now.getTime(), s: stamp }).slice(-8));
+  setTimeout(sendClockCopies, 150000);
+}
+function sendClockCopies() {
+  if (!navigator.onLine || !getTechName()) return;
+  const list = readClockCopies();
+  let changed = false;
+  for (const c of list) {
+    const age = Date.now() - c.t;
+    if (c.done || age < 120000 || readTrackQueue().some((q) => q.t === c.s && q.e === "punch " + c.k)) continue;
+    if (age > 5 * 86400000 || trackEvent("clock copy " + c.k, c.s)) { c.done = 1; changed = true; }
+  }
+  if (changed) safeSet(CLOCK_COPY_KEY, list);
+}
+// clocked in on an earlier day and never out: over 16 h ago, or 8+ h ago and it is past 5 AM (a night call still open at
+// 1 AM is not forgotten)
+function clockForgotten(c) {
+  if (!c || c.k !== "in" || !(c.t > 0) || vacIso(new Date(c.t)) === vacIso(new Date())) return false;
+  const age = Date.now() - c.t;
+  return age >= 16 * 3600000 || (age >= 8 * 3600000 && new Date().getHours() >= 5);
+}
+function noteMissedClockOut() {
+  try {
+    const c = JSON.parse(localStorage.getItem(CLOCK_KEY) || "null");
+    if (!clockForgotten(c)) return;
+    localStorage.removeItem(CLOCK_KEY);
+    if (Date.now() - c.t < 7 * 86400000) localStorage.setItem(CLOCK_MISSED_KEY, String(c.t));
+  } catch (e) {}
+}
+let missedTimer = 0;
+function showMissedClockOut() {
+  clearTimeout(missedTimer);
+  let t = 0;
+  try { t = Number(localStorage.getItem(CLOCK_MISSED_KEY)) || 0; } catch (e) {}
+  if (!t || document.hidden) return;                    // coming back to the app calls this again
+  const name = getTechName();
+  if (!name || !NO_LUNCH_TECHS.includes(techPerson(name)) || deviceLockedAs() || isBlockedTech(name)) return;
+  // wait for the name picker, a clock in screen or the holiday screen to go away first
+  if (document.querySelector(".tech-picker-overlay, #holidayScreen")) { missedTimer = setTimeout(showMissedClockOut, 1500); return; }
+  const d = new Date(t), y = new Date();
+  y.setDate(y.getDate() - 1);
+  const when = vacIso(d) === vacIso(y) ? "yesterday" : d.toLocaleDateString([], { weekday: "long" });
+  const ov = document.createElement("div");
+  ov.className = "tech-picker-overlay punch-overlay missed-overlay";
+  ov.innerHTML =
+    `<div class="tech-picker">
+      <h2>You didn't clock out ${when}</h2>
+      <p>You clocked in at ${clockTime(t)} and there is no clock out after it on this phone. Tell the office what time you finished.</p>
+      <p>Tap Clock out when your last job is done.</p>
+      <button type="button" class="tech-name-btn punch-ok">OK</button>
+    </div>`;
+  document.body.appendChild(ov);
+  ov.querySelector(".punch-ok").onclick = () => {
+    try { localStorage.removeItem(CLOCK_MISSED_KEY); } catch (e) {}
+    ov.remove();
+    trackEvent("missed clock out reminder seen");
+  };
 }
 // v606 Clock in / Clock out pills (Andy 2026-12-28: "lets add clock in and clock out pills to same screen as no lunch on
 // app"). Same techs as No lunch. They log the same "punch in" / "punch out" rows as the shop signs (queued with their own
@@ -17810,6 +17902,7 @@ function clockState() {
   try {
     const c = JSON.parse(localStorage.getItem(CLOCK_KEY) || "null");
     if (!c || (c.k !== "in" && c.k !== "out") || !(c.t > 0)) return null;
+    if (clockForgotten(c)) return null;
     const age = Date.now() - c.t;
     const today = vacIso(new Date(c.t)) === vacIso(new Date());
     if (today || (c.k === "in" && age >= 0 && age < 16 * 3600000)) return c;
@@ -17868,7 +17961,10 @@ function noLunchToday() {
 }
 function noLunchSent() { try { return localStorage.getItem(NO_LUNCH_KEY) === noLunchToday(); } catch (e) { return false; } }
 function refreshNoLunch() {
+  noteMissedClockOut();
   refreshClock();
+  showMissedClockOut();
+  sendClockCopies();
   const b = document.getElementById("noLunchBtn");
   if (!b) return;
   const name = getTechName();

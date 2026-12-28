@@ -2467,6 +2467,7 @@ body.inv-cam-open { overflow: hidden; }
 .no-lunch-btn.hidden{display:none}
 .no-lunch-btn.no-lunch-sent{border-color:#1f7a3a;background:#eaf6ee;color:#1f5f30}
 .punch-overlay.no-lunch-overlay{background:#C4622D}
+.punch-overlay.missed-overlay{background:#C4622D}
 .no-lunch-overlay .punch-check{background:#C4622D}
 .no-lunch-overlay .no-lunch-cancel{width:100%;background:transparent;color:#003A70;border:1px solid #003A70;margin-top:8px}
 
