@@ -17230,7 +17230,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v605";
+const APP_VERSION = "v606";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
@@ -17774,8 +17774,14 @@ function punchFromScan() {
   const who = getTechName();
   if (!who) return;                      // the name picker is up; its finish() calls this again (hash kept for it)
   try { history.replaceState(history.state, "", location.pathname + location.search); } catch (e) {}
+  logPunch(out);
+}
+// v606: one place logs a clock in / clock out, from the shop signs and from the two pills on the home screen.
+function logPunch(out) {
+  const who = getTechName();
   const now = new Date();
   trackEvent(out ? "punch out" : "punch in");
+  try { localStorage.setItem(CLOCK_KEY, JSON.stringify({ k: out ? "out" : "in", t: now.getTime() })); } catch (e) {}
   const old = document.querySelector(".punch-overlay");
   if (old) old.remove();
   const time = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -17795,6 +17801,60 @@ function punchFromScan() {
   ov.querySelector(".punch-ok").onclick = () => ov.remove();
   refreshNoLunch();
 }
+// v606 Clock in / Clock out pills (Andy 2026-12-28: "lets add clock in and clock out pills to same screen as no lunch on
+// app"). Same techs as No lunch. They log the same "punch in" / "punch out" rows as the shop signs (queued with their own
+// time with no signal). The pill shows the last tap; it clears on a new day (a call past midnight can still be closed
+// for 16 h). Where he was comes from the truck GPS on the time sheet - the phone's location is not read.
+const CLOCK_KEY = "bfc-clock";
+function clockState() {
+  try {
+    const c = JSON.parse(localStorage.getItem(CLOCK_KEY) || "null");
+    if (!c || (c.k !== "in" && c.k !== "out") || !(c.t > 0)) return null;
+    const age = Date.now() - c.t;
+    const today = vacIso(new Date(c.t)) === vacIso(new Date());
+    if (today || (c.k === "in" && age >= 0 && age < 16 * 3600000)) return c;
+  } catch (e) {}
+  return null;
+}
+function clockTime(t) { return new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
+function refreshClock() {
+  const row = document.getElementById("clockPills");
+  if (!row) return;
+  const name = getTechName();
+  const show = !!name && NO_LUNCH_TECHS.includes(techPerson(name)) && !(deviceLockedAs() || isBlockedTech(name));
+  row.classList.toggle("hidden", !show);
+  const c = clockState();
+  const i = document.getElementById("clockInBtn"), o = document.getElementById("clockOutBtn");
+  const isIn = !!c && c.k === "in", isOut = !!c && c.k === "out";
+  i.classList.toggle("clock-on", isIn);
+  o.classList.toggle("clock-on", isOut);
+  i.innerHTML = isIn ? `&#10003; Clocked in<span>${clockTime(c.t)}</span>` : "Clock in";
+  o.innerHTML = isOut ? `&#10003; Clocked out<span>${clockTime(c.t)}</span>` : "Clock out";
+}
+function clockDialog(out) {
+  const c = clockState();
+  const again = !!c && c.k === (out ? "out" : "in");
+  const old = document.querySelector(".punch-overlay");
+  if (old) old.remove();
+  const word = out ? "out" : "in";
+  const ov = document.createElement("div");
+  ov.className = "tech-picker-overlay punch-overlay clock-overlay" + (out ? " punch-out" : "");
+  ov.innerHTML =
+    `<div class="tech-picker">
+      <h2>${again ? `You already clocked ${word} at ${clockTime(c.t)}` : `Clock ${word} now?`}</h2>
+      <p>${again ? (out ? "Clock out again only if you kept working after that." : "Clock in again only if you are starting a new call.")
+        : (out ? "Tap when your last job is done or when you leave the shop." : "Tap when you start work.")}</p>
+      <button type="button" class="tech-name-btn punch-ok clock-yes">${again ? `Clock ${word} again` : `Yes, clock ${word}`}</button>
+      <button type="button" class="tech-name-btn no-lunch-cancel">${again ? "Close" : "Cancel"}</button>
+    </div>`;
+  document.body.appendChild(ov);
+  ov.querySelector(".no-lunch-cancel").onclick = () => ov.remove();
+  ov.querySelector(".clock-yes").onclick = () => logPunch(out);
+}
+document.addEventListener("click", (ev) => {
+  const b = ev.target && ev.target.closest && ev.target.closest("#clockInBtn, #clockOutBtn");
+  if (b) clockDialog(b.id === "clockOutBtn");
+});
 // v580 No lunch button (Andy 2026-12-17: "lets put a button on there phone app to hit when they do not take a lunch
 // so we can add back the 30 min"). Home screen, service techs only (the time sheet's 10 + Andy for testing). Logs
 // "no lunch @ <phone time>" through the usage log (queued with its own time with no signal, like the clock-in scan).
@@ -17808,6 +17868,7 @@ function noLunchToday() {
 }
 function noLunchSent() { try { return localStorage.getItem(NO_LUNCH_KEY) === noLunchToday(); } catch (e) { return false; } }
 function refreshNoLunch() {
+  refreshClock();
   const b = document.getElementById("noLunchBtn");
   if (!b) return;
   const name = getTechName();

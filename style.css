@@ -2450,6 +2450,17 @@ body.inv-cam-open { overflow: hidden; }
 .punch-overlay.punch-out { background: var(--navy, #003A70); }
 .punch-out .punch-check { background: #C4622D; }
 
+/* v606 Clock in / Clock out pills (Andy 2026-12-28) */
+.clock-pills{display:flex;gap:10px;margin:8px 14px 10px}
+.clock-pills.hidden{display:none}
+.clock-pill{flex:1 1 0;min-width:0;min-height:56px;padding:8px 10px;border-radius:999px;border:2px solid #1f7a3a;background:#1f7a3a;color:#fff;
+  font-size:18px;font-weight:800;line-height:1.2;text-align:center;cursor:pointer}
+.clock-out-pill{border-color:#003A70;background:#003A70}
+.clock-pill span{display:block;font-size:14px;font-weight:700}
+.clock-pill.clock-on{background:#eaf6ee;color:#1f5f30;border-color:#1f7a3a}
+.clock-out-pill.clock-on{background:#eef3f9;color:#003A70;border-color:#003A70}
+.clock-overlay .no-lunch-cancel{width:100%;background:transparent;color:#003A70;border:1px solid #003A70;margin-top:8px}
+
 /* v580 No lunch button (Andy 2026-12-17) */
 .no-lunch-btn{display:block;width:100%;margin:8px 0 12px;padding:12px 14px;border:2px solid #C4622D;border-radius:12px;
   background:#fff7f1;color:#8a3b12;font-size:16px;font-weight:700;text-align:center;cursor:pointer}
