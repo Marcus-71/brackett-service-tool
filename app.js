@@ -17230,7 +17230,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v608";
+const APP_VERSION = "v609";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
@@ -17781,7 +17781,7 @@ function punchFromScan() {
 // v606: one place logs a clock in / clock out, from the shop signs and from the two pills on the home screen.
 function logPunch(out) {
   const who = getTechName();
-  const now = new Date(), word = out ? "out" : "in", stamp = now.toLocaleString();
+  const now = new Date(), word = out ? "out" : "in", stamp = shopStamp(now);
   noteMissedClockOut();
   const saved = trackEvent("punch " + word, stamp);
   if (saved) keepClockCopy(word, now, stamp); else sendClockNow(word, stamp);
@@ -17809,6 +17809,11 @@ function logPunch(out) {
 // v608 (Andy 2026-12-28: "Add both"): "Sent" is shown only once the tap has left the phone, every tap is sent a second
 // time later as "clock copy in" / "clock copy out" with the SAME time (the time sheet uses the copy only when the first
 // one never arrived), and a clock in with no clock out is brought up the next morning.
+// v609: clock and lunch taps are stamped in shop (Central) time whatever zone the phone is on (Dustin lives on Eastern time);
+// the time sheet no longer shifts rows from v609 on.
+function shopStamp(d) {
+  try { return d.toLocaleString("en-US", { timeZone: "America/Chicago" }); } catch (e) { return d.toLocaleString(); }
+}
 const CLOCK_SAVED_TEXT = "No signal - saved with this time and sent when you have signal.";
 const CLOCK_COPY_KEY = "bfc-clock-copies", CLOCK_MISSED_KEY = "bfc-clock-missed";
 function showClockSent(el, name, stamp) {
@@ -17845,16 +17850,20 @@ function sendClockCopies() {
   for (const c of list) {
     const age = Date.now() - c.t;
     if (c.done || age < 120000 || readTrackQueue().some((q) => q.t === c.s && q.e === "punch " + c.k)) continue;
-    if (age > 5 * 86400000 || trackEvent("clock copy " + c.k, c.s)) { c.done = 1; changed = true; }
+    // v609: a second copy an hour or more after the first (a wifi sign-in page can swallow two sends minutes apart)
+    if (c.at && Date.now() - c.at < 3600000) continue;
+    if (age > 5 * 86400000) { c.done = 1; changed = true; continue; }
+    if (trackEvent("clock copy " + c.k, c.s)) { if (c.at) c.done = 1; c.at = Date.now(); changed = true; }
   }
   if (changed) safeSet(CLOCK_COPY_KEY, list);
 }
-// clocked in on an earlier day and never out: over 16 h ago, or 8+ h ago and it is past 5 AM (a night call still open at
-// 1 AM is not forgotten)
+// clocked in and never out: over 16 h ago, or a night call / an earlier day, 5+ h ago and it is past 5 AM (a night call still
+// open at 1 AM is not forgotten)
 function clockForgotten(c) {
-  if (!c || c.k !== "in" || !(c.t > 0) || vacIso(new Date(c.t)) === vacIso(new Date())) return false;
+  if (!c || c.k !== "in" || !(c.t > 0)) return false;
+  if (vacIso(new Date(c.t)) === vacIso(new Date()) && new Date(c.t).getHours() >= 5) return false;
   const age = Date.now() - c.t;
-  return age >= 16 * 3600000 || (age >= 8 * 3600000 && new Date().getHours() >= 5);
+  return age >= 16 * 3600000 || (age >= 5 * 3600000 && new Date().getHours() >= 5);
 }
 function noteMissedClockOut() {
   try {
@@ -17876,14 +17885,15 @@ function showMissedClockOut() {
   if (document.querySelector(".tech-picker-overlay, #holidayScreen")) { missedTimer = setTimeout(showMissedClockOut, 1500); return; }
   const d = new Date(t), y = new Date();
   y.setDate(y.getDate() - 1);
-  const when = vacIso(d) === vacIso(y) ? "yesterday" : d.toLocaleDateString([], { weekday: "long" });
+  const night = d.getHours() >= 17 || d.getHours() < 5;
+  const when = night && Date.now() - t < 24 * 3600000 ? "last night" : vacIso(d) === vacIso(y) ? "yesterday" : d.toLocaleDateString([], { weekday: "long" });
   const ov = document.createElement("div");
   ov.className = "tech-picker-overlay punch-overlay missed-overlay";
   ov.innerHTML =
     `<div class="tech-picker">
       <h2>You didn't clock out ${when}</h2>
       <p>You clocked in at ${clockTime(t)} and there is no clock out after it on this phone. Tell the office what time you finished.</p>
-      <p>Tap Clock out when your last job is done.</p>
+      <p>If you clocked out on another phone or pad, just tap OK.</p>
       <button type="button" class="tech-name-btn punch-ok">OK</button>
     </div>`;
   document.body.appendChild(ov);
@@ -17990,7 +18000,7 @@ function noLunchDialog() {
   document.body.appendChild(ov);
   ov.querySelector(".no-lunch-cancel").onclick = () => ov.remove();
   ov.querySelector(".no-lunch-yes").onclick = () => {
-    trackEvent(sent ? "lunch taken" : "no lunch");
+    trackEvent(sent ? "lunch taken" : "no lunch", shopStamp(new Date()));
     try { if (sent) localStorage.removeItem(NO_LUNCH_KEY); else localStorage.setItem(NO_LUNCH_KEY, noLunchToday()); } catch (e) {}
     refreshNoLunch();
     const time = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
