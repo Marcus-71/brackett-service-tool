@@ -11813,16 +11813,16 @@ const UNIT_SCENARIOS = [
   "title": "No heat, display dark, rapid flash or btL - 59SP6C",
   "summary": "Start of the manual's troubleshooting chart: power, door switch, transformer, polarity, then read the 3-digit code.",
   "steps": [
-   "btL on the 3-digit display: cycle power. Still btL = replace the control board.",
-   "Status light off: the light (not the 3-digit display) stays off for 1 minute after MENU or NEXT is pressed, so wait. Then check 115V at L1 and L2. No 115V: is the door switch closed? Is 115V reaching the switch? Is the breaker closed? 115V at the switch but nothing past it = replace the door switch. Breaker closed but no 115V at the switch = check the wire from the breaker to the furnace.",
+   "btL on the 3-digit display for more than 5 minutes: cycle power. Still btL = replace the control board. otA = new software is installing: do not cut power until it finishes.",
+   "Status light off: the light (not the 3-digit display) stays off for 1 minute after MENU or NEXT is pressed, so wait. Then check 115V at L1 and L2. No 115V: is the door switch closed? Is 115V reaching the switch? Is the breaker on? 115V at the switch but nothing past it = replace the door switch. Breaker on but no 115V at the switch = turn the breaker OFF, then check the wire from the breaker to the furnace.",
    "115V present: check 24V at SEC-1 and SEC-2. No 24V = replace the transformer. 24V present but light still off = replace the furnace control.",
-   "Light flashing rapidly with no pause = code 10.1, line voltage polarity reversed - the furnace will not run. Check 115V polarity at each junction; on twinned furnaces also check the 24V transformer phasing.",
+   "Light flashing rapidly with no pause = code 10.1, line voltage polarity reversed - the furnace will not heat. Check 115V polarity at each junction; on twinned furnaces also check the 24V transformer phasing.",
    "24.1 = the 3A automotive fuse on the control is blown by a short in the 24V wiring, including thermostat leads. Disconnect the thermostat leads to find the short and replace only with a 3A fuse.",
    "Read codes: only the major code (first 2 digits) flashes through the sight glass - short flashes then long flashes. Take the door off and hold the door switch to see the full code. MENU to FLt, then NEXT steps through the last 7 codes, newest first ('non' = none). There must be no thermostat call and the blower off-delay must be finished. Codes erase after 72 hours of powered operation; CLr clears them.",
-   "No code and no response to W, Y or G: check 24V at those thermostat terminals on the control. No 24V = thermostat or cable. 24V there: disconnect the thermostat wires and try a jumper - works on the jumper = the thermostat is not compatible (ballast resistor, connect Com24V, or replace it); still fails = replace the control.",
-   "New control board: it must be programmed (service app or super plug) with the program number on the rating plate before the furnace will run. Never use a different number."
+   "No code and no response to W, Y or G: check 24V at those thermostat terminals on the control. No 24V = thermostat or cable. 24V there: take the thermostat wires off the control and jumper R to W, G or Y/Y1 TSTAT (not Y/Y1 OUT; never R to C). Below 70 F outside, turn the outdoor unit's breaker off before jumping Y. Works on the jumper = the thermostat is not compatible (add a ballast resistor, run the 24V common (Com24V) wire to the thermostat, or replace it); still fails = replace the control.",
+   "New control board: it must be programmed (service app or super plug) with the program number on the rating plate before the furnace will run. Never use a different number. With the phone app, take 115V power off the board first."
   ],
-  "safety": "Shock hazard: hold the door switch by hand only while reading the display - never tape or jumper it. Keep the other hand off bare terminals.",
+  "safety": "Shock hazard: hold the door switch by hand only while testing - never tape or jumper it. Keep the other hand off bare terminals. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs.",
   "manual": "carrier-59sp6c-furnace-01si",
   "pages": [
    66,
@@ -11831,9 +11831,12 @@ const UNIT_SCENARIOS = [
    58,
    51,
    49,
-   50
+   50,
+   59,
+   60,
+   64
   ],
-  "source": "59SP6C Single-Stage Non-Communicating 25-Speed ECM Multipoise Condensing Gas Furnace with InteliSense - Installation, Start-up, Operating and Service and Maintenance Instructions (59SP6C-01SI, Ed. 12/26), p.66, p.67, p.68, p.58, p.51, p.49, p.50",
+  "source": "59SP6C Single-Stage Non-Communicating 25-Speed ECM Multipoise Condensing Gas Furnace with InteliSense - Installation, Start-up, Operating and Service and Maintenance Instructions (59SP6C-01SI, Ed. 12/26), p.66, p.67, p.68, p.58, p.51, p.49, p.50, p.59, p.60, p.64",
   "confidence": "manual"
  },
  {
@@ -11846,25 +11849,30 @@ const UNIT_SCENARIOS = [
   "steps": [
    "Sequence: control checks the pressure switch contacts (LPS and HPS) are open and starts the inducer. When the collector box switch (LPS) closes, HUM gets 24V and a 15-second prepurge runs. Then the hot surface igniter warms up for 17 seconds.",
    "The gas valve opens; 5 seconds later a 2-second flame-proving period starts. No flame = up to 3 more trials, then 14.1 ignition lockout. It resets by itself after 3 hours, or by cutting 115V, or by breaking 24V at SEC1 / SEC2 (not at W, G or R).",
-   "34.1 check list: low inlet gas pressure, control ground continuity, manual shut-off valve, green/yellow wire connected to the burner box screw, flame sensor not grounded or touching the casing. Natural gas inlet pressure: 4.5 to 13.6 in. w.c.",
+   "34.1 check list: low inlet gas pressure, control ground continuity, manual shut-off valve, green/yellow wire connected to the burner box screw, flame sensor not grounded or touching the casing. Natural gas inlet pressure, burners lit: 4.5 to 13.6 in. w.c.",
    "Pull the R wire (the display must read idL, no W, Y or G call) and run the component test (MENU to tSt, then Ct). Does the igniter glow orange/white by the end of the 15-second warm-up?",
-   "No glow: unplug the igniter harness and run the test again - check 115V between pin 1 and NEUTRAL-L2 on the control for the 15 seconds. No 115V = replace the control. 115V there = check the harness and igniter for continuity and replace the bad part.",
-   "Glows: put R back, call for heat, meter across the gas valve. No 24V = check connections, then replace the control. 24V but no gas = make sure every gas valve is on, then replace the valve. Gas but no light = flame carryover / rough ignition, low inlet pressure, firing rate, blocked or wrong carry-over gap (.045 in. nominal).",
-   "21.1 = 24V on the gas valve when there should be none: turn power off, wait 5 minutes, retry. Check for a stuck-closed gas valve relay on the control or a mis-wire / short on the gas valve wire.",
-   "New control board: it must be programmed (service app or super plug) with the program number on the rating plate before the furnace will run. Never use a different number."
+   "No glow: 115V power off, unplug the igniter harness from the control board, power back on and run the test again. Check for 115V between pin 1 and NEUTRAL-L2 on the control during the 15 seconds (live 115V - probes only). No 115V = replace the control. 115V there = power off, check the harness and igniter for continuity and replace the bad part. Igniter cold (gas and power off, room temperature): 40 to 70 ohms.",
+   "Glows: put R back, call for heat, meter across the gas valve. The valve only gets 24V after the 15-second prepurge and the 17-second warm-up, and only for about 7 seconds if no flame proves, so watch the meter the whole time. No 24V = check connections, then replace the control. 24V but no gas = make sure every gas valve is on, then replace the valve. Gas but no light = flame carryover / rough ignition, low inlet pressure, firing rate, blocked or wrong carry-over gap (.045 in. nominal).",
+   "21.1 = 24V on the gas valve when there should be none: turn power off, wait 5 minutes, retry. Check for a stuck-closed gas valve relay on the control or a mis-wire / short on the gas valve wire. Our advice: shut the manual gas valve while you check.",
+   "New control board: it must be programmed (service app or super plug) with the program number on the rating plate before the furnace will run. Never use a different number. With the phone app, take 115V power off the board first."
   ],
-  "safety": "Shock hazard: hold the door switch by hand only, never tape it, and keep off bare terminals. Never look for gas leaks with a flame - use soap solution.",
+  "safety": "Shock hazard: hold the door switch by hand only while testing - never tape or jumper it. Keep the other hand off bare terminals. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs. After any gas pressure check, close the pressure tap (tighten its screw or refit its plug), then check for leaks with soap solution, never a flame.",
   "manual": "carrier-59sp6c-furnace-01si",
   "pages": [
    68,
    64,
    67,
-   50,
+   51,
    52,
+   50,
+   61,
    55,
-   61
+   48,
+   54,
+   58,
+   59
   ],
-  "source": "59SP6C Single-Stage Non-Communicating 25-Speed ECM Multipoise Condensing Gas Furnace with InteliSense - Installation, Start-up, Operating and Service and Maintenance Instructions (59SP6C-01SI, Ed. 12/26), p.68, p.64, p.67, p.50, p.52, p.55, p.61",
+  "source": "59SP6C Single-Stage Non-Communicating 25-Speed ECM Multipoise Condensing Gas Furnace with InteliSense - Installation, Start-up, Operating and Service and Maintenance Instructions (59SP6C-01SI, Ed. 12/26), p.68, p.64, p.67, p.51, p.52, p.50, p.61, p.55, p.48, p.54, p.58, p.59",
   "confidence": "manual"
  },
  {
@@ -11878,18 +11886,23 @@ const UNIT_SCENARIOS = [
    "34.2 = flame lost after it was proven, before the heating blower came on. 34.3 = flame lost after the blower on-delay.",
    "14.2 = flame lost 3 times after 70 seconds of heating. 14.3 = lockout after 7 flame losses in one heat call. Check manifold pressure and gas firing rate and look for inlet pressure dropping (fluctuating) while it runs.",
    "Burners light but don't stay on: call for heat again and read the flame sensor DC microamps during trial for ignition.",
-   "Below 0.5 microamps: power and gas off, clean the flame sensor with 0000 fine steel wool (no sandpaper or emery cloth), then read again. Nominal is 4.0 to 6.0 microamps. Still low = replace the electrode (flame sensor).",
+   "Below 0.5 microamps: power and gas off, clean the flame sensor with 0000 fine steel wool (no sandpaper or emery cloth), then read again. Nominal is 4.0 to 6.0 microamps. Not near that after cleaning = replace the electrode (flame sensor).",
    "0.5 microamps or higher: check the connections and retry. Near 4.0 - 6.0 and the burners still won't stay on = replace the control, and program the new one with the program number on the rating plate.",
-   "22.1 false flame = flame proven while the gas valve is off; the inducer runs until it clears. Check for a stuck-open or leaking gas valve."
+   "22.1 false flame = flame proven while the gas valve is off; the inducer runs until it clears. Check for a stuck-open or leaking gas valve. Our advice: shut the manual gas valve while you check."
   ],
+  "safety": "Shock hazard: hold the door switch by hand only while testing - never tape or jumper it. Keep the other hand off bare terminals. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs. After any gas pressure check, close the pressure tap (tighten its screw or refit its plug), then check for leaks with soap solution, never a flame.",
   "manual": "carrier-59sp6c-furnace-01si",
   "pages": [
    68,
    67,
    61,
-   50
+   64,
+   50,
+   55,
+   58,
+   59
   ],
-  "source": "59SP6C Single-Stage Non-Communicating 25-Speed ECM Multipoise Condensing Gas Furnace with InteliSense - Installation, Start-up, Operating and Service and Maintenance Instructions (59SP6C-01SI, Ed. 12/26), p.68, p.67, p.61, p.50",
+  "source": "59SP6C Single-Stage Non-Communicating 25-Speed ECM Multipoise Condensing Gas Furnace with InteliSense - Installation, Start-up, Operating and Service and Maintenance Instructions (59SP6C-01SI, Ed. 12/26), p.68, p.67, p.61, p.64, p.50, p.55, p.58, p.59",
   "confidence": "manual"
  },
  {
@@ -11901,22 +11914,26 @@ const UNIT_SCENARIOS = [
   "summary": "The manual's pressure switch codes, check list and switch test.",
   "steps": [
    "Two switches: LPS on the collector box must close for the 15-second prepurge to start. HPS on the inducer housing is ignored until 1 minute after the gas valve closes.",
-   "32.1 = main switch (LPS) open more than 5 minutes or reopened: the inducer shuts off for 15 minutes before it retries. 31.2 = HPS did not close within 1 minute after the gas valve closed, or reopened. 31.3 = secondary switch lockout after three trials.",
-   "Check list for these codes: vent sizing, low inducer voltage (115V), low inlet gas pressure (if an LGPS is used), combustion air, disconnected or blocked pressure tubing, bad inducer motor, bad pressure switch, wind, restricted vent, restricted or blocked condensate drainage.",
+   "32.1 = main switch (LPS) open. If it is open more than 5 minutes or has reopened, the inducer shuts off for 15 minutes before it retries. 31.2 = HPS did not close within 1 minute after the gas valve closed, or reopened. 31.3 = secondary switch lockout after three trials.",
+   "Check list for these codes: vent sizing, low inducer voltage (115V), low inlet gas pressure (if an LGPS is used), combustion air, disconnected or blocked pressure tubing, bad inducer motor, bad pressure switch, wind, restricted vent, restricted or blocked condensate drainage. Never blow into a tube that is still connected to the switch.",
    "23.1 = main switch stuck closed, 23.2 = secondary switch stuck closed: look for a blocked pressure tube or a switch stuck closed. 14.4 = lockout after 7 pressure switch open events in one heat call.",
-   "Prove the switch: power off, unplug the inducer motor leads, power on, call for heat, wait 1 minute. The igniter must NOT glow. If it glows, shut the furnace down right away and find out why the switch did not work. Note: the start-up text says the light flashes 32.2 here, but the service label and chart have no 32.2 - the open main switch is listed as 32.1.",
+   "Prove the switch: power off, unplug the inducer motor leads, power on, call for heat, wait 1 minute. The igniter must NOT glow. If it glows, shut the furnace down right away and find out why the switch did not work. Note: the safety check text says the light flashes 32.2 here, but the service label and chart have no 32.2 - the open main switch is listed as 32.1.",
    "Then turn 115V power off, reconnect the inducer wires, put the door back on and turn power on. The blower runs 90 seconds before the heat call starts again, then it should light normally."
   ],
+  "safety": "Never bypass or jumper the pressure switch, limit, rollout switch or any other safety control. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs.",
   "manual": "carrier-59sp6c-furnace-01si",
   "pages": [
    67,
    68,
    64,
    57,
+   51,
+   4,
+   62,
    58,
-   51
+   59
   ],
-  "source": "59SP6C Single-Stage Non-Communicating 25-Speed ECM Multipoise Condensing Gas Furnace with InteliSense - Installation, Start-up, Operating and Service and Maintenance Instructions (59SP6C-01SI, Ed. 12/26), p.67, p.68, p.64, p.57, p.58, p.51",
+  "source": "59SP6C Single-Stage Non-Communicating 25-Speed ECM Multipoise Condensing Gas Furnace with InteliSense - Installation, Start-up, Operating and Service and Maintenance Instructions (59SP6C-01SI, Ed. 12/26), p.67, p.68, p.64, p.57, p.51, p.4, p.62, p.58, p.59",
   "confidence": "manual"
  },
  {
@@ -11928,20 +11945,30 @@ const UNIT_SCENARIOS = [
   "summary": "Limit / rollout codes and how the manual says to set the rise.",
   "steps": [
    "33.1 = a switch opened in the main limit circuit (limit, draft safeguard, flame rollout, or the blocked vent shutoff switch of a chimney adapter kit). The blower runs 4 minutes or until the switch remakes, whichever is longer. Open longer than 3 minutes = 13.1 lockout, auto-reset after 3 hours.",
-   "The flame rollout switch and the blocked vent shutoff switch (BVSS) are manual reset. Correct the cause before resetting (combustion air, gas pressure setting, burner or orifice position, venting) - never jumper the rollout switch.",
+   "The flame rollout switch and the blocked vent shutoff switch (BVSS) are manual reset. Before resetting the rollout switch, correct the cause: combustion air, gas pressure setting, burner or orifice position, or venting. Our advice: find out why a BVSS opened before resetting it.",
    "33.1 check list: dirty filter or restricted ducts, loose blower wheel, bad switch or connections, bad blower motor or capacitor, wrong gas input.",
    "Rise must be inside the range on the rating plate; aim for the middle or slightly above. Measure with the blower door ON - readings with it off are wrong.",
-   "Rise out of range: check gas input, altitude derate, and duct static over 0.50 in. w.c. Raise blower speed (Ht menu) to lower the rise, lower the speed to raise it.",
+   "Rise out of range: check gas input, altitude derate, and duct static over 0.50 in. w.c. Raise blower speed (Ht menu) to lower the rise, lower the speed to raise it. Stay within the Ht settings the manual allows for that furnace size.",
+   "R-454B system: do not set Ht below the minimum dissipation airflow for the total system charge (table in the manual). Check the high cooling airflow too, then run the A2L test.",
    "Prove the limit: run at least 5 minutes, slowly block the return with cardboard until the limit trips, unblock it - burners relight when it cools. If the limit does not trip, find out why and fix it before leaving the furnace running."
   ],
+  "safety": "Never bypass or jumper the pressure switch, limit, rollout switch or any other safety control. Shock hazard: hold the door switch by hand only while testing - never tape or jumper it. Keep the other hand off bare terminals. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs. After any gas pressure check, close the pressure tap (tighten its screw or refit its plug), then check for leaks with soap solution, never a flame.",
   "manual": "carrier-59sp6c-furnace-01si",
   "pages": [
    67,
    57,
    51,
-   49
+   49,
+   52,
+   4,
+   55,
+   48,
+   54,
+   61,
+   58,
+   59
   ],
-  "source": "59SP6C Single-Stage Non-Communicating 25-Speed ECM Multipoise Condensing Gas Furnace with InteliSense - Installation, Start-up, Operating and Service and Maintenance Instructions (59SP6C-01SI, Ed. 12/26), p.67, p.57, p.51, p.49",
+  "source": "59SP6C Single-Stage Non-Communicating 25-Speed ECM Multipoise Condensing Gas Furnace with InteliSense - Installation, Start-up, Operating and Service and Maintenance Instructions (59SP6C-01SI, Ed. 12/26), p.67, p.57, p.51, p.49, p.52, p.4, p.55, p.48, p.54, p.61, p.58, p.59",
   "confidence": "manual"
  },
  {
@@ -11955,21 +11982,28 @@ const UNIT_SCENARIOS = [
    "15.1 = blower rpm lockout (no blower rpm seen): heating and cooling are locked out for 3 hours. In cooling, if the blower is not confirmed running within 30 seconds the control opens Y/Y1 OUT so the outdoor unit can't run. Check blower wire connections and the blower motor.",
    "41.1 = no blower rpm at start-up, 41.2 = rpm lost while running: loose blower wires or a failed blower motor.",
    "45.1 / 45.2 / 45.3 = control failure (flame circuit / memory, gas valve relay won't close, EEPROM). Cycle power; if 45 comes back, replace the control.",
-   "25.x = program problem: 25.1 no program, 25.2 corrupted program (reprogram with the service app or a super plug), 25.4 running on the backup program, 25.5 installer settings corrupted (reselect them), 25.6 wrong program, 25.3 twinned furnaces with different program numbers - the main unit won't run. No heat with 25.1, 25.2 or 25.6. 25.7 = non-condensing program in a condensing furnace. Reprogram with the program number on the rating plate; replace the control if it stays; the new one needs the same number put in before it will run.",
+   "25.x = program problem. No heat with 25.1 (no program), 25.2 (corrupted program) or 25.6 (wrong program). 25.3 = twinned furnaces with different program numbers; the main unit won't run. 25.4 = running on the backup program; it still works normally. 25.5 = installer settings corrupted; it runs on default settings until you reselect them. 25.7 = non-condensing program in a condensing furnace.",
+   "Fix for 25.1, 25.2, 25.4, 25.5, 25.6 and 25.7: reprogram with the service app or a super plug, using the program number on the rating plate (25.5: try reselecting the installer settings first). Replace the control if the code stays; the new one needs the same number put in before it will run. 25.3: twinned furnaces must be identical (same program number) - check both rating plates; never force a different number into one to make them match.",
    "27.x = super plug program missing or bad: remove the plug and retry, then try a different super plug, then replace the control.",
-   "12.1 after a power loss: with the refrigerant setting (rEF) on A2L, the sensor has to warm up first - the light goes solid when it is ready. A heat call before that shows 12.1 and runs the blower alone for 90 seconds, then it heats normally. With SyS or OFF set, 12.1 and the same 90-second blower run start 2 seconds after power returns if there is still a heat call.",
-   "52.1 / 52.2 = supply air sensor (SAT) open / shorted, 53.1 / 53.2 = return air sensor (RAT) open / shorted: check the connection at the board and the sensor wires.",
+   "12.1 = heat call present at power-up, or the heat call dropped during the blower on-delay: normal operation, not a failed part. The blower runs alone for 90 seconds, then the furnace responds normally. With the refrigerant setting (rEF) on A2L the sensor also has to warm up after power returns; the light goes solid when it is ready. With SyS or OFF, the 90-second run starts 2 seconds after power returns if there is still a heat call.",
+   "52.1 / 52.2 = supply air sensor (SAT) open / shorted; it comes with the furnace but is installed in the field. 53.1 / 53.2 = return air sensor (RAT) open / shorted; it is factory installed. Check the connection at the board, the wires and the sensor.",
    "19.1 / 19.2 = lost communication with the thermostat or outdoor unit (only after it has talked once): check the R and Y wires at the control and the thermostat."
   ],
+  "safety": "Shock hazard: hold the door switch by hand only while testing - never tape or jumper it. Keep the other hand off bare terminals. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs.",
   "manual": "carrier-59sp6c-furnace-01si",
   "pages": [
    67,
    68,
    64,
    63,
-   50
+   51,
+   50,
+   25,
+   26,
+   58,
+   59
   ],
-  "source": "59SP6C Single-Stage Non-Communicating 25-Speed ECM Multipoise Condensing Gas Furnace with InteliSense - Installation, Start-up, Operating and Service and Maintenance Instructions (59SP6C-01SI, Ed. 12/26), p.67, p.68, p.64, p.63, p.50",
+  "source": "59SP6C Single-Stage Non-Communicating 25-Speed ECM Multipoise Condensing Gas Furnace with InteliSense - Installation, Start-up, Operating and Service and Maintenance Instructions (59SP6C-01SI, Ed. 12/26), p.67, p.68, p.64, p.63, p.51, p.50, p.25, p.26, p.58, p.59",
   "confidence": "manual"
  },
  {
@@ -11984,17 +12018,24 @@ const UNIT_SCENARIOS = [
    "56.1 = refrigerant dissipation active. Cooling is locked out (outdoor unit stopped), heat is held off at least 5 minutes (another page of the manual says 15), and the blower runs at the higher of the high cooling or heating airflow for at least 15 minutes and until the leak clears. The chart's 56.1 lockout for the outdoor unit is 15 minutes.",
    "56.1: find and fix the leak with a separate R-454B detector. If there is no leak, replace the sensor. 56.3 = dissipation off-delay active (leak gone) - still check for a leak with a separate detector; cooling may be weak if charge was lost.",
    "56.2 = sensor open: check the A2L sensor harness at the board and the sensor; power cycle; repeats = replace the sensor. 56.5 sensor fault and 56.6 overcurrent / wrong sensor: power cycle; repeats = replace the sensor.",
-   "56.7 = Y inverted: Y wires on the wrong terminals - check the furnace and thermostat diagrams. 56.8 = Y OUT shorted to Y TSTAT: Y wires touching. 56.9 = sensor setting mismatch: set the board's refrigerant setting (rEF: A2L, SyS or OFF) to match how the sensor is installed.",
-   "A2L test after a repair: it needs a Y call and no faults. MENU to tSt, choose A2L. For 60 seconds it runs dissipation: outdoor compressor must stop and the fan run. Then it goes back to normal."
+   "56.7 = Y inverted: Y wires on the wrong terminals - check the furnace and thermostat diagrams. 56.8 = Y OUT shorted to Y TSTAT: Y wires touching.",
+   "56.9 = sensor setting mismatch: set rEF to match the system. A2L = sensor plugged into the furnace board. SyS = separate dissipation board on the coil. OFF is only for R-410A (non-A2L) systems - never use OFF to clear a code on an R-454B system.",
+   "A2L test after a repair: it needs a Y call and no faults. MENU to tSt, NEXT to A2L, then MENU/SELECT to start (if it does not start, press NEXT - the manual shows both). For 60 seconds it runs dissipation: outdoor compressor must stop and the fan run. Then it goes back to normal. If the charge or the Ht setting changed, first check the airflow against the minimum dissipation airflow table."
   ],
+  "safety": "Wrong R-454B leak-protection setup can cause property damage, injury or death. Follow the steps for every 56 code. Shock hazard: hold the door switch by hand only while testing - never tape or jumper it. Keep the other hand off bare terminals. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs.",
   "manual": "carrier-59sp6c-furnace-01si",
   "pages": [
    67,
    65,
    52,
-   22
+   22,
+   4,
+   49,
+   50,
+   58,
+   59
   ],
-  "source": "59SP6C Single-Stage Non-Communicating 25-Speed ECM Multipoise Condensing Gas Furnace with InteliSense - Installation, Start-up, Operating and Service and Maintenance Instructions (59SP6C-01SI, Ed. 12/26), p.67, p.65, p.52, p.22",
+  "source": "59SP6C Single-Stage Non-Communicating 25-Speed ECM Multipoise Condensing Gas Furnace with InteliSense - Installation, Start-up, Operating and Service and Maintenance Instructions (59SP6C-01SI, Ed. 12/26), p.67, p.65, p.52, p.22, p.4, p.49, p.50, p.58, p.59",
   "confidence": "manual"
  },
  {
@@ -12005,20 +12046,1207 @@ const UNIT_SCENARIOS = [
   "title": "Frozen trap or drain line, shut down in a cold space - 59SP6C",
   "summary": "Freeze protection and winterizing rules from this condensing furnace's manual.",
   "steps": [
-   "Where it can go below 32 F the drain trap AND drain line must be protected. Carrier strongly recommends the Condensate Freeze Protection kit: a condensate trap with a heat pad that replaces the factory trap.",
+   "Where it can reach 32 F or lower the drain trap AND drain line must be protected. Carrier strongly recommends the Condensate Freeze Protection kit: a condensate trap with a heat pad that replaces the factory trap.",
    "No kit: cover the factory trap with self-regulating, shielded, waterproof heat tape rated 3 to 6 watts per foot at 115V, 40 F. Either way, wrap the drain line with the same tape. Poorly covered traps can freeze, crack and leak. Prime the trap before running the furnace.",
-   "A plugged drain or a failed condensate pump can shut the furnace down, and restricted or blocked condensate drainage is on the pressure switch check list (31.2, 31.3, 32.1).",
+   "Prime the trap: one quart of water into the upper collector box port opposite the trap until it runs out the drain, refit the plug, then the same through the middle port.",
+   "A plugged drain or a failed condensate pump can shut the furnace down, and restricted or blocked condensate drainage is on the pressure switch check list (31.2, 31.3, 32.1). With a condensate pump, don't leave the home empty in freezing weather unless the water is off and the pipes are drained or protected.",
    "Heat tape check: look for nicks, cuts, gnawing or discolored insulation (replace it if damaged) and make sure its power circuit is on.",
-   "Furnace left off below 32 F must be winterized with propylene glycol (RV / pool antifreeze), never ethylene glycol: gas and power off, then one quart through each of the top and middle unused collector box ports opposite the trap. Put the rubber plug back in each port. With a condensate pump, check with its maker that the antifreeze is safe for it. Flush a condensate pump with clear water at restart; the glycol does not need to be removed."
+   "Furnace left off at 32 F or lower must be winterized with propylene glycol (RV / pool antifreeze), never ethylene glycol: gas and power off, then one quart through each of the top and middle unused collector box ports opposite the trap. Put the rubber plug back in each port. With a condensate pump, check with its maker that the antifreeze is safe for it. Flush a condensate pump with clear water at restart; the glycol does not need to be removed."
   ],
+  "safety": "Carbon monoxide hazard: running the furnace with an unprimed or wrong trap can let vent gas into the house through the drain. Prime the trap first.",
   "manual": "carrier-59sp6c-furnace-01si",
   "pages": [
    12,
+   53,
+   54,
    62,
    63,
    67
   ],
-  "source": "59SP6C Single-Stage Non-Communicating 25-Speed ECM Multipoise Condensing Gas Furnace with InteliSense - Installation, Start-up, Operating and Service and Maintenance Instructions (59SP6C-01SI, Ed. 12/26), p.12, p.62, p.63, p.67",
+  "source": "59SP6C Single-Stage Non-Communicating 25-Speed ECM Multipoise Condensing Gas Furnace with InteliSense - Installation, Start-up, Operating and Service and Maintenance Instructions (59SP6C-01SI, Ed. 12/26), p.12, p.53, p.54, p.62, p.63, p.67",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-carrier-58sb0c-no-heat-display",
+  "unit": "^58SB[01]C",
+  "brand": "Carrier",
+  "equipment": "Gas Furnace",
+  "title": "No heat, display dark, rapid flash or btL - 58SB0C / 58SB1C",
+  "summary": "Start of the manual's troubleshooting chart: power, door switch, transformer, polarity, then read the 3-digit code.",
+  "steps": [
+   "btL on the 3-digit display = the furnace software did not load at start-up. If it lasts more than 5 minutes the manual sends you to its troubleshooting guide, but that chart has no btL step. Our advice: call the office or tech support before changing the board. otA = new software is installing: do not cut power until it finishes.",
+   "Status light off: the light (not the 3-digit display) stays off for 1 minute after MENU or NEXT is pressed, so wait. Then check 115V at L1 and L2. No 115V: is the door switch closed? Is 115V reaching the switch? Is the breaker on? 115V at the switch but nothing past it = replace the door switch. Breaker on but no 115V at the switch = turn the breaker OFF, then check the wire from the breaker to the furnace.",
+   "115V present: check 24V at SEC-1 and SEC-2. No 24V = replace the transformer. 24V present but light still off = replace the furnace control.",
+   "Light flashing rapidly with no pause = code 10.1, line voltage polarity reversed - the furnace will not heat. Check 115V polarity at each junction; on twinned furnaces also check the 24V transformer phasing.",
+   "24.1 = the 3A automotive fuse on the control is blown by a short in the 24V wiring, including thermostat leads. Disconnect the thermostat leads to find the short and replace only with a 3A fuse.",
+   "Read codes: only the major code (first 2 digits) flashes through the sight glass - short flashes then long flashes. Take the door off and hold the door switch to see the full code. MENU to FLt, then NEXT steps through the last 7 codes, newest first ('non' = none). There must be no thermostat call and the blower off-delay must be finished. Codes erase after 72 hours of powered operation; CLr clears them.",
+   "No code and no response to W, Y or G: check 24V at those thermostat terminals on the control. No 24V = thermostat or cable. 24V there: take the thermostat wires off the control and jumper R to W, G or Y/Y1 TSTAT (not Y/Y1 OUT; never R to C). Below 70 F outside, turn the outdoor unit's breaker off before jumping Y. Works on the jumper = the thermostat is not compatible (add a ballast resistor, run the 24V common (Com24V) wire to the thermostat, or replace it); still fails = replace the control.",
+   "New control board: it must be programmed (service app or super plug) with the program number on the rating plate before the furnace will run. Never use a different number. With the phone app, take 115V power off the board first."
+  ],
+  "safety": "Shock hazard: hold the door switch by hand only while testing - never tape or jumper it. Keep the other hand off bare terminals. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs.",
+  "manual": "carrier-58sb0c-58sb1c-furnace-01si",
+  "pages": [
+   42,
+   43,
+   44,
+   37,
+   31,
+   29,
+   30,
+   39,
+   40
+  ],
+  "source": "58SB0C / 58SB1C 58SB0C/58SB1C 80% AFUE Single Stage Multi-Speed ECM 4-Way Multipoise Non-Condensing Gas Furnace with InteliSense - Installation, Start-Up, Operating and Service and Maintenance Instructions (58SB0C-01SI, Ed. 11/26), p.42, p.43, p.44, p.37, p.31, p.29, p.30, p.39, p.40",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-carrier-58sb0c-ignition",
+  "unit": "^58SB[01]C",
+  "brand": "Carrier",
+  "equipment": "Gas Furnace",
+  "title": "Inducer runs, no flame (34.1 / 14.1) - 58SB0C / 58SB1C",
+  "summary": "Ignition sequence and the manual's 34.1 chart: igniter, gas valve, then burners.",
+  "steps": [
+   "Sequence: control checks the pressure switch contacts are open and starts the inducer. When the pressure switch closes, HUM gets 24V and a 15-second prepurge runs. Then the hot surface igniter warms up for 17 seconds.",
+   "The gas valve opens; 5 seconds later a 2-second flame-proving period starts. No flame = up to 3 more trials, then 14.1 ignition lockout. It resets by itself after 3 hours, or by cutting 115V, or by breaking 24V at SEC1 / SEC2 (not at W, G or R).",
+   "34.1 check list: low inlet gas pressure, control ground continuity, manual shut-off valve, green/yellow wire connected to the burner box screw, flame sensor not grounded or touching the casing. Gas supply pressure must be over 4.5 and not over 14 in. w.c.",
+   "Pull the R wire (the display must read idL, no W, Y or G call) and run the component test (MENU to tSt, then Ct). Does the igniter glow orange/white by the end of the 15-second warm-up?",
+   "No glow: 115V power off, unplug the igniter harness from the control board, power back on and run the test again. Check for 115V between pin 1 and NEUTRAL-L2 on the control during the 15 seconds (live 115V - probes only). No 115V = replace the control. 115V there = power off, check the harness and igniter for continuity and replace the bad part.",
+   "Glows: put R back, call for heat, meter across the gas valve. The valve only gets 24V after the 15-second prepurge and the 17-second warm-up, and only for about 7 seconds if no flame proves, so watch the meter the whole time. No 24V = check connections, then replace the control. 24V but no gas = make sure every gas valve is on, then replace the valve. Gas but no light = flame carryover / rough ignition, low inlet pressure, firing rate, blocked or wrong carry-over gap (.045 in. nominal).",
+   "21.1 = 24V on the gas valve when there should be none: turn power off, wait 5 minutes, retry. Check for a stuck-closed gas valve relay on the control or a mis-wire / short on the gas valve wire. Our advice: shut the manual gas valve while you check.",
+   "New control board: it must be programmed (service app or super plug) with the program number on the rating plate before the furnace will run. Never use a different number. With the phone app, take 115V power off the board first."
+  ],
+  "safety": "Shock hazard: hold the door switch by hand only while testing - never tape or jumper it. Keep the other hand off bare terminals. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs. Before opening or closing the manifold pressure tap, turn the gas valve switch OFF. After the check, refit the tap plug, then check for leaks with soap solution, never a flame.",
+  "manual": "carrier-58sb0c-58sb1c-furnace-01si",
+  "pages": [
+   44,
+   40,
+   43,
+   31,
+   32,
+   30,
+   34,
+   36,
+   37
+  ],
+  "source": "58SB0C / 58SB1C 58SB0C/58SB1C 80% AFUE Single Stage Multi-Speed ECM 4-Way Multipoise Non-Condensing Gas Furnace with InteliSense - Installation, Start-Up, Operating and Service and Maintenance Instructions (58SB0C-01SI, Ed. 11/26), p.44, p.40, p.43, p.31, p.32, p.30, p.34, p.36, p.37",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-carrier-58sb0c-flame-loss",
+  "unit": "^58SB[01]C",
+  "brand": "Carrier",
+  "equipment": "Gas Furnace",
+  "title": "Lights, then drops out (34.2 / 34.3 / 14.2 / 14.3) - 58SB0C / 58SB1C",
+  "summary": "Flame-loss codes and the flame sensor current branch of the chart.",
+  "steps": [
+   "34.2 = flame lost after it was proven, before the heating blower came on. 34.3 = flame lost after the blower on-delay.",
+   "14.2 = flame lost 3 times after 70 seconds of heating. 14.3 = lockout after 7 flame losses in one heat call. Check manifold pressure and gas firing rate and look for inlet pressure dropping (fluctuating) while it runs.",
+   "Burners light but don't stay on: call for heat again and read the flame sensor DC microamps during trial for ignition.",
+   "Below 0.5 microamps: power and gas off, clean the flame sensor with fine steel wool, then read again. Nominal is 4.0 to 6.0 microamps. Not near that after cleaning = replace the electrode (flame sensor).",
+   "0.5 microamps or higher: check the connections and retry. Near 4.0 - 6.0 and the burners still won't stay on = replace the control, and program the new one with the program number on the rating plate.",
+   "22.1 false flame = flame proven while the gas valve is off; the inducer runs until it clears. Check for a stuck-open or leaking gas valve. Our advice: shut the manual gas valve while you check."
+  ],
+  "safety": "Shock hazard: hold the door switch by hand only while testing - never tape or jumper it. Keep the other hand off bare terminals. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs. Before opening or closing the manifold pressure tap, turn the gas valve switch OFF. After the check, refit the tap plug, then check for leaks with soap solution, never a flame.",
+  "manual": "carrier-58sb0c-58sb1c-furnace-01si",
+  "pages": [
+   44,
+   43,
+   40,
+   30,
+   34,
+   36,
+   37
+  ],
+  "source": "58SB0C / 58SB1C 58SB0C/58SB1C 80% AFUE Single Stage Multi-Speed ECM 4-Way Multipoise Non-Condensing Gas Furnace with InteliSense - Installation, Start-Up, Operating and Service and Maintenance Instructions (58SB0C-01SI, Ed. 11/26), p.44, p.43, p.40, p.30, p.34, p.36, p.37",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-carrier-58sb0c-pressure-switch",
+  "unit": "^58SB[01]C",
+  "brand": "Carrier",
+  "equipment": "Gas Furnace",
+  "title": "Pressure switch and draft safeguard (31.1 / 23.1 / 14.4) - 58SB0C / 58SB1C",
+  "summary": "The manual's pressure switch codes, check list and switch test.",
+  "steps": [
+   "One pressure switch proves the inducer: it must close for the 15-second prepurge to start.",
+   "31.1 = main pressure switch open. If it stays open longer than 5 minutes, the inducer shuts off for 15 minutes before it retries. If it opens during the blower on-delay, the blower runs for the selected off-delay.",
+   "Check list for 31.1: vent sizing, low inducer voltage (115V), low inlet gas pressure (if an LGPS is used), combustion air, disconnected or blocked pressure tubing, bad inducer motor, bad pressure switch, wind, restricted vent.",
+   "23.1 = pressure switch stuck closed: look for a blocked pressure tube or a switch stuck closed. 14.4 = lockout after 7 pressure switch open events in one heat call.",
+   "Prove the switch: power off, unplug the inducer motor leads, power on, call for heat, wait 1 minute. The igniter must NOT glow and the light flashes 31.1. If the igniter glows, shut the furnace down right away and find out why the switch did not work.",
+   "Then turn 115V power off, reconnect the inducer wires, put the door back on and turn power on. The blower runs 90 seconds before the heat call starts again, then it should light normally.",
+   "Draft safeguard switch (blocked vent) test: vent pipe cool and power off, take the vent connector off the furnace elbow, power on, call for heat. After 2 minutes of running, block 80% of the elbow with flat sheet metal: the furnace must shut off within 2 minutes. If not, find out why and fix it. Take the blockage out and put the vent connector back on.",
+   "The draft safeguard switch resets itself when it cools; open longer than 3 minutes = 3-hour lockout (13.1). To clear the lockout: thermostat below room temperature or OFF, then 115V off and back on."
+  ],
+  "safety": "Never bypass or jumper the pressure switch, limit, rollout switch or any other safety control. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs.",
+  "manual": "carrier-58sb0c-58sb1c-furnace-01si",
+  "pages": [
+   43,
+   44,
+   36,
+   40,
+   3,
+   37
+  ],
+  "source": "58SB0C / 58SB1C 58SB0C/58SB1C 80% AFUE Single Stage Multi-Speed ECM 4-Way Multipoise Non-Condensing Gas Furnace with InteliSense - Installation, Start-Up, Operating and Service and Maintenance Instructions (58SB0C-01SI, Ed. 11/26), p.43, p.44, p.36, p.40, p.3, p.37",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-carrier-58sb0c-limit",
+  "unit": "^58SB[01]C",
+  "brand": "Carrier",
+  "equipment": "Gas Furnace",
+  "title": "Cycling on the limit (33.1 -> 13.1) and temperature rise - 58SB0C / 58SB1C",
+  "summary": "Limit / rollout codes and how the manual says to set the rise.",
+  "steps": [
+   "33.1 = a switch opened in the main limit circuit (limit, draft safeguard, flame rollout, or the blocked vent shutoff switch of a chimney adapter kit). The blower runs 4 minutes or until the switch remakes, whichever is longer. Open longer than 3 minutes = 13.1 lockout, auto-reset after 3 hours.",
+   "The flame rollout switch and the blocked vent shutoff switch (BVSS) are manual reset. Correct the combustion air problem before resetting the rollout switch. Our advice: find out why a BVSS opened before resetting it.",
+   "33.1 check list: dirty filter or restricted ducts, loose blower wheel, bad switch or connections, bad blower motor or capacitor, wrong gas input.",
+   "Rise must be inside the range on the rating plate; aim for the middle or slightly above. Measure with the blower door ON - readings with it off are wrong.",
+   "Rise out of range: check gas input, altitude derate, and duct static over 0.50 in. w.c. Raise blower speed (Ht menu) to lower the rise, lower the speed to raise it. Stay within the Ht settings the manual allows for that furnace size.",
+   "R-454B system: do not set Ht below the minimum dissipation airflow for the total system charge (table in the manual). Check the high cooling airflow too, then run the A2L test.",
+   "Prove the limit: run at least 5 minutes, slowly block the return with cardboard until the limit trips, unblock it - burners relight when it cools. If the limit does not trip, find out why and fix it before leaving the furnace running."
+  ],
+  "safety": "Never bypass or jumper the pressure switch, limit, rollout switch or any other safety control. Shock hazard: hold the door switch by hand only while testing - never tape or jumper it. Keep the other hand off bare terminals. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs. Before opening or closing the manifold pressure tap, turn the gas valve switch OFF. After the check, refit the tap plug, then check for leaks with soap solution, never a flame.",
+  "manual": "carrier-58sb0c-58sb1c-furnace-01si",
+  "pages": [
+   43,
+   36,
+   31,
+   29,
+   28,
+   32,
+   3,
+   34,
+   40,
+   37
+  ],
+  "source": "58SB0C / 58SB1C 58SB0C/58SB1C 80% AFUE Single Stage Multi-Speed ECM 4-Way Multipoise Non-Condensing Gas Furnace with InteliSense - Installation, Start-Up, Operating and Service and Maintenance Instructions (58SB0C-01SI, Ed. 11/26), p.43, p.36, p.31, p.29, p.28, p.32, p.3, p.34, p.40, p.37",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-carrier-58sb0c-blower-control",
+  "unit": "^58SB[01]C",
+  "brand": "Carrier",
+  "equipment": "Gas Furnace",
+  "title": "Blower and control codes (15.1 / 41.x / 45.x / 25.x / 12.1) - 58SB0C / 58SB1C",
+  "summary": "Blower lockouts, control failures and program codes on this board.",
+  "steps": [
+   "15.1 = blower rpm lockout (no blower rpm seen): heating and cooling are locked out for 3 hours. In cooling, if the blower is not confirmed running within 30 seconds the control opens Y/Y1 OUT so the outdoor unit can't run. Check blower wire connections and the blower motor.",
+   "41.1 = no blower rpm at start-up, 41.2 = rpm lost while running: loose blower wires or a failed blower motor.",
+   "45.1 / 45.2 / 45.3 = control failure (flame circuit / memory, gas valve relay won't close, EEPROM). Cycle power; if 45 comes back, replace the control.",
+   "25.x = program problem. No heat with 25.1 (no program), 25.2 (corrupted program) or 25.6 (wrong program). 25.3 = twinned furnaces with different program numbers; the main unit won't run. 25.4 = running on the backup program; it still works normally. 25.5 = installer settings corrupted; it runs on default settings until you reselect them.",
+   "Fix for 25.1, 25.2, 25.4, 25.5 and 25.6: reprogram with the service app or a super plug, using the program number on the rating plate (25.5: try reselecting the installer settings first). Replace the control if the code stays; the new one needs the same number put in before it will run. 25.3: twinned furnaces must be identical (same program number) - check both rating plates; never force a different number into one to make them match.",
+   "27.x = super plug program missing or bad: remove the plug and retry, then try a different super plug, then replace the control.",
+   "12.1 = heat call present at power-up, or the heat call dropped during the blower on-delay: normal operation, not a failed part. The blower runs alone for 90 seconds, then the furnace responds normally. With the refrigerant setting (rEF) on A2L the sensor also has to warm up after power returns; the light goes solid when it is ready. With SyS or OFF, the 90-second run starts 2 seconds after power returns if there is still a heat call.",
+   "Only if supply / return air sensors are connected to the board: 52.1 / 52.2 = supply sensor (SAT) open / shorted, 53.1 / 53.2 = return sensor (RAT) open / shorted. Check the connection at the board and the sensor wires.",
+   "19.1 / 19.2 = lost communication with the thermostat or outdoor unit (only after it has talked once): check the R and Y wires at the control and the thermostat."
+  ],
+  "safety": "Shock hazard: hold the door switch by hand only while testing - never tape or jumper it. Keep the other hand off bare terminals. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs.",
+  "manual": "carrier-58sb0c-58sb1c-furnace-01si",
+  "pages": [
+   43,
+   44,
+   40,
+   31,
+   30,
+   37
+  ],
+  "source": "58SB0C / 58SB1C 58SB0C/58SB1C 80% AFUE Single Stage Multi-Speed ECM 4-Way Multipoise Non-Condensing Gas Furnace with InteliSense - Installation, Start-Up, Operating and Service and Maintenance Instructions (58SB0C-01SI, Ed. 11/26), p.43, p.44, p.40, p.31, p.30, p.37",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-carrier-58sb0c-a2l-leak",
+  "unit": "^58SB[01]C",
+  "brand": "Carrier",
+  "equipment": "Gas Furnace",
+  "title": "A2L leak sensor codes and dissipation mode (56.x) - 58SB0C / 58SB1C",
+  "summary": "What the furnace does when its coil sensor finds R-454B, and what each 56 code means.",
+  "steps": [
+   "For a coil sensor plugged into the furnace board (rEF = A2L). With a separate dissipation board on the coil (rEF = SyS), follow that board's instructions.",
+   "56.1 = refrigerant dissipation active. Cooling is locked out (outdoor unit stopped), heat is held off at least 5 minutes (another page of the manual says 15), and the blower runs at the higher of the high cooling or heating airflow for at least 15 minutes and until the leak clears. The chart's 56.1 lockout for the outdoor unit is 15 minutes.",
+   "56.1: find and fix the leak with a separate R-454B detector. If there is no leak, replace the sensor. 56.3 = dissipation off-delay active (leak gone) - still check for a leak with a separate detector; cooling may be weak if charge was lost.",
+   "56.2 = sensor open: check the A2L sensor harness at the board and the sensor; power cycle; repeats = replace the sensor. 56.5 sensor fault and 56.6 overcurrent / wrong sensor: power cycle; repeats = replace the sensor.",
+   "56.7 = Y inverted: Y wires on the wrong terminals - check the furnace and thermostat diagrams. 56.8 = Y OUT shorted to Y TSTAT: Y wires touching.",
+   "56.9 = sensor setting mismatch: set rEF to match the system. A2L = sensor plugged into the furnace board. SyS = separate dissipation board on the coil. OFF is only for R-410A (non-A2L) systems - never use OFF to clear a code on an R-454B system.",
+   "A2L test after a repair: it needs a Y call and no faults. MENU to tSt, NEXT to A2L, then MENU/SELECT to start (if it does not start, press NEXT - the manual shows both). For 60 seconds it runs dissipation: outdoor compressor must stop and the fan run. Then it goes back to normal. If the charge or the Ht setting changed, first check the airflow against the minimum dissipation airflow table."
+  ],
+  "safety": "Wrong R-454B leak-protection setup can cause property damage, injury or death. Follow the steps for every 56 code. Shock hazard: hold the door switch by hand only while testing - never tape or jumper it. Keep the other hand off bare terminals. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs.",
+  "manual": "carrier-58sb0c-58sb1c-furnace-01si",
+  "pages": [
+   43,
+   41,
+   32,
+   15,
+   14,
+   29,
+   30,
+   37
+  ],
+  "source": "58SB0C / 58SB1C 58SB0C/58SB1C 80% AFUE Single Stage Multi-Speed ECM 4-Way Multipoise Non-Condensing Gas Furnace with InteliSense - Installation, Start-Up, Operating and Service and Maintenance Instructions (58SB0C-01SI, Ed. 11/26), p.43, p.41, p.32, p.15, p.14, p.29, p.30, p.37",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-payne-pg80msab-no-heat-display",
+  "unit": "^PG80MS[AL]B",
+  "brand": "Payne",
+  "equipment": "Gas Furnace",
+  "title": "No heat, display dark, rapid flash or btL - PG80MSAB / PG80MSLB",
+  "summary": "Start of the manual's troubleshooting chart: power, door switch, transformer, polarity, then read the 3-digit code.",
+  "steps": [
+   "btL on the 3-digit display = the furnace software did not load at start-up. If it lasts more than 5 minutes the manual sends you to its troubleshooting guide, but that chart has no btL step. Our advice: call the office or tech support before changing the board. otA = new software is installing: do not cut power until it finishes.",
+   "Status light off: the light (not the 3-digit display) stays off for 1 minute after MENU or NEXT is pressed, so wait. Then check 115V at L1 and L2. No 115V: is the door switch closed? Is 115V reaching the switch? Is the breaker on? 115V at the switch but nothing past it = replace the door switch. Breaker on but no 115V at the switch = turn the breaker OFF, then check the wire from the breaker to the furnace.",
+   "115V present: check 24V at SEC-1 and SEC-2. No 24V = replace the transformer. 24V present but light still off = replace the furnace control.",
+   "Light flashing rapidly with no pause = code 10.1, line voltage polarity reversed - the furnace will not heat. Check 115V polarity at each junction; on twinned furnaces also check the 24V transformer phasing.",
+   "24.1 = the 3A automotive fuse on the control is blown by a short in the 24V wiring, including thermostat leads. Disconnect the thermostat leads to find the short and replace only with a 3A fuse.",
+   "Read codes: only the major code (first 2 digits) flashes through the sight glass - short flashes then long flashes. Take the door off and hold the door switch to see the full code. MENU to FLt, then NEXT steps through the last 7 codes, newest first ('non' = none). There must be no thermostat call and the blower off-delay must be finished. Codes erase after 72 hours of powered operation; CLr clears them.",
+   "No code and no response to W, Y or G: check 24V at those thermostat terminals on the control. No 24V = thermostat or cable. 24V there: take the thermostat wires off the control and jumper R to W, G or Y/Y1 TSTAT (not Y/Y1 OUT; never R to C). Below 70 F outside, turn the outdoor unit's breaker off before jumping Y. Works on the jumper = the thermostat is not compatible (add a ballast resistor, run the 24V common (Com24V) wire to the thermostat, or replace it); still fails = replace the control.",
+   "New control board: it must be programmed (service app or super plug) with the program number on the rating plate before the furnace will run. Never use a different number. With the phone app, take 115V power off the board first."
+  ],
+  "safety": "Shock hazard: hold the door switch by hand only while testing - never tape or jumper it. Keep the other hand off bare terminals. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs.",
+  "manual": "payne-pg80msab-pg80mslb-furnace-01",
+  "pages": [
+   42,
+   43,
+   44,
+   37,
+   31,
+   29,
+   39,
+   40
+  ],
+  "source": "PG80MSAB / PG80MSLB PG80MSAB/PG80MSLB 80% AFUE Single-Stage Multi-Speed ECM 4-Way Multipoise Non-Condensing Gas Furnace - Installation, Start-Up, Operating and Service and Maintenance Instructions (IM-PG80MSAB-01, Ed. 11/26), p.42, p.43, p.44, p.37, p.31, p.29, p.39, p.40",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-payne-pg80msab-ignition",
+  "unit": "^PG80MS[AL]B",
+  "brand": "Payne",
+  "equipment": "Gas Furnace",
+  "title": "Inducer runs, no flame (34.1 / 14.1) - PG80MSAB / PG80MSLB",
+  "summary": "Ignition sequence and the manual's 34.1 chart: igniter, gas valve, then burners.",
+  "steps": [
+   "Sequence: control checks the pressure switch contacts are open and starts the inducer. When the pressure switch closes, HUM gets 24V and a 15-second prepurge runs. Then the hot surface igniter warms up for 17 seconds.",
+   "The gas valve opens; 5 seconds later a 2-second flame-proving period starts. No flame = up to 3 more trials, then 14.1 ignition lockout. It resets by itself after 3 hours, or by cutting 115V, or by breaking 24V at SEC1 / SEC2 (not at W, G or R).",
+   "34.1 check list: low inlet gas pressure, control ground continuity, manual shut-off valve, green/yellow wire connected to the burner box screw, flame sensor not grounded or touching the casing. Gas supply pressure must be over 4.5 and not over 14 in. w.c.",
+   "Pull the R wire (the display must read idL, no W, Y or G call) and run the component test (MENU to tSt, then Ct). Does the igniter glow orange/white by the end of the 15-second warm-up?",
+   "No glow: 115V power off, unplug the igniter harness from the control board, power back on and run the test again. Check for 115V between pin 1 and NEUTRAL-L2 on the control during the 15 seconds (live 115V - probes only). No 115V = replace the control. 115V there = power off, check the harness and igniter for continuity and replace the bad part.",
+   "Glows: put R back, call for heat, meter across the gas valve. The valve only gets 24V after the 15-second prepurge and the 17-second warm-up, and only for about 7 seconds if no flame proves, so watch the meter the whole time. No 24V = check connections, then replace the control. 24V but no gas = make sure every gas valve is on, then replace the valve. Gas but no light = flame carryover / rough ignition, low inlet pressure, firing rate, blocked or wrong carry-over gap (.045 in. nominal).",
+   "21.1 = 24V on the gas valve when there should be none: turn power off, wait 5 minutes, retry. Check for a stuck-closed gas valve relay on the control or a mis-wire / short on the gas valve wire. Our advice: shut the manual gas valve while you check.",
+   "New control board: it must be programmed (service app or super plug) with the program number on the rating plate before the furnace will run. Never use a different number. With the phone app, take 115V power off the board first."
+  ],
+  "safety": "Shock hazard: hold the door switch by hand only while testing - never tape or jumper it. Keep the other hand off bare terminals. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs. Before opening or closing the manifold pressure tap, turn the gas valve switch OFF. After the check, refit the tap plug, then check for leaks with soap solution, never a flame.",
+  "manual": "payne-pg80msab-pg80mslb-furnace-01",
+  "pages": [
+   44,
+   40,
+   43,
+   31,
+   32,
+   29,
+   34,
+   36,
+   37
+  ],
+  "source": "PG80MSAB / PG80MSLB PG80MSAB/PG80MSLB 80% AFUE Single-Stage Multi-Speed ECM 4-Way Multipoise Non-Condensing Gas Furnace - Installation, Start-Up, Operating and Service and Maintenance Instructions (IM-PG80MSAB-01, Ed. 11/26), p.44, p.40, p.43, p.31, p.32, p.29, p.34, p.36, p.37",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-payne-pg80msab-flame-loss",
+  "unit": "^PG80MS[AL]B",
+  "brand": "Payne",
+  "equipment": "Gas Furnace",
+  "title": "Lights, then drops out (34.2 / 34.3 / 14.2 / 14.3) - PG80MSAB / PG80MSLB",
+  "summary": "Flame-loss codes and the flame sensor current branch of the chart.",
+  "steps": [
+   "34.2 = flame lost after it was proven, before the heating blower came on. 34.3 = flame lost after the blower on-delay.",
+   "14.2 = flame lost 3 times after 70 seconds of heating. 14.3 = lockout after 7 flame losses in one heat call. Check manifold pressure and gas firing rate and look for inlet pressure dropping (fluctuating) while it runs.",
+   "Burners light but don't stay on: call for heat again and read the flame sensor DC microamps during trial for ignition.",
+   "Below 0.5 microamps: power and gas off, clean the flame sensor with fine steel wool, then read again. Nominal is 4.0 to 6.0 microamps. Not near that after cleaning = replace the electrode (flame sensor).",
+   "0.5 microamps or higher: check the connections and retry. Near 4.0 - 6.0 and the burners still won't stay on = replace the control, and program the new one with the program number on the rating plate.",
+   "22.1 false flame = flame proven while the gas valve is off; the inducer runs until it clears. Check for a stuck-open or leaking gas valve. Our advice: shut the manual gas valve while you check."
+  ],
+  "safety": "Shock hazard: hold the door switch by hand only while testing - never tape or jumper it. Keep the other hand off bare terminals. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs. Before opening or closing the manifold pressure tap, turn the gas valve switch OFF. After the check, refit the tap plug, then check for leaks with soap solution, never a flame.",
+  "manual": "payne-pg80msab-pg80mslb-furnace-01",
+  "pages": [
+   44,
+   43,
+   40,
+   29,
+   34,
+   36,
+   37
+  ],
+  "source": "PG80MSAB / PG80MSLB PG80MSAB/PG80MSLB 80% AFUE Single-Stage Multi-Speed ECM 4-Way Multipoise Non-Condensing Gas Furnace - Installation, Start-Up, Operating and Service and Maintenance Instructions (IM-PG80MSAB-01, Ed. 11/26), p.44, p.43, p.40, p.29, p.34, p.36, p.37",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-payne-pg80msab-pressure-switch",
+  "unit": "^PG80MS[AL]B",
+  "brand": "Payne",
+  "equipment": "Gas Furnace",
+  "title": "Pressure switch and draft safeguard (31.1 / 23.1 / 14.4) - PG80MSAB / PG80MSLB",
+  "summary": "The manual's pressure switch codes, check list and switch test.",
+  "steps": [
+   "One pressure switch proves the inducer: it must close for the 15-second prepurge to start.",
+   "31.1 = main pressure switch open. If it stays open longer than 5 minutes, the inducer shuts off for 15 minutes before it retries. If it opens during the blower on-delay, the blower runs for the selected off-delay.",
+   "Check list for 31.1: vent sizing, low inducer voltage (115V), low inlet gas pressure (if an LGPS is used), combustion air, disconnected or blocked pressure tubing, bad inducer motor, bad pressure switch, wind, restricted vent.",
+   "23.1 = pressure switch stuck closed: look for a blocked pressure tube or a switch stuck closed. 14.4 = lockout after 7 pressure switch open events in one heat call.",
+   "Prove the switch: power off, unplug the inducer motor leads, power on, call for heat, wait 1 minute. The igniter must NOT glow and the light flashes 31.1. If the igniter glows, shut the furnace down right away and find out why the switch did not work.",
+   "Then turn 115V power off, reconnect the inducer wires, put the door back on and turn power on. The blower runs 90 seconds before the heat call starts again, then it should light normally.",
+   "Draft safeguard switch (blocked vent) test: vent pipe cool and power off, take the vent connector off the furnace elbow, power on, call for heat. After 2 minutes of running, block 80% of the elbow with flat sheet metal: the furnace must shut off within 2 minutes. If not, find out why and fix it. Take the blockage out and put the vent connector back on.",
+   "The draft safeguard switch resets itself when it cools; open longer than 3 minutes = 3-hour lockout (13.1). To clear the lockout: thermostat below room temperature or OFF, then 115V off and back on."
+  ],
+  "safety": "Never bypass or jumper the pressure switch, limit, rollout switch or any other safety control. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs.",
+  "manual": "payne-pg80msab-pg80mslb-furnace-01",
+  "pages": [
+   43,
+   44,
+   36,
+   40,
+   3,
+   37
+  ],
+  "source": "PG80MSAB / PG80MSLB PG80MSAB/PG80MSLB 80% AFUE Single-Stage Multi-Speed ECM 4-Way Multipoise Non-Condensing Gas Furnace - Installation, Start-Up, Operating and Service and Maintenance Instructions (IM-PG80MSAB-01, Ed. 11/26), p.43, p.44, p.36, p.40, p.3, p.37",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-payne-pg80msab-limit",
+  "unit": "^PG80MS[AL]B",
+  "brand": "Payne",
+  "equipment": "Gas Furnace",
+  "title": "Cycling on the limit (33.1 -> 13.1) and temperature rise - PG80MSAB / PG80MSLB",
+  "summary": "Limit / rollout codes and how the manual says to set the rise.",
+  "steps": [
+   "33.1 = a switch opened in the main limit circuit (limit, draft safeguard, flame rollout, or the blocked vent shutoff switch of a chimney adapter kit). The blower runs 4 minutes or until the switch remakes, whichever is longer. Open longer than 3 minutes = 13.1 lockout, auto-reset after 3 hours.",
+   "The flame rollout switch and the blocked vent shutoff switch (BVSS) are manual reset. Correct the combustion air problem before resetting the rollout switch. Our advice: find out why a BVSS opened before resetting it.",
+   "33.1 check list: dirty filter or restricted ducts, loose blower wheel, bad switch or connections, bad blower motor or capacitor, wrong gas input.",
+   "Rise must be inside the range on the rating plate; aim for the middle or slightly above. Measure with the blower door ON - readings with it off are wrong.",
+   "Rise out of range: check gas input, altitude derate, and duct static over 0.50 in. w.c. Raise blower speed (Ht menu) to lower the rise, lower the speed to raise it. Stay within the Ht settings the manual allows for that furnace size.",
+   "R-454B system: do not set Ht below the minimum dissipation airflow for the total system charge (table in the manual). Check the high cooling airflow too, then run the A2L test.",
+   "Prove the limit: run at least 5 minutes, slowly block the return with cardboard until the limit trips, unblock it - burners relight when it cools. If the limit does not trip, find out why and fix it before leaving the furnace running."
+  ],
+  "safety": "Never bypass or jumper the pressure switch, limit, rollout switch or any other safety control. Shock hazard: hold the door switch by hand only while testing - never tape or jumper it. Keep the other hand off bare terminals. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs. Before opening or closing the manifold pressure tap, turn the gas valve switch OFF. After the check, refit the tap plug, then check for leaks with soap solution, never a flame.",
+  "manual": "payne-pg80msab-pg80mslb-furnace-01",
+  "pages": [
+   43,
+   36,
+   31,
+   29,
+   28,
+   32,
+   3,
+   34,
+   40,
+   37
+  ],
+  "source": "PG80MSAB / PG80MSLB PG80MSAB/PG80MSLB 80% AFUE Single-Stage Multi-Speed ECM 4-Way Multipoise Non-Condensing Gas Furnace - Installation, Start-Up, Operating and Service and Maintenance Instructions (IM-PG80MSAB-01, Ed. 11/26), p.43, p.36, p.31, p.29, p.28, p.32, p.3, p.34, p.40, p.37",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-payne-pg80msab-blower-control",
+  "unit": "^PG80MS[AL]B",
+  "brand": "Payne",
+  "equipment": "Gas Furnace",
+  "title": "Blower and control codes (15.1 / 41.x / 45.x / 25.x / 12.1) - PG80MSAB / PG80MSLB",
+  "summary": "Blower lockouts, control failures and program codes on this board.",
+  "steps": [
+   "15.1 = blower rpm lockout (no blower rpm seen): heating and cooling are locked out for 3 hours. In cooling, if the blower is not confirmed running within 30 seconds the control opens Y/Y1 OUT so the outdoor unit can't run. Check blower wire connections and the blower motor.",
+   "41.1 = no blower rpm at start-up, 41.2 = rpm lost while running: loose blower wires or a failed blower motor.",
+   "45.1 / 45.2 / 45.3 = control failure (flame circuit / memory, gas valve relay won't close, EEPROM). Cycle power; if 45 comes back, replace the control.",
+   "25.x = program problem. No heat with 25.1 (no program), 25.2 (corrupted program) or 25.6 (wrong program). 25.3 = twinned furnaces with different program numbers; the main unit won't run. 25.4 = running on the backup program; it still works normally. 25.5 = installer settings corrupted; it runs on default settings until you reselect them.",
+   "Fix for 25.1, 25.2, 25.4, 25.5 and 25.6: reprogram with the service app or a super plug, using the program number on the rating plate (25.5: try reselecting the installer settings first). Replace the control if the code stays; the new one needs the same number put in before it will run. 25.3: twinned furnaces must be identical (same program number) - check both rating plates; never force a different number into one to make them match.",
+   "27.x = super plug program missing or bad: remove the plug and retry, then try a different super plug, then replace the control.",
+   "12.1 = heat call present at power-up, or the heat call dropped during the blower on-delay: normal operation, not a failed part. The blower runs alone for 90 seconds, then the furnace responds normally. With the refrigerant setting (rEF) on A2L the sensor also has to warm up after power returns; the light goes solid when it is ready. With SyS or OFF, the 90-second run starts 2 seconds after power returns if there is still a heat call.",
+   "Only if supply / return air sensors are connected to the board: 52.1 / 52.2 = supply sensor (SAT) open / shorted, 53.1 / 53.2 = return sensor (RAT) open / shorted. Check the connection at the board and the sensor wires.",
+   "19.1 / 19.2 = lost communication with the thermostat or outdoor unit (only after it has talked once): check the R and Y wires at the control and the thermostat."
+  ],
+  "safety": "Shock hazard: hold the door switch by hand only while testing - never tape or jumper it. Keep the other hand off bare terminals. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs.",
+  "manual": "payne-pg80msab-pg80mslb-furnace-01",
+  "pages": [
+   43,
+   44,
+   40,
+   31,
+   29,
+   37
+  ],
+  "source": "PG80MSAB / PG80MSLB PG80MSAB/PG80MSLB 80% AFUE Single-Stage Multi-Speed ECM 4-Way Multipoise Non-Condensing Gas Furnace - Installation, Start-Up, Operating and Service and Maintenance Instructions (IM-PG80MSAB-01, Ed. 11/26), p.43, p.44, p.40, p.31, p.29, p.37",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-payne-pg80msab-a2l-leak",
+  "unit": "^PG80MS[AL]B",
+  "brand": "Payne",
+  "equipment": "Gas Furnace",
+  "title": "A2L leak sensor codes and dissipation mode (56.x) - PG80MSAB / PG80MSLB",
+  "summary": "What the furnace does when its coil sensor finds R-454B, and what each 56 code means.",
+  "steps": [
+   "For a coil sensor plugged into the furnace board (rEF = A2L). With a separate dissipation board on the coil (rEF = SyS), follow that board's instructions.",
+   "56.1 = refrigerant dissipation active. Cooling is locked out (outdoor unit stopped), heat is held off at least 5 minutes (another page of the manual says 15), and the blower runs at the higher of the high cooling or heating airflow for at least 15 minutes and until the leak clears. The chart's 56.1 lockout for the outdoor unit is 15 minutes.",
+   "56.1: find and fix the leak with a separate R-454B detector. If there is no leak, replace the sensor. 56.3 = dissipation off-delay active (leak gone) - still check for a leak with a separate detector; cooling may be weak if charge was lost.",
+   "56.2 = sensor open: check the A2L sensor harness at the board and the sensor; power cycle; repeats = replace the sensor. 56.5 sensor fault and 56.6 overcurrent / wrong sensor: power cycle; repeats = replace the sensor.",
+   "56.7 = Y inverted: Y wires on the wrong terminals - check the furnace and thermostat diagrams. 56.8 = Y OUT shorted to Y TSTAT: Y wires touching.",
+   "56.9 = sensor setting mismatch: set rEF to match the system. A2L = sensor plugged into the furnace board. SyS = separate dissipation board on the coil. OFF is only for R-410A (non-A2L) systems - never use OFF to clear a code on an R-454B system.",
+   "A2L test after a repair: it needs a Y call and no faults. MENU to tSt, NEXT to A2L, then MENU/SELECT to start (if it does not start, press NEXT - the manual shows both). For 60 seconds it runs dissipation: outdoor compressor must stop and the fan run. Then it goes back to normal. If the charge or the Ht setting changed, first check the airflow against the minimum dissipation airflow table."
+  ],
+  "safety": "Wrong R-454B leak-protection setup can cause property damage, injury or death. Follow the steps for every 56 code. Shock hazard: hold the door switch by hand only while testing - never tape or jumper it. Keep the other hand off bare terminals. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs.",
+  "manual": "payne-pg80msab-pg80mslb-furnace-01",
+  "pages": [
+   43,
+   41,
+   32,
+   15,
+   14,
+   29,
+   30,
+   37
+  ],
+  "source": "PG80MSAB / PG80MSLB PG80MSAB/PG80MSLB 80% AFUE Single-Stage Multi-Speed ECM 4-Way Multipoise Non-Condensing Gas Furnace - Installation, Start-Up, Operating and Service and Maintenance Instructions (IM-PG80MSAB-01, Ed. 11/26), p.43, p.41, p.32, p.15, p.14, p.29, p.30, p.37",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-carrier-58sc0c-no-heat-display",
+  "unit": "^58SC[01]C",
+  "brand": "Carrier",
+  "equipment": "Gas Furnace",
+  "title": "No heat, display dark, rapid flash or btL - 58SC0C / 58SC1C",
+  "summary": "Start of the manual's troubleshooting chart: power, door switch, transformer, polarity, then read the 3-digit code.",
+  "steps": [
+   "btL on the 3-digit display = the furnace software did not load at start-up. If it lasts more than 5 minutes the manual sends you to its troubleshooting guide, but that chart has no btL step. Our advice: call the office or tech support before changing the board. otA = new software is installing: do not cut power until it finishes.",
+   "Status light off: the light (not the 3-digit display) stays off for 1 minute after MENU or NEXT is pressed, so wait. Then check 115V at L1 and L2. No 115V: is the door switch closed? Is 115V reaching the switch? Is the breaker on? 115V at the switch but nothing past it = replace the door switch. Breaker on but no 115V at the switch = turn the breaker OFF, then check the wire from the breaker to the furnace.",
+   "115V present: check 24V at SEC-1 and SEC-2. No 24V = replace the transformer. 24V present but light still off = replace the furnace control.",
+   "Light flashing rapidly with no pause = code 10.1, line voltage polarity reversed - the furnace will not heat. Check 115V polarity at each junction; on twinned furnaces also check the 24V transformer phasing.",
+   "24.1 = the 3A automotive fuse on the control is blown by a short in the 24V wiring, including thermostat leads. Disconnect the thermostat leads to find the short and replace only with a 3A fuse.",
+   "Read codes: only the major code (first 2 digits) flashes through the sight glass - short flashes then long flashes. Take the door off and hold the door switch to see the full code. MENU to FLt, then NEXT steps through the last 7 codes, newest first ('non' = none). There must be no thermostat call and the blower off-delay must be finished. Codes erase after 72 hours of powered operation; CLr clears them.",
+   "No code and no response to W, Y or G: check 24V at those thermostat terminals on the control. No 24V = thermostat or cable. 24V there: take the thermostat wires off the control and jumper R to W, G or Y/Y1 TSTAT (not Y/Y1 OUT; never R to C). Below 70 F outside, turn the outdoor unit's breaker off before jumping Y. Works on the jumper = the thermostat is not compatible (add a ballast resistor, run the 24V common (Com24V) wire to the thermostat, or replace it); still fails = replace the control.",
+   "New control board: it must be programmed (service app or super plug) with the program number on the rating plate before the furnace will run. Never use a different number. With the phone app, take 115V power off the board first."
+  ],
+  "safety": "Shock hazard: hold the door switch by hand only while testing - never tape or jumper it. Keep the other hand off bare terminals. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs.",
+  "manual": "carrier-58sc0c-58sc1c-furnace-01si",
+  "pages": [
+   46,
+   47,
+   48,
+   41,
+   40,
+   33,
+   31,
+   32,
+   34,
+   42,
+   44
+  ],
+  "source": "58SC0C / 58SC1C 58SC0C/58SC1C 80% AFUE Single Stage Multi-Speed ECM 4-Way Multipoise Non-Condensing Gas Furnace with InteliSense - Installation, Start-Up, Operating and Service and Maintenance Instructions (58SC0C-01SI, Ed. 12/26), p.46, p.47, p.48, p.41, p.40, p.33, p.31, p.32, p.34, p.42, p.44",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-carrier-58sc0c-ignition",
+  "unit": "^58SC[01]C",
+  "brand": "Carrier",
+  "equipment": "Gas Furnace",
+  "title": "Inducer runs, no flame (34.1 / 14.1) - 58SC0C / 58SC1C",
+  "summary": "Ignition sequence and the manual's 34.1 chart: igniter, gas valve, then burners.",
+  "steps": [
+   "Sequence: control checks the pressure switch contacts are open and starts the inducer. When the pressure switch closes, HUM gets 24V and a 15-second prepurge runs. Then the hot surface igniter warms up for 17 seconds.",
+   "The gas valve opens; 5 seconds later a 2-second flame-proving period starts. No flame = up to 3 more trials, then 14.1 ignition lockout. It resets by itself after 3 hours, or by cutting 115V, or by breaking 24V at SEC1 / SEC2 (not at W, G or R).",
+   "34.1 check list: low inlet gas pressure, control ground continuity, manual shut-off valve, green/yellow wire connected to the burner box screw, flame sensor not grounded or touching the casing. Gas supply pressure must be over 4.5 and not over 14 in. w.c.",
+   "Pull the R wire (the display must read idL, no W, Y or G call) and run the component test (MENU to tSt, then Ct). Does the igniter glow orange/white by the end of the 15-second warm-up?",
+   "No glow: 115V power off, unplug the igniter harness from the control board, power back on and run the test again. Check for 115V between pin 1 and NEUTRAL-L2 on the control during the 15 seconds (live 115V - probes only). No 115V = replace the control. 115V there = power off, check the harness and igniter for continuity and replace the bad part.",
+   "Glows: put R back, call for heat, meter across the gas valve. The valve only gets 24V after the 15-second prepurge and the 17-second warm-up, and only for about 7 seconds if no flame proves, so watch the meter the whole time. No 24V = check connections, then replace the control. 24V but no gas = make sure every gas valve is on, then replace the valve. Gas but no light = flame carryover / rough ignition, low inlet pressure, firing rate, blocked or wrong carry-over gap (.045 in. nominal).",
+   "21.1 = 24V on the gas valve when there should be none: turn power off, wait 5 minutes, retry. Check for a stuck-closed gas valve relay on the control or a mis-wire / short on the gas valve wire. Our advice: shut the manual gas valve while you check.",
+   "New control board: it must be programmed (service app or super plug) with the program number on the rating plate before the furnace will run. Never use a different number. With the phone app, take 115V power off the board first."
+  ],
+  "safety": "Shock hazard: hold the door switch by hand only while testing - never tape or jumper it. Keep the other hand off bare terminals. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs. Before opening or closing the manifold pressure tap, turn the gas valve switch OFF. After the check, refit the tap plug, then check for leaks with soap solution, never a flame.",
+  "manual": "carrier-58sc0c-58sc1c-furnace-01si",
+  "pages": [
+   48,
+   44,
+   47,
+   34,
+   32,
+   43,
+   37,
+   39,
+   40,
+   41
+  ],
+  "source": "58SC0C / 58SC1C 58SC0C/58SC1C 80% AFUE Single Stage Multi-Speed ECM 4-Way Multipoise Non-Condensing Gas Furnace with InteliSense - Installation, Start-Up, Operating and Service and Maintenance Instructions (58SC0C-01SI, Ed. 12/26), p.48, p.44, p.47, p.34, p.32, p.43, p.37, p.39, p.40, p.41",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-carrier-58sc0c-flame-loss",
+  "unit": "^58SC[01]C",
+  "brand": "Carrier",
+  "equipment": "Gas Furnace",
+  "title": "Lights, then drops out (34.2 / 34.3 / 14.2 / 14.3) - 58SC0C / 58SC1C",
+  "summary": "Flame-loss codes and the flame sensor current branch of the chart.",
+  "steps": [
+   "34.2 = flame lost after it was proven, before the heating blower came on. 34.3 = flame lost after the blower on-delay.",
+   "14.2 = flame lost 3 times after 70 seconds of heating. 14.3 = lockout after 7 flame losses in one heat call. Check manifold pressure and gas firing rate and look for inlet pressure dropping (fluctuating) while it runs.",
+   "Burners light but don't stay on: call for heat again and read the flame sensor DC microamps during trial for ignition.",
+   "Below 0.5 microamps: power and gas off, clean the flame sensor with fine steel wool, then read again. Nominal is 4.0 to 6.0 microamps. Not near that after cleaning = replace the electrode (flame sensor).",
+   "0.5 microamps or higher: check the connections and retry. Near 4.0 - 6.0 and the burners still won't stay on = replace the control, and program the new one with the program number on the rating plate.",
+   "22.1 false flame = flame proven while the gas valve is off; the inducer runs until it clears. Check for a stuck-open or leaking gas valve. Our advice: shut the manual gas valve while you check."
+  ],
+  "safety": "Shock hazard: hold the door switch by hand only while testing - never tape or jumper it. Keep the other hand off bare terminals. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs. Before opening or closing the manifold pressure tap, turn the gas valve switch OFF. After the check, refit the tap plug, then check for leaks with soap solution, never a flame.",
+  "manual": "carrier-58sc0c-58sc1c-furnace-01si",
+  "pages": [
+   48,
+   47,
+   43,
+   44,
+   32,
+   37,
+   39,
+   40,
+   41
+  ],
+  "source": "58SC0C / 58SC1C 58SC0C/58SC1C 80% AFUE Single Stage Multi-Speed ECM 4-Way Multipoise Non-Condensing Gas Furnace with InteliSense - Installation, Start-Up, Operating and Service and Maintenance Instructions (58SC0C-01SI, Ed. 12/26), p.48, p.47, p.43, p.44, p.32, p.37, p.39, p.40, p.41",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-carrier-58sc0c-pressure-switch",
+  "unit": "^58SC[01]C",
+  "brand": "Carrier",
+  "equipment": "Gas Furnace",
+  "title": "Pressure switch and draft safeguard (31.1 / 23.1 / 14.4) - 58SC0C / 58SC1C",
+  "summary": "The manual's pressure switch codes, check list and switch test.",
+  "steps": [
+   "One pressure switch proves the inducer: it must close for the 15-second prepurge to start.",
+   "31.1 = main pressure switch open. If it stays open longer than 5 minutes, the inducer shuts off for 15 minutes before it retries. If it opens during the blower on-delay, the blower runs for the selected off-delay.",
+   "Check list for 31.1: vent sizing, low inducer voltage (115V), low inlet gas pressure (if an LGPS is used), combustion air, disconnected or blocked pressure tubing, bad inducer motor, bad pressure switch, wind, restricted vent.",
+   "23.1 = pressure switch stuck closed: look for a blocked pressure tube or a switch stuck closed. 14.4 = lockout after 7 pressure switch open events in one heat call.",
+   "Prove the switch: power off, unplug the inducer motor leads, power on, call for heat, wait 1 minute. The igniter must NOT glow and the light flashes 31.1. If the igniter glows, shut the furnace down right away and find out why the switch did not work.",
+   "Then turn 115V power off, reconnect the inducer wires, put the door back on and turn power on. The blower runs 90 seconds before the heat call starts again, then it should light normally.",
+   "Draft safeguard switch (blocked vent) test: vent pipe cool and power off, take the vent connector off the furnace elbow, power on, call for heat. After 2 minutes of running, block 80% of the elbow with flat sheet metal: the furnace must shut off within 2 minutes. If not, find out why and fix it. Take the blockage out and put the vent connector back on.",
+   "The draft safeguard switch resets itself when it cools; open longer than 3 minutes = 3-hour lockout (13.1). To clear the lockout: thermostat below room temperature or OFF, then 115V off and back on."
+  ],
+  "safety": "Never bypass or jumper the pressure switch, limit, rollout switch or any other safety control. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs.",
+  "manual": "carrier-58sc0c-58sc1c-furnace-01si",
+  "pages": [
+   47,
+   48,
+   39,
+   40,
+   44,
+   3,
+   41
+  ],
+  "source": "58SC0C / 58SC1C 58SC0C/58SC1C 80% AFUE Single Stage Multi-Speed ECM 4-Way Multipoise Non-Condensing Gas Furnace with InteliSense - Installation, Start-Up, Operating and Service and Maintenance Instructions (58SC0C-01SI, Ed. 12/26), p.47, p.48, p.39, p.40, p.44, p.3, p.41",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-carrier-58sc0c-limit",
+  "unit": "^58SC[01]C",
+  "brand": "Carrier",
+  "equipment": "Gas Furnace",
+  "title": "Cycling on the limit (33.1 -> 13.1) and temperature rise - 58SC0C / 58SC1C",
+  "summary": "Limit / rollout codes and how the manual says to set the rise.",
+  "steps": [
+   "33.1 = a switch opened in the main limit circuit (limit, draft safeguard, flame rollout, or the blocked vent shutoff switch of a chimney adapter kit). The blower runs 4 minutes or until the switch remakes, whichever is longer. Open longer than 3 minutes = 13.1 lockout, auto-reset after 3 hours.",
+   "The flame rollout switch and the blocked vent shutoff switch (BVSS) are manual reset. Correct the combustion air problem before resetting the rollout switch. Our advice: find out why a BVSS opened before resetting it.",
+   "33.1 check list: dirty filter or restricted ducts, loose blower wheel, bad switch or connections, bad blower motor or capacitor, wrong gas input.",
+   "Rise must be inside the range on the rating plate; aim for the middle or slightly above. Measure with the blower door ON - readings with it off are wrong.",
+   "Rise out of range: check gas input, altitude derate, and duct static over 0.50 in. w.c. Raise blower speed (Ht menu) to lower the rise, lower the speed to raise it. Stay within the Ht settings the manual allows for that furnace size.",
+   "R-454B system: do not set Ht below the minimum dissipation airflow for the total system charge (table in the manual). Check the high cooling airflow too, then run the A2L test.",
+   "Prove the limit: run at least 5 minutes, slowly block the return with cardboard until the limit trips, unblock it - burners relight when it cools. If the limit does not trip, find out why and fix it before leaving the furnace running."
+  ],
+  "safety": "Never bypass or jumper the pressure switch, limit, rollout switch or any other safety control. Shock hazard: hold the door switch by hand only while testing - never tape or jumper it. Keep the other hand off bare terminals. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs. Before opening or closing the manifold pressure tap, turn the gas valve switch OFF. After the check, refit the tap plug, then check for leaks with soap solution, never a flame.",
+  "manual": "carrier-58sc0c-58sc1c-furnace-01si",
+  "pages": [
+   47,
+   39,
+   34,
+   32,
+   31,
+   35,
+   3,
+   37,
+   43,
+   40,
+   41
+  ],
+  "source": "58SC0C / 58SC1C 58SC0C/58SC1C 80% AFUE Single Stage Multi-Speed ECM 4-Way Multipoise Non-Condensing Gas Furnace with InteliSense - Installation, Start-Up, Operating and Service and Maintenance Instructions (58SC0C-01SI, Ed. 12/26), p.47, p.39, p.34, p.32, p.31, p.35, p.3, p.37, p.43, p.40, p.41",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-carrier-58sc0c-blower-control",
+  "unit": "^58SC[01]C",
+  "brand": "Carrier",
+  "equipment": "Gas Furnace",
+  "title": "Blower and control codes (15.1 / 41.x / 45.x / 25.x / 12.1) - 58SC0C / 58SC1C",
+  "summary": "Blower lockouts, control failures and program codes on this board.",
+  "steps": [
+   "15.1 = blower rpm lockout (no blower rpm seen): heating and cooling are locked out for 3 hours. In cooling, if the blower is not confirmed running within 30 seconds the control opens Y/Y1 OUT so the outdoor unit can't run. Check blower wire connections and the blower motor.",
+   "41.1 = no blower rpm at start-up, 41.2 = rpm lost while running: loose blower wires or a failed blower motor.",
+   "45.1 / 45.2 / 45.3 = control failure (flame circuit / memory, gas valve relay won't close, EEPROM). Cycle power; if 45 comes back, replace the control.",
+   "25.x = program problem. No heat with 25.1 (no program), 25.2 (corrupted program) or 25.6 (wrong program). 25.3 = twinned furnaces with different program numbers; the main unit won't run. 25.4 = running on the backup program; it still works normally. 25.5 = installer settings corrupted; it runs on default settings until you reselect them.",
+   "Fix for 25.1, 25.2, 25.4, 25.5 and 25.6: reprogram with the service app or a super plug, using the program number on the rating plate (25.5: try reselecting the installer settings first). Replace the control if the code stays; the new one needs the same number put in before it will run. 25.3: twinned furnaces must be identical (same program number) - check both rating plates; never force a different number into one to make them match.",
+   "27.x = super plug program missing or bad: remove the plug and retry, then try a different super plug, then replace the control.",
+   "12.1 = heat call present at power-up, or the heat call dropped during the blower on-delay: normal operation, not a failed part. The blower runs alone for 90 seconds, then the furnace responds normally. With the refrigerant setting (rEF) on A2L the sensor also has to warm up after power returns; the light goes solid when it is ready. With SyS or OFF, the 90-second run starts 2 seconds after power returns if there is still a heat call.",
+   "Only if supply / return air sensors are connected to the board: 52.1 / 52.2 = supply sensor (SAT) open / shorted, 53.1 / 53.2 = return sensor (RAT) open / shorted. Check the connection at the board and the sensor wires.",
+   "19.1 / 19.2 = lost communication with the thermostat or outdoor unit (only after it has talked once): check the R and Y wires at the control and the thermostat."
+  ],
+  "safety": "Shock hazard: hold the door switch by hand only while testing - never tape or jumper it. Keep the other hand off bare terminals. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs.",
+  "manual": "carrier-58sc0c-58sc1c-furnace-01si",
+  "pages": [
+   47,
+   48,
+   44,
+   33,
+   32,
+   40,
+   41
+  ],
+  "source": "58SC0C / 58SC1C 58SC0C/58SC1C 80% AFUE Single Stage Multi-Speed ECM 4-Way Multipoise Non-Condensing Gas Furnace with InteliSense - Installation, Start-Up, Operating and Service and Maintenance Instructions (58SC0C-01SI, Ed. 12/26), p.47, p.48, p.44, p.33, p.32, p.40, p.41",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-carrier-58sc0c-a2l-leak",
+  "unit": "^58SC[01]C",
+  "brand": "Carrier",
+  "equipment": "Gas Furnace",
+  "title": "A2L leak sensor codes and dissipation mode (56.x) - 58SC0C / 58SC1C",
+  "summary": "What the furnace does when its coil sensor finds R-454B, and what each 56 code means.",
+  "steps": [
+   "For a coil sensor plugged into the furnace board (rEF = A2L). With a separate dissipation board on the coil (rEF = SyS), follow that board's instructions.",
+   "56.1 = refrigerant dissipation active. Cooling is locked out (outdoor unit stopped), heat is held off at least 5 minutes (another page of the manual says 15), and the blower runs at the higher of the high cooling or heating airflow for at least 15 minutes and until the leak clears. The chart's 56.1 lockout for the outdoor unit is 15 minutes.",
+   "56.1: find and fix the leak with a separate R-454B detector. If there is no leak, replace the sensor. 56.3 = dissipation off-delay active (leak gone) - still check for a leak with a separate detector; cooling may be weak if charge was lost.",
+   "56.2 = sensor open: check the A2L sensor harness at the board and the sensor; power cycle; repeats = replace the sensor. 56.5 sensor fault and 56.6 overcurrent / wrong sensor: power cycle; repeats = replace the sensor.",
+   "56.7 = Y inverted: Y wires on the wrong terminals - check the furnace and thermostat diagrams. 56.8 = Y OUT shorted to Y TSTAT: Y wires touching.",
+   "56.9 = sensor setting mismatch: set rEF to match the system. A2L = sensor plugged into the furnace board. SyS = separate dissipation board on the coil. OFF is only for R-410A (non-A2L) systems - never use OFF to clear a code on an R-454B system.",
+   "A2L test after a repair: it needs a Y call and no faults. MENU to tSt, NEXT to A2L, then MENU/SELECT to start (if it does not start, press NEXT - the manual shows both). For 60 seconds it runs dissipation: outdoor compressor must stop and the fan run. Then it goes back to normal. If the charge or the Ht setting changed, first check the airflow against the minimum dissipation airflow table."
+  ],
+  "safety": "Wrong R-454B leak-protection setup can cause property damage, injury or death. Follow the steps for every 56 code. Shock hazard: hold the door switch by hand only while testing - never tape or jumper it. Keep the other hand off bare terminals. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs.",
+  "manual": "carrier-58sc0c-58sc1c-furnace-01si",
+  "pages": [
+   47,
+   45,
+   34,
+   35,
+   17,
+   16,
+   32,
+   33,
+   40,
+   41
+  ],
+  "source": "58SC0C / 58SC1C 58SC0C/58SC1C 80% AFUE Single Stage Multi-Speed ECM 4-Way Multipoise Non-Condensing Gas Furnace with InteliSense - Installation, Start-Up, Operating and Service and Maintenance Instructions (58SC0C-01SI, Ed. 12/26), p.47, p.45, p.34, p.35, p.17, p.16, p.32, p.33, p.40, p.41",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-carrier-59sc2f-no-heat-display",
+  "unit": "^59SC2F",
+  "brand": "Carrier",
+  "equipment": "Gas Furnace",
+  "title": "No heat, display dark, rapid flash or btL - 59SC2F",
+  "summary": "Start of the manual's troubleshooting chart: power, door switch, transformer, polarity, then read the 3-digit code.",
+  "steps": [
+   "btL on the 3-digit display for more than 5 minutes: cycle power. Still btL = replace the control board. otA = new software is installing: do not cut power until it finishes.",
+   "Status light off: the light (not the 3-digit display) stays off for 1 minute after MENU or NEXT is pressed, so wait. Then check 115V at L1 and L2. No 115V: is the door switch closed? Is 115V reaching the switch? Is the breaker on? 115V at the switch but nothing past it = replace the door switch. Breaker on but no 115V at the switch = turn the breaker OFF, then check the wire from the breaker to the furnace.",
+   "115V present: check 24V at SEC-1 and SEC-2. No 24V = replace the transformer. 24V present but light still off = replace the furnace control.",
+   "Light flashing rapidly with no pause = code 10.1, line voltage polarity reversed - the furnace will not heat. Check 115V polarity at each junction; on twinned furnaces also check the 24V transformer phasing.",
+   "24.1 = the 3A automotive fuse on the control is blown by a short in the 24V wiring, including thermostat leads. Disconnect the thermostat leads to find the short and replace only with a 3A fuse.",
+   "Read codes: only the major code (first 2 digits) flashes through the sight glass - short flashes then long flashes. Take the door off and hold the door switch to see the full code. MENU to FLt, then NEXT steps through the last 7 codes, newest first ('non' = none). There must be no thermostat call and the blower off-delay must be finished. Codes erase after 72 hours of powered operation; CLr clears them.",
+   "No code and no response to W, Y or G: check 24V at those thermostat terminals on the control. No 24V = thermostat or cable. 24V there: take the thermostat wires off the control and jumper R to W, G or Y/Y1 TSTAT (not Y/Y1 OUT; never R to C). Below 70 F outside, turn the outdoor unit's breaker off before jumping Y. Works on the jumper = the thermostat is not compatible (add a ballast resistor, run the 24V common (Com24V) wire to the thermostat, or replace it); still fails = replace the control.",
+   "New control board: it must be programmed (service app or super plug) with the program number on the rating plate before the furnace will run. Never use a different number. With the phone app, take 115V power off the board first."
+  ],
+  "safety": "Shock hazard: hold the door switch by hand only while testing - never tape or jumper it. Keep the other hand off bare terminals. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs.",
+  "manual": "carrier-59sc2f-furnace-01si",
+  "pages": [
+   67,
+   68,
+   69,
+   59,
+   51,
+   50,
+   52,
+   60,
+   61,
+   65
+  ],
+  "source": "59SC2F Single-Stage 35-in. Tall 4-Way Multipoise High Efficiency Condensing Gas Furnace with InteliSense - Installation, Start-up, Operating and Service and Maintenance Instructions (59SC2F-01SI, Ed. 11/26), p.67, p.68, p.69, p.59, p.51, p.50, p.52, p.60, p.61, p.65",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-carrier-59sc2f-ignition",
+  "unit": "^59SC2F",
+  "brand": "Carrier",
+  "equipment": "Gas Furnace",
+  "title": "Inducer runs, no flame (34.1 / 14.1) - 59SC2F",
+  "summary": "Ignition sequence and the manual's 34.1 chart: igniter, gas valve, then burners.",
+  "steps": [
+   "Sequence: control checks the pressure switch contacts (LPS and HPS) are open and starts the inducer. When the collector box switch (LPS) closes, HUM gets 24V and a 15-second prepurge runs. Then the hot surface igniter warms up for 17 seconds.",
+   "The gas valve opens; 5 seconds later a 2-second flame-proving period starts. No flame = up to 3 more trials, then 14.1 ignition lockout. It resets by itself after 3 hours, or by cutting 115V, or by breaking 24V at SEC1 / SEC2 (not at W, G or R).",
+   "34.1 check list: low inlet gas pressure, control ground continuity, manual shut-off valve, green/yellow wire connected to the burner box screw, flame sensor not grounded or touching the casing. Natural gas inlet pressure, burners lit: 4.5 to 13.6 in. w.c.",
+   "Pull the R wire (the display must read idL, no W, Y or G call) and run the component test (MENU to tSt, then Ct). Does the igniter glow orange/white by the end of the 15-second warm-up?",
+   "No glow: 115V power off, unplug the igniter harness from the control board, power back on and run the test again. Check for 115V between pin 1 and NEUTRAL-L2 on the control during the 15 seconds (live 115V - probes only). No 115V = replace the control. 115V there = power off, check the harness and igniter for continuity and replace the bad part. Igniter cold (gas and power off, room temperature): 40 to 70 ohms.",
+   "Glows: put R back, call for heat, meter across the gas valve. The valve only gets 24V after the 15-second prepurge and the 17-second warm-up, and only for about 7 seconds if no flame proves, so watch the meter the whole time. No 24V = check connections, then replace the control. 24V but no gas = make sure every gas valve is on, then replace the valve. Gas but no light = flame carryover / rough ignition, low inlet pressure, firing rate, blocked or wrong carry-over gap (.045 in. nominal).",
+   "21.1 = 24V on the gas valve when there should be none: turn power off, wait 5 minutes, retry. Check for a stuck-closed gas valve relay on the control or a mis-wire / short on the gas valve wire. Our advice: shut the manual gas valve while you check.",
+   "New control board: it must be programmed (service app or super plug) with the program number on the rating plate before the furnace will run. Never use a different number. With the phone app, take 115V power off the board first."
+  ],
+  "safety": "Shock hazard: hold the door switch by hand only while testing - never tape or jumper it. Keep the other hand off bare terminals. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs. After any gas pressure check, close the pressure tap (tighten its screw or refit its plug), then check for leaks with soap solution, never a flame.",
+  "manual": "carrier-59sc2f-furnace-01si",
+  "pages": [
+   69,
+   65,
+   68,
+   52,
+   50,
+   62,
+   56,
+   59,
+   60
+  ],
+  "source": "59SC2F Single-Stage 35-in. Tall 4-Way Multipoise High Efficiency Condensing Gas Furnace with InteliSense - Installation, Start-up, Operating and Service and Maintenance Instructions (59SC2F-01SI, Ed. 11/26), p.69, p.65, p.68, p.52, p.50, p.62, p.56, p.59, p.60",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-carrier-59sc2f-flame-loss",
+  "unit": "^59SC2F",
+  "brand": "Carrier",
+  "equipment": "Gas Furnace",
+  "title": "Lights, then drops out (34.2 / 34.3 / 14.2 / 14.3) - 59SC2F",
+  "summary": "Flame-loss codes and the flame sensor current branch of the chart.",
+  "steps": [
+   "34.2 = flame lost after it was proven, before the heating blower came on. 34.3 = flame lost after the blower on-delay.",
+   "14.2 = flame lost 3 times after 70 seconds of heating. 14.3 = lockout after 7 flame losses in one heat call. Check manifold pressure and gas firing rate and look for inlet pressure dropping (fluctuating) while it runs. Natural gas manifold: never below 2.8 or above 3.8 in. w.c.",
+   "Burners light but don't stay on: call for heat again and read the flame sensor DC microamps during trial for ignition.",
+   "Below 0.5 microamps: power and gas off, clean the flame sensor with 0000 fine steel wool (no sandpaper or emery cloth), then read again. Nominal is 4.0 to 6.0 microamps. Not near that after cleaning = replace the electrode (flame sensor).",
+   "0.5 microamps or higher: check the connections and retry. Near 4.0 - 6.0 and the burners still won't stay on = replace the control, and program the new one with the program number on the rating plate.",
+   "22.1 false flame = flame proven while the gas valve is off; the inducer runs until it clears. Check for a stuck-open or leaking gas valve. Our advice: shut the manual gas valve while you check."
+  ],
+  "safety": "Shock hazard: hold the door switch by hand only while testing - never tape or jumper it. Keep the other hand off bare terminals. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs. After any gas pressure check, close the pressure tap (tighten its screw or refit its plug), then check for leaks with soap solution, never a flame.",
+  "manual": "carrier-59sc2f-furnace-01si",
+  "pages": [
+   69,
+   68,
+   62,
+   65,
+   50,
+   56,
+   59,
+   60
+  ],
+  "source": "59SC2F Single-Stage 35-in. Tall 4-Way Multipoise High Efficiency Condensing Gas Furnace with InteliSense - Installation, Start-up, Operating and Service and Maintenance Instructions (59SC2F-01SI, Ed. 11/26), p.69, p.68, p.62, p.65, p.50, p.56, p.59, p.60",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-carrier-59sc2f-pressure-switch",
+  "unit": "^59SC2F",
+  "brand": "Carrier",
+  "equipment": "Gas Furnace",
+  "title": "Pressure switch codes (32.1 / 31.2 / 31.3 / 23.x) - 59SC2F",
+  "summary": "The manual's pressure switch codes, check list and switch test.",
+  "steps": [
+   "Two switches: LPS on the collector box must close for the 15-second prepurge to start. HPS on the inducer housing is ignored until 1 minute after the gas valve closes.",
+   "32.1 = main switch (LPS) open. If it is open more than 5 minutes or has reopened, the inducer shuts off for 15 minutes before it retries. 31.2 = HPS did not close within 1 minute after the gas valve closed, or reopened. 31.3 = secondary switch lockout after three trials.",
+   "Check list for these codes: vent sizing, low inducer voltage (115V), low inlet gas pressure (if an LGPS is used), combustion air, disconnected or blocked pressure tubing, bad inducer motor, bad pressure switch, wind, restricted vent, restricted or blocked condensate drainage. Never blow into a tube that is still connected to the switch.",
+   "23.1 = main switch stuck closed, 23.2 = secondary switch stuck closed: look for a blocked pressure tube or a switch stuck closed. 14.4 = lockout after 7 pressure switch open events in one heat call.",
+   "Prove the switch: power off, unplug the inducer motor leads, power on, call for heat, wait 1 minute. The igniter must NOT glow. If it glows, shut the furnace down right away and find out why the switch did not work. Note: the safety check text says the light flashes 31.1 here, but the service label and chart have no 31.1 on this furnace - the open main switch is listed as 32.1.",
+   "Then turn 115V power off, reconnect the inducer wires, put the door back on and turn power on. The blower runs 90 seconds before the heat call starts again, then it should light normally."
+  ],
+  "safety": "Never bypass or jumper the pressure switch, limit, rollout switch or any other safety control. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs.",
+  "manual": "carrier-59sc2f-furnace-01si",
+  "pages": [
+   68,
+   69,
+   65,
+   58,
+   51,
+   4,
+   63,
+   59,
+   60
+  ],
+  "source": "59SC2F Single-Stage 35-in. Tall 4-Way Multipoise High Efficiency Condensing Gas Furnace with InteliSense - Installation, Start-up, Operating and Service and Maintenance Instructions (59SC2F-01SI, Ed. 11/26), p.68, p.69, p.65, p.58, p.51, p.4, p.63, p.59, p.60",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-carrier-59sc2f-limit",
+  "unit": "^59SC2F",
+  "brand": "Carrier",
+  "equipment": "Gas Furnace",
+  "title": "Cycling on the limit (33.1 -> 13.1) and temperature rise - 59SC2F",
+  "summary": "Limit / rollout codes and how the manual says to set the rise.",
+  "steps": [
+   "33.1 = a switch opened in the main limit circuit (limit, draft safeguard, flame rollout, or the blocked vent shutoff switch of a chimney adapter kit). The blower runs 4 minutes or until the switch remakes, whichever is longer. Open longer than 3 minutes = 13.1 lockout, auto-reset after 3 hours.",
+   "The flame rollout switch and the blocked vent shutoff switch (BVSS) are manual reset. Before resetting the rollout switch, correct the cause: combustion air, gas pressure setting, burner or orifice position, or venting. Our advice: find out why a BVSS opened before resetting it.",
+   "33.1 check list: dirty filter or restricted ducts, loose blower wheel, bad switch or connections, bad blower motor or capacitor, wrong gas input.",
+   "Rise must be inside the range on the rating plate; aim for the middle or slightly above. Measure with the blower door ON - readings with it off are wrong.",
+   "Rise out of range: check gas input, altitude derate, and duct static over 0.50 in. w.c. Raise blower speed (Ht menu) to lower the rise, lower the speed to raise it. Stay within the Ht settings the manual allows for that furnace size.",
+   "R-454B system: do not set Ht below the minimum dissipation airflow for the total system charge (table in the manual). Check the high cooling airflow too, then run the A2L test.",
+   "Prove the limit: run at least 5 minutes, slowly block the return with cardboard until the limit trips, unblock it - burners relight when it cools. If the limit does not trip, find out why and fix it before leaving the furnace running."
+  ],
+  "safety": "Never bypass or jumper the pressure switch, limit, rollout switch or any other safety control. Shock hazard: hold the door switch by hand only while testing - never tape or jumper it. Keep the other hand off bare terminals. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs. After any gas pressure check, close the pressure tap (tighten its screw or refit its plug), then check for leaks with soap solution, never a flame.",
+  "manual": "carrier-59sc2f-furnace-01si",
+  "pages": [
+   68,
+   58,
+   52,
+   50,
+   49,
+   53,
+   4,
+   56,
+   62,
+   59,
+   60
+  ],
+  "source": "59SC2F Single-Stage 35-in. Tall 4-Way Multipoise High Efficiency Condensing Gas Furnace with InteliSense - Installation, Start-up, Operating and Service and Maintenance Instructions (59SC2F-01SI, Ed. 11/26), p.68, p.58, p.52, p.50, p.49, p.53, p.4, p.56, p.62, p.59, p.60",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-carrier-59sc2f-blower-control",
+  "unit": "^59SC2F",
+  "brand": "Carrier",
+  "equipment": "Gas Furnace",
+  "title": "Blower and control codes (15.1 / 41.x / 45.x / 25.x / 12.1) - 59SC2F",
+  "summary": "Blower lockouts, control failures and program codes on this board.",
+  "steps": [
+   "15.1 = blower rpm lockout (no blower rpm seen). In cooling, if the blower is not confirmed running within 30 seconds the control opens Y/Y1 OUT so the outdoor unit can't run; that lockout lasts 3 hours. Check blower wire connections and the blower motor.",
+   "41.1 = no blower rpm at start-up, 41.2 = rpm lost while running: loose blower wires or a failed blower motor.",
+   "45.1 / 45.2 / 45.3 = control failure (flame circuit / memory, gas valve relay won't close, EEPROM). Cycle power; if 45 comes back, replace the control.",
+   "25.x = program problem. No heat with 25.1 (no program), 25.2 (corrupted program) or 25.6 (wrong program). 25.3 = twinned furnaces with different program numbers; the main unit won't run. 25.4 = running on the backup program; it still works normally. 25.5 = installer settings corrupted; it runs on default settings until you reselect them. 25.7 = non-condensing program in a condensing furnace.",
+   "Fix for 25.1, 25.2, 25.4, 25.5, 25.6 and 25.7: reprogram with the service app or a super plug, using the program number on the rating plate (25.5: try reselecting the installer settings first). Replace the control if the code stays; the new one needs the same number put in before it will run. 25.3: twinned furnaces must be identical (same program number) - check both rating plates; never force a different number into one to make them match.",
+   "27.x = super plug program missing or bad: remove the plug and retry, then try a different super plug, then replace the control.",
+   "12.1 = heat call present at power-up, or the heat call dropped during the blower on-delay: normal operation, not a failed part. The blower runs alone for 90 seconds, then the furnace responds normally. With the refrigerant setting (rEF) on A2L the sensor also has to warm up after power returns; the light goes solid when it is ready. With SyS or OFF, the 90-second run starts 2 seconds after power returns if there is still a heat call.",
+   "Only if supply / return air sensors are connected to the board: 52.1 / 52.2 = supply sensor (SAT) open / shorted, 53.1 / 53.2 = return sensor (RAT) open / shorted. Check the connection at the board and the sensor wires.",
+   "19.1 / 19.2 = lost communication with the thermostat or outdoor unit (only after it has talked once): check the R and Y wires at the control and the thermostat."
+  ],
+  "safety": "Shock hazard: hold the door switch by hand only while testing - never tape or jumper it. Keep the other hand off bare terminals. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs.",
+  "manual": "carrier-59sc2f-furnace-01si",
+  "pages": [
+   68,
+   69,
+   65,
+   64,
+   51,
+   50,
+   27,
+   59,
+   60
+  ],
+  "source": "59SC2F Single-Stage 35-in. Tall 4-Way Multipoise High Efficiency Condensing Gas Furnace with InteliSense - Installation, Start-up, Operating and Service and Maintenance Instructions (59SC2F-01SI, Ed. 11/26), p.68, p.69, p.65, p.64, p.51, p.50, p.27, p.59, p.60",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-carrier-59sc2f-a2l-leak",
+  "unit": "^59SC2F",
+  "brand": "Carrier",
+  "equipment": "Gas Furnace",
+  "title": "A2L leak sensor codes and dissipation mode (56.x) - 59SC2F",
+  "summary": "What the furnace does when its coil sensor finds R-454B, and what each 56 code means.",
+  "steps": [
+   "For a coil sensor plugged into the furnace board (rEF = A2L). With a separate dissipation board on the coil (rEF = SyS), follow that board's instructions.",
+   "56.1 = refrigerant dissipation active. Cooling is locked out (outdoor unit stopped), heat is held off at least 5 minutes (another page of the manual says 15), and the blower runs at the higher of the high cooling or heating airflow for at least 15 minutes and until the leak clears. The chart's 56.1 lockout for the outdoor unit is 15 minutes.",
+   "56.1: find and fix the leak with a separate R-454B detector. If there is no leak, replace the sensor. 56.3 = dissipation off-delay active (leak gone) - still check for a leak with a separate detector; cooling may be weak if charge was lost.",
+   "56.2 = sensor open: check the A2L sensor harness at the board and the sensor; power cycle; repeats = replace the sensor. 56.5 sensor fault and 56.6 overcurrent / wrong sensor: power cycle; repeats = replace the sensor.",
+   "56.7 = Y inverted: Y wires on the wrong terminals - check the furnace and thermostat diagrams. 56.8 = Y OUT shorted to Y TSTAT: Y wires touching.",
+   "56.9 = sensor setting mismatch: set rEF to match the system. A2L = sensor plugged into the furnace board. SyS = separate dissipation board on the coil. OFF is only for R-410A (non-A2L) systems - never use OFF to clear a code on an R-454B system.",
+   "A2L test after a repair: it needs a Y call and no faults. MENU to tSt, NEXT to A2L, then MENU/SELECT to start (if it does not start, press NEXT - the manual shows both). For 60 seconds it runs dissipation: outdoor compressor must stop and the fan run. Then it goes back to normal. If the charge or the Ht setting changed, first check the airflow against the minimum dissipation airflow table."
+  ],
+  "safety": "Wrong R-454B leak-protection setup can cause property damage, injury or death. Follow the steps for every 56 code. Shock hazard: hold the door switch by hand only while testing - never tape or jumper it. Keep the other hand off bare terminals. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs.",
+  "manual": "carrier-59sc2f-furnace-01si",
+  "pages": [
+   68,
+   66,
+   52,
+   53,
+   22,
+   3,
+   50,
+   51,
+   59,
+   60
+  ],
+  "source": "59SC2F Single-Stage 35-in. Tall 4-Way Multipoise High Efficiency Condensing Gas Furnace with InteliSense - Installation, Start-up, Operating and Service and Maintenance Instructions (59SC2F-01SI, Ed. 11/26), p.68, p.66, p.52, p.53, p.22, p.3, p.50, p.51, p.59, p.60",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-carrier-59sc2f-condensate-freeze",
+  "unit": "^59SC2F",
+  "brand": "Carrier",
+  "equipment": "Gas Furnace",
+  "title": "Frozen trap or drain line, shut down in a cold space - 59SC2F",
+  "summary": "Freeze protection and winterizing rules from this condensing furnace's manual.",
+  "steps": [
+   "Where it can reach 32 F or lower the drain trap AND drain line must be protected, and the manual requires the Condensate Freeze Protection kit: a condensate trap with a heat pad that replaces the factory trap.",
+   "Rest of the drain line: self-regulating, shielded, waterproof heat tape rated 3 to 6 watts per foot at 115V, 40 F, held on with plastic ties per the tape maker's directions. Prime the trap before running the furnace.",
+   "Prime the trap: one quart of water into the upper collector box port opposite the trap until it runs out the drain, refit the plug, then the same through the middle port.",
+   "A plugged drain or a failed condensate pump can shut the furnace down, and restricted or blocked condensate drainage is on the pressure switch check list (31.2, 31.3, 32.1). With a condensate pump, don't leave the home empty in freezing weather unless the water is off and the pipes are drained or protected.",
+   "Heat tape check: look for nicks, cuts, gnawing or discolored insulation (replace it if damaged) and make sure its power circuit is on.",
+   "Furnace left off at 32 F or lower must be winterized with propylene glycol (RV / pool antifreeze), never ethylene glycol: gas and power off, then one quart through each of the top and middle unused collector box ports opposite the trap. Put the rubber plug back in each port. With a condensate pump, check with its maker that the antifreeze is safe for it. Flush a condensate pump with clear water at restart; the glycol does not need to be removed."
+  ],
+  "safety": "Carbon monoxide hazard: running the furnace with an unprimed or wrong trap can let vent gas into the house through the drain. Prime the trap first.",
+  "manual": "carrier-59sc2f-furnace-01si",
+  "pages": [
+   11,
+   54,
+   55,
+   63,
+   64,
+   68
+  ],
+  "source": "59SC2F Single-Stage 35-in. Tall 4-Way Multipoise High Efficiency Condensing Gas Furnace with InteliSense - Installation, Start-up, Operating and Service and Maintenance Instructions (59SC2F-01SI, Ed. 11/26), p.11, p.54, p.55, p.63, p.64, p.68",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-payne-pg92msab-no-heat-display",
+  "unit": "^PG92MSAB",
+  "brand": "Payne",
+  "equipment": "Gas Furnace",
+  "title": "No heat, display dark, rapid flash or btL - PG92MSAB",
+  "summary": "Start of the manual's troubleshooting chart: power, door switch, transformer, polarity, then read the 3-digit code.",
+  "steps": [
+   "btL on the 3-digit display for more than 5 minutes: cycle power. Still btL = replace the control board. otA = new software is installing: do not cut power until it finishes.",
+   "Status light off: the light (not the 3-digit display) stays off for 1 minute after MENU or NEXT is pressed, so wait. Then check 115V at L1 and L2. No 115V: is the door switch closed? Is 115V reaching the switch? Is the breaker on? 115V at the switch but nothing past it = replace the door switch. Breaker on but no 115V at the switch = turn the breaker OFF, then check the wire from the breaker to the furnace.",
+   "115V present: check 24V at SEC-1 and SEC-2. No 24V = replace the transformer. 24V present but light still off = replace the furnace control.",
+   "Light flashing rapidly with no pause = code 10.1, line voltage polarity reversed - the furnace will not heat. Check 115V polarity at each junction; on twinned furnaces also check the 24V transformer phasing.",
+   "24.1 = the 3A automotive fuse on the control is blown by a short in the 24V wiring, including thermostat leads. Disconnect the thermostat leads to find the short and replace only with a 3A fuse.",
+   "Read codes: only the major code (first 2 digits) flashes through the sight glass - short flashes then long flashes. Take the door off and hold the door switch to see the full code. MENU to FLt, then NEXT steps through the last 7 codes, newest first ('non' = none). There must be no thermostat call and the blower off-delay must be finished. Codes erase after 72 hours of powered operation; CLr clears them.",
+   "No code and no response to W, Y or G: check 24V at those thermostat terminals on the control. No 24V = thermostat or cable. 24V there: take the thermostat wires off the control and jumper R to W, G or Y/Y1 TSTAT (not Y/Y1 OUT; never R to C). Below 70 F outside, turn the outdoor unit's breaker off before jumping Y. Works on the jumper = the thermostat is not compatible (add a ballast resistor, run the 24V common (Com24V) wire to the thermostat, or replace it); still fails = replace the control.",
+   "New control board: it must be programmed (service app or super plug) with the program number on the rating plate before the furnace will run. Never use a different number. With the phone app, take 115V power off the board first."
+  ],
+  "safety": "Shock hazard: hold the door switch by hand only while testing - never tape or jumper it. Keep the other hand off bare terminals. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs.",
+  "manual": "payne-pg92msab-furnace-01",
+  "pages": [
+   67,
+   68,
+   69,
+   59,
+   51,
+   49,
+   50,
+   52,
+   60,
+   61,
+   65
+  ],
+  "source": "PG92MSAB Single-Stage 35-in. Tall 4-Way Multipoise High Efficiency Condensing Gas Furnace - Installation, Start-up, Operating and Service and Maintenance Instructions (IM-PG92MSAB-01, Ed. 11/26), p.67, p.68, p.69, p.59, p.51, p.49, p.50, p.52, p.60, p.61, p.65",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-payne-pg92msab-ignition",
+  "unit": "^PG92MSAB",
+  "brand": "Payne",
+  "equipment": "Gas Furnace",
+  "title": "Inducer runs, no flame (34.1 / 14.1) - PG92MSAB",
+  "summary": "Ignition sequence and the manual's 34.1 chart: igniter, gas valve, then burners.",
+  "steps": [
+   "Sequence: control checks the pressure switch contacts (LPS and HPS) are open and starts the inducer. When the collector box switch (LPS) closes, HUM gets 24V and a 15-second prepurge runs. Then the hot surface igniter warms up for 17 seconds.",
+   "The gas valve opens; 5 seconds later a 2-second flame-proving period starts. No flame = up to 3 more trials, then 14.1 ignition lockout. It resets by itself after 3 hours, or by cutting 115V, or by breaking 24V at SEC1 / SEC2 (not at W, G or R).",
+   "34.1 check list: low inlet gas pressure, control ground continuity, manual shut-off valve, green/yellow wire connected to the burner box screw, flame sensor not grounded or touching the casing. Natural gas inlet pressure, burners lit: 4.5 to 13.6 in. w.c.",
+   "Pull the R wire (the display must read idL, no W, Y or G call) and run the component test (MENU to tSt, then Ct). Does the igniter glow orange/white by the end of the 15-second warm-up?",
+   "No glow: 115V power off, unplug the igniter harness from the control board, power back on and run the test again. Check for 115V between pin 1 and NEUTRAL-L2 on the control during the 15 seconds (live 115V - probes only). No 115V = replace the control. 115V there = power off, check the harness and igniter for continuity and replace the bad part. Igniter cold (gas and power off, room temperature): 40 to 70 ohms.",
+   "Glows: put R back, call for heat, meter across the gas valve. The valve only gets 24V after the 15-second prepurge and the 17-second warm-up, and only for about 7 seconds if no flame proves, so watch the meter the whole time. No 24V = check connections, then replace the control. 24V but no gas = make sure every gas valve is on, then replace the valve. Gas but no light = flame carryover / rough ignition, low inlet pressure, firing rate, blocked or wrong carry-over gap (.045 in. nominal).",
+   "21.1 = 24V on the gas valve when there should be none: turn power off, wait 5 minutes, retry. Check for a stuck-closed gas valve relay on the control or a mis-wire / short on the gas valve wire. Our advice: shut the manual gas valve while you check.",
+   "New control board: it must be programmed (service app or super plug) with the program number on the rating plate before the furnace will run. Never use a different number. With the phone app, take 115V power off the board first."
+  ],
+  "safety": "Shock hazard: hold the door switch by hand only while testing - never tape or jumper it. Keep the other hand off bare terminals. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs. After any gas pressure check, close the pressure tap (tighten its screw or refit its plug), then check for leaks with soap solution, never a flame.",
+  "manual": "payne-pg92msab-furnace-01",
+  "pages": [
+   69,
+   65,
+   68,
+   52,
+   50,
+   62,
+   56,
+   59,
+   60
+  ],
+  "source": "PG92MSAB Single-Stage 35-in. Tall 4-Way Multipoise High Efficiency Condensing Gas Furnace - Installation, Start-up, Operating and Service and Maintenance Instructions (IM-PG92MSAB-01, Ed. 11/26), p.69, p.65, p.68, p.52, p.50, p.62, p.56, p.59, p.60",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-payne-pg92msab-flame-loss",
+  "unit": "^PG92MSAB",
+  "brand": "Payne",
+  "equipment": "Gas Furnace",
+  "title": "Lights, then drops out (34.2 / 34.3 / 14.2 / 14.3) - PG92MSAB",
+  "summary": "Flame-loss codes and the flame sensor current branch of the chart.",
+  "steps": [
+   "34.2 = flame lost after it was proven, before the heating blower came on. 34.3 = flame lost after the blower on-delay.",
+   "14.2 = flame lost 3 times after 70 seconds of heating. 14.3 = lockout after 7 flame losses in one heat call. Check manifold pressure and gas firing rate and look for inlet pressure dropping (fluctuating) while it runs. Natural gas manifold: never below 2.8 or above 3.8 in. w.c.",
+   "Burners light but don't stay on: call for heat again and read the flame sensor DC microamps during trial for ignition.",
+   "Below 0.5 microamps: power and gas off, clean the flame sensor with 0000 fine steel wool (no sandpaper or emery cloth), then read again. Nominal is 4.0 to 6.0 microamps. Not near that after cleaning = replace the electrode (flame sensor).",
+   "0.5 microamps or higher: check the connections and retry. Near 4.0 - 6.0 and the burners still won't stay on = replace the control, and program the new one with the program number on the rating plate.",
+   "22.1 false flame = flame proven while the gas valve is off; the inducer runs until it clears. Check for a stuck-open or leaking gas valve. Our advice: shut the manual gas valve while you check."
+  ],
+  "safety": "Shock hazard: hold the door switch by hand only while testing - never tape or jumper it. Keep the other hand off bare terminals. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs. After any gas pressure check, close the pressure tap (tighten its screw or refit its plug), then check for leaks with soap solution, never a flame.",
+  "manual": "payne-pg92msab-furnace-01",
+  "pages": [
+   69,
+   68,
+   62,
+   65,
+   50,
+   56,
+   59,
+   60
+  ],
+  "source": "PG92MSAB Single-Stage 35-in. Tall 4-Way Multipoise High Efficiency Condensing Gas Furnace - Installation, Start-up, Operating and Service and Maintenance Instructions (IM-PG92MSAB-01, Ed. 11/26), p.69, p.68, p.62, p.65, p.50, p.56, p.59, p.60",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-payne-pg92msab-pressure-switch",
+  "unit": "^PG92MSAB",
+  "brand": "Payne",
+  "equipment": "Gas Furnace",
+  "title": "Pressure switch codes (32.1 / 31.2 / 31.3 / 23.x) - PG92MSAB",
+  "summary": "The manual's pressure switch codes, check list and switch test.",
+  "steps": [
+   "Two switches: LPS on the collector box must close for the 15-second prepurge to start. HPS on the inducer housing is ignored until 1 minute after the gas valve closes.",
+   "32.1 = main switch (LPS) open. If it is open more than 5 minutes or has reopened, the inducer shuts off for 15 minutes before it retries. 31.2 = HPS did not close within 1 minute after the gas valve closed, or reopened. 31.3 = secondary switch lockout after three trials.",
+   "Check list for these codes: vent sizing, low inducer voltage (115V), low inlet gas pressure (if an LGPS is used), combustion air, disconnected or blocked pressure tubing, bad inducer motor, bad pressure switch, wind, restricted vent, restricted or blocked condensate drainage. Never blow into a tube that is still connected to the switch.",
+   "23.1 = main switch stuck closed, 23.2 = secondary switch stuck closed: look for a blocked pressure tube or a switch stuck closed. 14.4 = lockout after 7 pressure switch open events in one heat call.",
+   "Prove the switch: power off, unplug the inducer motor leads, power on, call for heat, wait 1 minute. The igniter must NOT glow. If it glows, shut the furnace down right away and find out why the switch did not work. Note: the safety check text says the light flashes 31.1 here, but the service label and chart have no 31.1 on this furnace - the open main switch is listed as 32.1.",
+   "Then turn 115V power off, reconnect the inducer wires, put the door back on and turn power on. The blower runs 90 seconds before the heat call starts again, then it should light normally."
+  ],
+  "safety": "Never bypass or jumper the pressure switch, limit, rollout switch or any other safety control. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs.",
+  "manual": "payne-pg92msab-furnace-01",
+  "pages": [
+   68,
+   69,
+   65,
+   58,
+   51,
+   4,
+   63,
+   59,
+   60
+  ],
+  "source": "PG92MSAB Single-Stage 35-in. Tall 4-Way Multipoise High Efficiency Condensing Gas Furnace - Installation, Start-up, Operating and Service and Maintenance Instructions (IM-PG92MSAB-01, Ed. 11/26), p.68, p.69, p.65, p.58, p.51, p.4, p.63, p.59, p.60",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-payne-pg92msab-limit",
+  "unit": "^PG92MSAB",
+  "brand": "Payne",
+  "equipment": "Gas Furnace",
+  "title": "Cycling on the limit (33.1 -> 13.1) and temperature rise - PG92MSAB",
+  "summary": "Limit / rollout codes and how the manual says to set the rise.",
+  "steps": [
+   "33.1 = a switch opened in the main limit circuit (limit, draft safeguard, flame rollout, or the blocked vent shutoff switch of a chimney adapter kit). The blower runs 4 minutes or until the switch remakes, whichever is longer. Open longer than 3 minutes = 13.1 lockout, auto-reset after 3 hours.",
+   "The flame rollout switch and the blocked vent shutoff switch (BVSS) are manual reset. Before resetting the rollout switch, correct the cause: combustion air, gas pressure setting, burner or orifice position, or venting. Our advice: find out why a BVSS opened before resetting it.",
+   "33.1 check list: dirty filter or restricted ducts, loose blower wheel, bad switch or connections, bad blower motor or capacitor, wrong gas input.",
+   "Rise must be inside the range on the rating plate; aim for the middle or slightly above. Measure with the blower door ON - readings with it off are wrong.",
+   "Rise out of range: check gas input, altitude derate, and duct static over 0.50 in. w.c. Raise blower speed (Ht menu) to lower the rise, lower the speed to raise it. Stay within the Ht settings the manual allows for that furnace size.",
+   "R-454B system: do not set Ht below the minimum dissipation airflow for the total system charge (table in the manual). Check the high cooling airflow too, then run the A2L test.",
+   "Prove the limit: run at least 5 minutes, slowly block the return with cardboard until the limit trips, unblock it - burners relight when it cools. If the limit does not trip, find out why and fix it before leaving the furnace running."
+  ],
+  "safety": "Never bypass or jumper the pressure switch, limit, rollout switch or any other safety control. Shock hazard: hold the door switch by hand only while testing - never tape or jumper it. Keep the other hand off bare terminals. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs. After any gas pressure check, close the pressure tap (tighten its screw or refit its plug), then check for leaks with soap solution, never a flame.",
+  "manual": "payne-pg92msab-furnace-01",
+  "pages": [
+   68,
+   58,
+   52,
+   50,
+   49,
+   53,
+   4,
+   56,
+   62,
+   59,
+   60
+  ],
+  "source": "PG92MSAB Single-Stage 35-in. Tall 4-Way Multipoise High Efficiency Condensing Gas Furnace - Installation, Start-up, Operating and Service and Maintenance Instructions (IM-PG92MSAB-01, Ed. 11/26), p.68, p.58, p.52, p.50, p.49, p.53, p.4, p.56, p.62, p.59, p.60",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-payne-pg92msab-blower-control",
+  "unit": "^PG92MSAB",
+  "brand": "Payne",
+  "equipment": "Gas Furnace",
+  "title": "Blower and control codes (15.1 / 41.x / 45.x / 25.x / 12.1) - PG92MSAB",
+  "summary": "Blower lockouts, control failures and program codes on this board.",
+  "steps": [
+   "15.1 = blower rpm lockout (no blower rpm seen). In cooling, if the blower is not confirmed running within 30 seconds the control opens Y/Y1 OUT so the outdoor unit can't run; that lockout lasts 3 hours. Check blower wire connections and the blower motor.",
+   "41.1 = no blower rpm at start-up, 41.2 = rpm lost while running: loose blower wires or a failed blower motor.",
+   "45.1 / 45.2 / 45.3 = control failure (flame circuit / memory, gas valve relay won't close, EEPROM). Cycle power; if 45 comes back, replace the control.",
+   "25.x = program problem. No heat with 25.1 (no program), 25.2 (corrupted program) or 25.6 (wrong program). 25.3 = twinned furnaces with different program numbers; the main unit won't run. 25.4 = running on the backup program; it still works normally. 25.5 = installer settings corrupted; it runs on default settings until you reselect them. 25.7 = non-condensing program in a condensing furnace.",
+   "Fix for 25.1, 25.2, 25.4, 25.5, 25.6 and 25.7: reprogram with the service app or a super plug, using the program number on the rating plate (25.5: try reselecting the installer settings first). Replace the control if the code stays; the new one needs the same number put in before it will run. 25.3: twinned furnaces must be identical (same program number) - check both rating plates; never force a different number into one to make them match.",
+   "27.x = super plug program missing or bad: remove the plug and retry, then try a different super plug, then replace the control.",
+   "12.1 = heat call present at power-up, or the heat call dropped during the blower on-delay: normal operation, not a failed part. The blower runs alone for 90 seconds, then the furnace responds normally. With the refrigerant setting (rEF) on A2L the sensor also has to warm up after power returns; the light goes solid when it is ready. With SyS or OFF, the 90-second run starts 2 seconds after power returns if there is still a heat call.",
+   "Only if supply / return air sensors are connected to the board: 52.1 / 52.2 = supply sensor (SAT) open / shorted, 53.1 / 53.2 = return sensor (RAT) open / shorted. Check the connection at the board and the sensor wires.",
+   "19.1 / 19.2 = lost communication with the thermostat or outdoor unit (only after it has talked once): check the R and Y wires at the control and the thermostat."
+  ],
+  "safety": "Shock hazard: hold the door switch by hand only while testing - never tape or jumper it. Keep the other hand off bare terminals. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs.",
+  "manual": "payne-pg92msab-furnace-01",
+  "pages": [
+   68,
+   69,
+   65,
+   64,
+   51,
+   50,
+   59,
+   60
+  ],
+  "source": "PG92MSAB Single-Stage 35-in. Tall 4-Way Multipoise High Efficiency Condensing Gas Furnace - Installation, Start-up, Operating and Service and Maintenance Instructions (IM-PG92MSAB-01, Ed. 11/26), p.68, p.69, p.65, p.64, p.51, p.50, p.59, p.60",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-payne-pg92msab-a2l-leak",
+  "unit": "^PG92MSAB",
+  "brand": "Payne",
+  "equipment": "Gas Furnace",
+  "title": "A2L leak sensor codes and dissipation mode (56.x) - PG92MSAB",
+  "summary": "What the furnace does when its coil sensor finds R-454B, and what each 56 code means.",
+  "steps": [
+   "For a coil sensor plugged into the furnace board (rEF = A2L). With a separate dissipation board on the coil (rEF = SyS), follow that board's instructions.",
+   "56.1 = refrigerant dissipation active. Cooling is locked out (outdoor unit stopped), heat is held off at least 5 minutes (another page of the manual says 15), and the blower runs at the higher of the high cooling or heating airflow for at least 15 minutes and until the leak clears. The chart's 56.1 lockout for the outdoor unit is 15 minutes.",
+   "56.1: find and fix the leak with a separate R-454B detector. If there is no leak, replace the sensor. 56.3 = dissipation off-delay active (leak gone) - still check for a leak with a separate detector; cooling may be weak if charge was lost.",
+   "56.2 = sensor open: check the A2L sensor harness at the board and the sensor; power cycle; repeats = replace the sensor. 56.5 sensor fault and 56.6 overcurrent / wrong sensor: power cycle; repeats = replace the sensor.",
+   "56.7 = Y inverted: Y wires on the wrong terminals - check the furnace and thermostat diagrams. 56.8 = Y OUT shorted to Y TSTAT: Y wires touching.",
+   "56.9 = sensor setting mismatch: set rEF to match the system. A2L = sensor plugged into the furnace board. SyS = separate dissipation board on the coil. OFF is only for R-410A (non-A2L) systems - never use OFF to clear a code on an R-454B system.",
+   "A2L test after a repair: it needs a Y call and no faults. MENU to tSt, NEXT to A2L, then MENU/SELECT to start (if it does not start, press NEXT - the manual shows both). For 60 seconds it runs dissipation: outdoor compressor must stop and the fan run. Then it goes back to normal. If the charge or the Ht setting changed, first check the airflow against the minimum dissipation airflow table."
+  ],
+  "safety": "Wrong R-454B leak-protection setup can cause property damage, injury or death. Follow the steps for every 56 code. Shock hazard: hold the door switch by hand only while testing - never tape or jumper it. Keep the other hand off bare terminals. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs.",
+  "manual": "payne-pg92msab-furnace-01",
+  "pages": [
+   68,
+   66,
+   52,
+   53,
+   22,
+   3,
+   50,
+   51,
+   59,
+   60
+  ],
+  "source": "PG92MSAB Single-Stage 35-in. Tall 4-Way Multipoise High Efficiency Condensing Gas Furnace - Installation, Start-up, Operating and Service and Maintenance Instructions (IM-PG92MSAB-01, Ed. 11/26), p.68, p.66, p.52, p.53, p.22, p.3, p.50, p.51, p.59, p.60",
+  "confidence": "manual"
+ },
+ {
+  "id": "u-payne-pg92msab-condensate-freeze",
+  "unit": "^PG92MSAB",
+  "brand": "Payne",
+  "equipment": "Gas Furnace",
+  "title": "Frozen trap or drain line, shut down in a cold space - PG92MSAB",
+  "summary": "Freeze protection and winterizing rules from this condensing furnace's manual.",
+  "steps": [
+   "Where it can reach 32 F or lower the drain trap AND drain line must be protected, and the manual requires the Condensate Freeze Protection kit: a condensate trap with a heat pad that replaces the factory trap.",
+   "Rest of the drain line: self-regulating, shielded, waterproof heat tape rated 3 to 6 watts per foot at 115V, 40 F, held on with plastic ties per the tape maker's directions. Prime the trap before running the furnace.",
+   "Prime the trap: one quart of water into the upper collector box port opposite the trap until it runs out the drain, refit the plug, then the same through the middle port.",
+   "A plugged drain or a failed condensate pump can shut the furnace down, and restricted or blocked condensate drainage is on the pressure switch check list (31.2, 31.3, 32.1). With a condensate pump, don't leave the home empty in freezing weather unless the water is off and the pipes are drained or protected.",
+   "Heat tape check: look for nicks, cuts, gnawing or discolored insulation (replace it if damaged) and make sure its power circuit is on.",
+   "Furnace left off at 32 F or lower must be winterized with propylene glycol (RV / pool antifreeze), never ethylene glycol: gas and power off, then one quart through each of the top and middle unused collector box ports opposite the trap. Put the rubber plug back in each port. With a condensate pump, check with its maker that the antifreeze is safe for it. Flush a condensate pump with clear water at restart; the glycol does not need to be removed."
+  ],
+  "safety": "Carbon monoxide hazard: running the furnace with an unprimed or wrong trap can let vent gas into the house through the drain. Prime the trap first.",
+  "manual": "payne-pg92msab-furnace-01",
+  "pages": [
+   11,
+   54,
+   55,
+   63,
+   64,
+   68
+  ],
+  "source": "PG92MSAB Single-Stage 35-in. Tall 4-Way Multipoise High Efficiency Condensing Gas Furnace - Installation, Start-up, Operating and Service and Maintenance Instructions (IM-PG92MSAB-01, Ed. 11/26), p.11, p.54, p.55, p.63, p.64, p.68",
   "confidence": "manual"
  }
 ];
