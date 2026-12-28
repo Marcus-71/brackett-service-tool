@@ -11850,7 +11850,7 @@ const UNIT_SCENARIOS = [
    "Sequence: control checks the pressure switch contacts (LPS and HPS) are open and starts the inducer. When the collector box switch (LPS) closes, HUM gets 24V and a 15-second prepurge runs. Then the hot surface igniter warms up for 17 seconds.",
    "The gas valve opens; 5 seconds later a 2-second flame-proving period starts. No flame = up to 3 more trials, then 14.1 ignition lockout. It resets by itself after 3 hours, or by cutting 115V, or by breaking 24V at SEC1 / SEC2 (not at W, G or R).",
    "34.1 check list: low inlet gas pressure, control ground continuity, manual shut-off valve, green/yellow wire connected to the burner box screw, flame sensor not grounded or touching the casing. Natural gas inlet pressure, burners lit: 4.5 to 13.6 in. w.c.",
-   "Pull the R wire (the display must read idL, no W, Y or G call) and run the component test (MENU to tSt, then Ct). Does the igniter glow orange/white by the end of the 15-second warm-up?",
+   "Pull the R wire (the display must read idL, no W, Y or G call) and run the component test (MENU until tSt shows, NEXT to show Ct, then NEXT while Ct shows to start it. If it does not start, get back to Ct and press MENU/SELECT while Ct shows. If rSt shows, you went too far: never choose YES there, it resets all settings). Does the igniter glow orange/white by the end of the 15-second warm-up?",
    "No glow: 115V power off, unplug the igniter harness from the control board, power back on and run the test again. Check for 115V between pin 1 and NEUTRAL-L2 on the control during the 15 seconds (live 115V - probes only). No 115V = replace the control. 115V there = power off, check the harness and igniter for continuity and replace the bad part. Igniter cold (gas and power off, room temperature): 40 to 70 ohms.",
    "Glows: put R back, call for heat, meter across the gas valve. The valve only gets 24V after the 15-second prepurge and the 17-second warm-up, and only for about 7 seconds if no flame proves, so watch the meter the whole time. No 24V = check connections, then replace the control. 24V but no gas = make sure every gas valve is on, then replace the valve. Gas but no light = flame carryover / rough ignition, low inlet pressure, firing rate, blocked or wrong carry-over gap (.045 in. nominal).",
    "21.1 = 24V on the gas valve when there should be none: turn power off, wait 5 minutes, retry. Check for a stuck-closed gas valve relay on the control or a mis-wire / short on the gas valve wire. Our advice: shut the manual gas valve while you check.",
@@ -11862,9 +11862,10 @@ const UNIT_SCENARIOS = [
    68,
    64,
    67,
+   50,
+   49,
    51,
    52,
-   50,
    61,
    55,
    48,
@@ -11872,7 +11873,7 @@ const UNIT_SCENARIOS = [
    58,
    59
   ],
-  "source": "59SP6C Single-Stage Non-Communicating 25-Speed ECM Multipoise Condensing Gas Furnace with InteliSense - Installation, Start-up, Operating and Service and Maintenance Instructions (59SP6C-01SI, Ed. 12/26), p.68, p.64, p.67, p.51, p.52, p.50, p.61, p.55, p.48, p.54, p.58, p.59",
+  "source": "59SP6C Single-Stage Non-Communicating 25-Speed ECM Multipoise Condensing Gas Furnace with InteliSense - Installation, Start-up, Operating and Service and Maintenance Instructions (59SP6C-01SI, Ed. 12/26), p.68, p.64, p.67, p.50, p.49, p.51, p.52, p.61, p.55, p.48, p.54, p.58, p.59",
   "confidence": "manual"
  },
  {
@@ -12020,7 +12021,7 @@ const UNIT_SCENARIOS = [
    "56.2 = sensor open: check the A2L sensor harness at the board and the sensor; power cycle; repeats = replace the sensor. 56.5 sensor fault and 56.6 overcurrent / wrong sensor: power cycle; repeats = replace the sensor.",
    "56.7 = Y inverted: Y wires on the wrong terminals - check the furnace and thermostat diagrams. 56.8 = Y OUT shorted to Y TSTAT: Y wires touching.",
    "56.9 = sensor setting mismatch: set rEF to match the system. A2L = sensor plugged into the furnace board. SyS = separate dissipation board on the coil. OFF is only for R-410A (non-A2L) systems - never use OFF to clear a code on an R-454B system.",
-   "A2L test after a repair: it needs a Y call and no faults. MENU to tSt, NEXT to A2L, then MENU/SELECT to start (if it does not start, press NEXT - the manual shows both). For 60 seconds it runs dissipation: outdoor compressor must stop and the fan run. Then it goes back to normal. If the charge or the Ht setting changed, first check the airflow against the minimum dissipation airflow table."
+   "A2L test after a repair: it needs a Y call and no faults. MENU to tSt, NEXT to Ct, and when A2L shows press NEXT to start it. If it does not start, get back to A2L and press MENU/SELECT while A2L shows - the manual shows both. If rSt shows, you went too far: never choose YES there, it resets all settings. For 60 seconds it runs dissipation: outdoor compressor must stop and the fan run. Then it goes back to normal. If the charge or the Ht setting changed, first check the airflow against the minimum dissipation airflow table."
   ],
   "safety": "Wrong R-454B leak-protection setup can cause property damage, injury or death. Follow the steps for every 56 code. Shock hazard: hold the door switch by hand only while testing - never tape or jumper it. Keep the other hand off bare terminals. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs.",
   "manual": "carrier-59sp6c-furnace-01si",
@@ -12110,7 +12111,7 @@ const UNIT_SCENARIOS = [
    "Sequence: control checks the pressure switch contacts are open and starts the inducer. When the pressure switch closes, HUM gets 24V and a 15-second prepurge runs. Then the hot surface igniter warms up for 17 seconds.",
    "The gas valve opens; 5 seconds later a 2-second flame-proving period starts. No flame = up to 3 more trials, then 14.1 ignition lockout. It resets by itself after 3 hours, or by cutting 115V, or by breaking 24V at SEC1 / SEC2 (not at W, G or R).",
    "34.1 check list: low inlet gas pressure, control ground continuity, manual shut-off valve, green/yellow wire connected to the burner box screw, flame sensor not grounded or touching the casing. Gas supply pressure must be over 4.5 and not over 14 in. w.c.",
-   "Pull the R wire (the display must read idL, no W, Y or G call) and run the component test (MENU to tSt, then Ct). Does the igniter glow orange/white by the end of the 15-second warm-up?",
+   "Pull the R wire (the display must read idL, no W, Y or G call) and run the component test (MENU until tSt shows, NEXT to show Ct, then NEXT while Ct shows to start it. If it does not start, get back to Ct and press MENU/SELECT while Ct shows. If rSt shows, you went too far: never choose YES there, it resets all settings). Does the igniter glow orange/white by the end of the 15-second warm-up?",
    "No glow: 115V power off, unplug the igniter harness from the control board, power back on and run the test again. Check for 115V between pin 1 and NEUTRAL-L2 on the control during the 15 seconds (live 115V - probes only). No 115V = replace the control. 115V there = power off, check the harness and igniter for continuity and replace the bad part.",
    "Glows: put R back, call for heat, meter across the gas valve. The valve only gets 24V after the 15-second prepurge and the 17-second warm-up, and only for about 7 seconds if no flame proves, so watch the meter the whole time. No 24V = check connections, then replace the control. 24V but no gas = make sure every gas valve is on, then replace the valve. Gas but no light = flame carryover / rough ignition, low inlet pressure, firing rate, blocked or wrong carry-over gap (.045 in. nominal).",
    "21.1 = 24V on the gas valve when there should be none: turn power off, wait 5 minutes, retry. Check for a stuck-closed gas valve relay on the control or a mis-wire / short on the gas valve wire. Our advice: shut the manual gas valve while you check.",
@@ -12122,14 +12123,15 @@ const UNIT_SCENARIOS = [
    44,
    40,
    43,
+   30,
+   29,
    31,
    32,
-   30,
    34,
    36,
    37
   ],
-  "source": "58SB0C / 58SB1C 58SB0C/58SB1C 80% AFUE Single Stage Multi-Speed ECM 4-Way Multipoise Non-Condensing Gas Furnace with InteliSense - Installation, Start-Up, Operating and Service and Maintenance Instructions (58SB0C-01SI, Ed. 11/26), p.44, p.40, p.43, p.31, p.32, p.30, p.34, p.36, p.37",
+  "source": "58SB0C / 58SB1C 58SB0C/58SB1C 80% AFUE Single Stage Multi-Speed ECM 4-Way Multipoise Non-Condensing Gas Furnace with InteliSense - Installation, Start-Up, Operating and Service and Maintenance Instructions (58SB0C-01SI, Ed. 11/26), p.44, p.40, p.43, p.30, p.29, p.31, p.32, p.34, p.36, p.37",
   "confidence": "manual"
  },
  {
@@ -12269,7 +12271,7 @@ const UNIT_SCENARIOS = [
    "56.2 = sensor open: check the A2L sensor harness at the board and the sensor; power cycle; repeats = replace the sensor. 56.5 sensor fault and 56.6 overcurrent / wrong sensor: power cycle; repeats = replace the sensor.",
    "56.7 = Y inverted: Y wires on the wrong terminals - check the furnace and thermostat diagrams. 56.8 = Y OUT shorted to Y TSTAT: Y wires touching.",
    "56.9 = sensor setting mismatch: set rEF to match the system. A2L = sensor plugged into the furnace board. SyS = separate dissipation board on the coil. OFF is only for R-410A (non-A2L) systems - never use OFF to clear a code on an R-454B system.",
-   "A2L test after a repair: it needs a Y call and no faults. MENU to tSt, NEXT to A2L, then MENU/SELECT to start (if it does not start, press NEXT - the manual shows both). For 60 seconds it runs dissipation: outdoor compressor must stop and the fan run. Then it goes back to normal. If the charge or the Ht setting changed, first check the airflow against the minimum dissipation airflow table."
+   "A2L test after a repair: it needs a Y call and no faults. MENU to tSt, NEXT to Ct, and when A2L shows press NEXT to start it. If it does not start, get back to A2L and press MENU/SELECT while A2L shows - the manual shows both. If rSt shows, you went too far: never choose YES there, it resets all settings. For 60 seconds it runs dissipation: outdoor compressor must stop and the fan run. Then it goes back to normal. If the charge or the Ht setting changed, first check the airflow against the minimum dissipation airflow table."
   ],
   "safety": "Wrong R-454B leak-protection setup can cause property damage, injury or death. Follow the steps for every 56 code. Shock hazard: hold the door switch by hand only while testing - never tape or jumper it. Keep the other hand off bare terminals. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs.",
   "manual": "carrier-58sb0c-58sb1c-furnace-01si",
@@ -12329,7 +12331,7 @@ const UNIT_SCENARIOS = [
    "Sequence: control checks the pressure switch contacts are open and starts the inducer. When the pressure switch closes, HUM gets 24V and a 15-second prepurge runs. Then the hot surface igniter warms up for 17 seconds.",
    "The gas valve opens; 5 seconds later a 2-second flame-proving period starts. No flame = up to 3 more trials, then 14.1 ignition lockout. It resets by itself after 3 hours, or by cutting 115V, or by breaking 24V at SEC1 / SEC2 (not at W, G or R).",
    "34.1 check list: low inlet gas pressure, control ground continuity, manual shut-off valve, green/yellow wire connected to the burner box screw, flame sensor not grounded or touching the casing. Gas supply pressure must be over 4.5 and not over 14 in. w.c.",
-   "Pull the R wire (the display must read idL, no W, Y or G call) and run the component test (MENU to tSt, then Ct). Does the igniter glow orange/white by the end of the 15-second warm-up?",
+   "Pull the R wire (the display must read idL, no W, Y or G call) and run the component test (MENU until tSt shows, NEXT to show Ct, then NEXT while Ct shows to start it. If it does not start, get back to Ct and press MENU/SELECT while Ct shows. If rSt shows, you went too far: never choose YES there, it resets all settings). Does the igniter glow orange/white by the end of the 15-second warm-up?",
    "No glow: 115V power off, unplug the igniter harness from the control board, power back on and run the test again. Check for 115V between pin 1 and NEUTRAL-L2 on the control during the 15 seconds (live 115V - probes only). No 115V = replace the control. 115V there = power off, check the harness and igniter for continuity and replace the bad part.",
    "Glows: put R back, call for heat, meter across the gas valve. The valve only gets 24V after the 15-second prepurge and the 17-second warm-up, and only for about 7 seconds if no flame proves, so watch the meter the whole time. No 24V = check connections, then replace the control. 24V but no gas = make sure every gas valve is on, then replace the valve. Gas but no light = flame carryover / rough ignition, low inlet pressure, firing rate, blocked or wrong carry-over gap (.045 in. nominal).",
    "21.1 = 24V on the gas valve when there should be none: turn power off, wait 5 minutes, retry. Check for a stuck-closed gas valve relay on the control or a mis-wire / short on the gas valve wire. Our advice: shut the manual gas valve while you check.",
@@ -12341,14 +12343,15 @@ const UNIT_SCENARIOS = [
    44,
    40,
    43,
+   30,
+   29,
    31,
    32,
-   29,
    34,
    36,
    37
   ],
-  "source": "PG80MSAB / PG80MSLB PG80MSAB/PG80MSLB 80% AFUE Single-Stage Multi-Speed ECM 4-Way Multipoise Non-Condensing Gas Furnace - Installation, Start-Up, Operating and Service and Maintenance Instructions (IM-PG80MSAB-01, Ed. 11/26), p.44, p.40, p.43, p.31, p.32, p.29, p.34, p.36, p.37",
+  "source": "PG80MSAB / PG80MSLB PG80MSAB/PG80MSLB 80% AFUE Single-Stage Multi-Speed ECM 4-Way Multipoise Non-Condensing Gas Furnace - Installation, Start-Up, Operating and Service and Maintenance Instructions (IM-PG80MSAB-01, Ed. 11/26), p.44, p.40, p.43, p.30, p.29, p.31, p.32, p.34, p.36, p.37",
   "confidence": "manual"
  },
  {
@@ -12488,7 +12491,7 @@ const UNIT_SCENARIOS = [
    "56.2 = sensor open: check the A2L sensor harness at the board and the sensor; power cycle; repeats = replace the sensor. 56.5 sensor fault and 56.6 overcurrent / wrong sensor: power cycle; repeats = replace the sensor.",
    "56.7 = Y inverted: Y wires on the wrong terminals - check the furnace and thermostat diagrams. 56.8 = Y OUT shorted to Y TSTAT: Y wires touching.",
    "56.9 = sensor setting mismatch: set rEF to match the system. A2L = sensor plugged into the furnace board. SyS = separate dissipation board on the coil. OFF is only for R-410A (non-A2L) systems - never use OFF to clear a code on an R-454B system.",
-   "A2L test after a repair: it needs a Y call and no faults. MENU to tSt, NEXT to A2L, then MENU/SELECT to start (if it does not start, press NEXT - the manual shows both). For 60 seconds it runs dissipation: outdoor compressor must stop and the fan run. Then it goes back to normal. If the charge or the Ht setting changed, first check the airflow against the minimum dissipation airflow table."
+   "A2L test after a repair: it needs a Y call and no faults. MENU to tSt, NEXT to Ct, and when A2L shows press NEXT to start it. If it does not start, get back to A2L and press MENU/SELECT while A2L shows - the manual shows both. If rSt shows, you went too far: never choose YES there, it resets all settings. For 60 seconds it runs dissipation: outdoor compressor must stop and the fan run. Then it goes back to normal. If the charge or the Ht setting changed, first check the airflow against the minimum dissipation airflow table."
   ],
   "safety": "Wrong R-454B leak-protection setup can cause property damage, injury or death. Follow the steps for every 56 code. Shock hazard: hold the door switch by hand only while testing - never tape or jumper it. Keep the other hand off bare terminals. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs.",
   "manual": "payne-pg80msab-pg80mslb-furnace-01",
@@ -12551,7 +12554,7 @@ const UNIT_SCENARIOS = [
    "Sequence: control checks the pressure switch contacts are open and starts the inducer. When the pressure switch closes, HUM gets 24V and a 15-second prepurge runs. Then the hot surface igniter warms up for 17 seconds.",
    "The gas valve opens; 5 seconds later a 2-second flame-proving period starts. No flame = up to 3 more trials, then 14.1 ignition lockout. It resets by itself after 3 hours, or by cutting 115V, or by breaking 24V at SEC1 / SEC2 (not at W, G or R).",
    "34.1 check list: low inlet gas pressure, control ground continuity, manual shut-off valve, green/yellow wire connected to the burner box screw, flame sensor not grounded or touching the casing. Gas supply pressure must be over 4.5 and not over 14 in. w.c.",
-   "Pull the R wire (the display must read idL, no W, Y or G call) and run the component test (MENU to tSt, then Ct). Does the igniter glow orange/white by the end of the 15-second warm-up?",
+   "Pull the R wire (the display must read idL, no W, Y or G call) and run the component test (MENU until tSt shows, NEXT to show Ct, then NEXT while Ct shows to start it. If it does not start, get back to Ct and press MENU/SELECT while Ct shows. If rSt shows, you went too far: never choose YES there, it resets all settings). Does the igniter glow orange/white by the end of the 15-second warm-up?",
    "No glow: 115V power off, unplug the igniter harness from the control board, power back on and run the test again. Check for 115V between pin 1 and NEUTRAL-L2 on the control during the 15 seconds (live 115V - probes only). No 115V = replace the control. 115V there = power off, check the harness and igniter for continuity and replace the bad part.",
    "Glows: put R back, call for heat, meter across the gas valve. The valve only gets 24V after the 15-second prepurge and the 17-second warm-up, and only for about 7 seconds if no flame proves, so watch the meter the whole time. No 24V = check connections, then replace the control. 24V but no gas = make sure every gas valve is on, then replace the valve. Gas but no light = flame carryover / rough ignition, low inlet pressure, firing rate, blocked or wrong carry-over gap (.045 in. nominal).",
    "21.1 = 24V on the gas valve when there should be none: turn power off, wait 5 minutes, retry. Check for a stuck-closed gas valve relay on the control or a mis-wire / short on the gas valve wire. Our advice: shut the manual gas valve while you check.",
@@ -12563,15 +12566,16 @@ const UNIT_SCENARIOS = [
    48,
    44,
    47,
-   34,
+   33,
    32,
+   34,
    43,
    37,
    39,
    40,
    41
   ],
-  "source": "58SC0C / 58SC1C 58SC0C/58SC1C 80% AFUE Single Stage Multi-Speed ECM 4-Way Multipoise Non-Condensing Gas Furnace with InteliSense - Installation, Start-Up, Operating and Service and Maintenance Instructions (58SC0C-01SI, Ed. 12/26), p.48, p.44, p.47, p.34, p.32, p.43, p.37, p.39, p.40, p.41",
+  "source": "58SC0C / 58SC1C 58SC0C/58SC1C 80% AFUE Single Stage Multi-Speed ECM 4-Way Multipoise Non-Condensing Gas Furnace with InteliSense - Installation, Start-Up, Operating and Service and Maintenance Instructions (58SC0C-01SI, Ed. 12/26), p.48, p.44, p.47, p.33, p.32, p.34, p.43, p.37, p.39, p.40, p.41",
   "confidence": "manual"
  },
  {
@@ -12716,7 +12720,7 @@ const UNIT_SCENARIOS = [
    "56.2 = sensor open: check the A2L sensor harness at the board and the sensor; power cycle; repeats = replace the sensor. 56.5 sensor fault and 56.6 overcurrent / wrong sensor: power cycle; repeats = replace the sensor.",
    "56.7 = Y inverted: Y wires on the wrong terminals - check the furnace and thermostat diagrams. 56.8 = Y OUT shorted to Y TSTAT: Y wires touching.",
    "56.9 = sensor setting mismatch: set rEF to match the system. A2L = sensor plugged into the furnace board. SyS = separate dissipation board on the coil. OFF is only for R-410A (non-A2L) systems - never use OFF to clear a code on an R-454B system.",
-   "A2L test after a repair: it needs a Y call and no faults. MENU to tSt, NEXT to A2L, then MENU/SELECT to start (if it does not start, press NEXT - the manual shows both). For 60 seconds it runs dissipation: outdoor compressor must stop and the fan run. Then it goes back to normal. If the charge or the Ht setting changed, first check the airflow against the minimum dissipation airflow table."
+   "A2L test after a repair: it needs a Y call and no faults. MENU to tSt, NEXT to Ct, and when A2L shows press NEXT to start it. If it does not start, get back to A2L and press MENU/SELECT while A2L shows - the manual shows both. If rSt shows, you went too far: never choose YES there, it resets all settings. For 60 seconds it runs dissipation: outdoor compressor must stop and the fan run. Then it goes back to normal. If the charge or the Ht setting changed, first check the airflow against the minimum dissipation airflow table."
   ],
   "safety": "Wrong R-454B leak-protection setup can cause property damage, injury or death. Follow the steps for every 56 code. Shock hazard: hold the door switch by hand only while testing - never tape or jumper it. Keep the other hand off bare terminals. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs.",
   "manual": "carrier-58sc0c-58sc1c-furnace-01si",
@@ -12780,7 +12784,7 @@ const UNIT_SCENARIOS = [
    "Sequence: control checks the pressure switch contacts (LPS and HPS) are open and starts the inducer. When the collector box switch (LPS) closes, HUM gets 24V and a 15-second prepurge runs. Then the hot surface igniter warms up for 17 seconds.",
    "The gas valve opens; 5 seconds later a 2-second flame-proving period starts. No flame = up to 3 more trials, then 14.1 ignition lockout. It resets by itself after 3 hours, or by cutting 115V, or by breaking 24V at SEC1 / SEC2 (not at W, G or R).",
    "34.1 check list: low inlet gas pressure, control ground continuity, manual shut-off valve, green/yellow wire connected to the burner box screw, flame sensor not grounded or touching the casing. Natural gas inlet pressure, burners lit: 4.5 to 13.6 in. w.c.",
-   "Pull the R wire (the display must read idL, no W, Y or G call) and run the component test (MENU to tSt, then Ct). Does the igniter glow orange/white by the end of the 15-second warm-up?",
+   "Pull the R wire (the display must read idL, no W, Y or G call) and run the component test (MENU until tSt shows, NEXT to show Ct, then NEXT while Ct shows to start it. If it does not start, get back to Ct and press MENU/SELECT while Ct shows. If rSt shows, you went too far: never choose YES there, it resets all settings). Does the igniter glow orange/white by the end of the 15-second warm-up?",
    "No glow: 115V power off, unplug the igniter harness from the control board, power back on and run the test again. Check for 115V between pin 1 and NEUTRAL-L2 on the control during the 15 seconds (live 115V - probes only). No 115V = replace the control. 115V there = power off, check the harness and igniter for continuity and replace the bad part. Igniter cold (gas and power off, room temperature): 40 to 70 ohms.",
    "Glows: put R back, call for heat, meter across the gas valve. The valve only gets 24V after the 15-second prepurge and the 17-second warm-up, and only for about 7 seconds if no flame proves, so watch the meter the whole time. No 24V = check connections, then replace the control. 24V but no gas = make sure every gas valve is on, then replace the valve. Gas but no light = flame carryover / rough ignition, low inlet pressure, firing rate, blocked or wrong carry-over gap (.045 in. nominal).",
    "21.1 = 24V on the gas valve when there should be none: turn power off, wait 5 minutes, retry. Check for a stuck-closed gas valve relay on the control or a mis-wire / short on the gas valve wire. Our advice: shut the manual gas valve while you check.",
@@ -12792,14 +12796,15 @@ const UNIT_SCENARIOS = [
    69,
    65,
    68,
-   52,
+   51,
    50,
+   52,
    62,
    56,
    59,
    60
   ],
-  "source": "59SC2F Single-Stage 35-in. Tall 4-Way Multipoise High Efficiency Condensing Gas Furnace with InteliSense - Installation, Start-up, Operating and Service and Maintenance Instructions (59SC2F-01SI, Ed. 11/26), p.69, p.65, p.68, p.52, p.50, p.62, p.56, p.59, p.60",
+  "source": "59SC2F Single-Stage 35-in. Tall 4-Way Multipoise High Efficiency Condensing Gas Furnace with InteliSense - Installation, Start-up, Operating and Service and Maintenance Instructions (59SC2F-01SI, Ed. 11/26), p.69, p.65, p.68, p.51, p.50, p.52, p.62, p.56, p.59, p.60",
   "confidence": "manual"
  },
  {
@@ -12945,7 +12950,7 @@ const UNIT_SCENARIOS = [
    "56.2 = sensor open: check the A2L sensor harness at the board and the sensor; power cycle; repeats = replace the sensor. 56.5 sensor fault and 56.6 overcurrent / wrong sensor: power cycle; repeats = replace the sensor.",
    "56.7 = Y inverted: Y wires on the wrong terminals - check the furnace and thermostat diagrams. 56.8 = Y OUT shorted to Y TSTAT: Y wires touching.",
    "56.9 = sensor setting mismatch: set rEF to match the system. A2L = sensor plugged into the furnace board. SyS = separate dissipation board on the coil. OFF is only for R-410A (non-A2L) systems - never use OFF to clear a code on an R-454B system.",
-   "A2L test after a repair: it needs a Y call and no faults. MENU to tSt, NEXT to A2L, then MENU/SELECT to start (if it does not start, press NEXT - the manual shows both). For 60 seconds it runs dissipation: outdoor compressor must stop and the fan run. Then it goes back to normal. If the charge or the Ht setting changed, first check the airflow against the minimum dissipation airflow table."
+   "A2L test after a repair: it needs a Y call and no faults. MENU to tSt, NEXT to Ct, and when A2L shows press NEXT to start it. If it does not start, get back to A2L and press MENU/SELECT while A2L shows - the manual shows both. If rSt shows, you went too far: never choose YES there, it resets all settings. For 60 seconds it runs dissipation: outdoor compressor must stop and the fan run. Then it goes back to normal. If the charge or the Ht setting changed, first check the airflow against the minimum dissipation airflow table."
   ],
   "safety": "Wrong R-454B leak-protection setup can cause property damage, injury or death. Follow the steps for every 56 code. Shock hazard: hold the door switch by hand only while testing - never tape or jumper it. Keep the other hand off bare terminals. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs.",
   "manual": "carrier-59sc2f-furnace-01si",
@@ -13038,7 +13043,7 @@ const UNIT_SCENARIOS = [
    "Sequence: control checks the pressure switch contacts (LPS and HPS) are open and starts the inducer. When the collector box switch (LPS) closes, HUM gets 24V and a 15-second prepurge runs. Then the hot surface igniter warms up for 17 seconds.",
    "The gas valve opens; 5 seconds later a 2-second flame-proving period starts. No flame = up to 3 more trials, then 14.1 ignition lockout. It resets by itself after 3 hours, or by cutting 115V, or by breaking 24V at SEC1 / SEC2 (not at W, G or R).",
    "34.1 check list: low inlet gas pressure, control ground continuity, manual shut-off valve, green/yellow wire connected to the burner box screw, flame sensor not grounded or touching the casing. Natural gas inlet pressure, burners lit: 4.5 to 13.6 in. w.c.",
-   "Pull the R wire (the display must read idL, no W, Y or G call) and run the component test (MENU to tSt, then Ct). Does the igniter glow orange/white by the end of the 15-second warm-up?",
+   "Pull the R wire (the display must read idL, no W, Y or G call) and run the component test (MENU until tSt shows, NEXT to show Ct, then NEXT while Ct shows to start it. If it does not start, get back to Ct and press MENU/SELECT while Ct shows. If rSt shows, you went too far: never choose YES there, it resets all settings). Does the igniter glow orange/white by the end of the 15-second warm-up?",
    "No glow: 115V power off, unplug the igniter harness from the control board, power back on and run the test again. Check for 115V between pin 1 and NEUTRAL-L2 on the control during the 15 seconds (live 115V - probes only). No 115V = replace the control. 115V there = power off, check the harness and igniter for continuity and replace the bad part. Igniter cold (gas and power off, room temperature): 40 to 70 ohms.",
    "Glows: put R back, call for heat, meter across the gas valve. The valve only gets 24V after the 15-second prepurge and the 17-second warm-up, and only for about 7 seconds if no flame proves, so watch the meter the whole time. No 24V = check connections, then replace the control. 24V but no gas = make sure every gas valve is on, then replace the valve. Gas but no light = flame carryover / rough ignition, low inlet pressure, firing rate, blocked or wrong carry-over gap (.045 in. nominal).",
    "21.1 = 24V on the gas valve when there should be none: turn power off, wait 5 minutes, retry. Check for a stuck-closed gas valve relay on the control or a mis-wire / short on the gas valve wire. Our advice: shut the manual gas valve while you check.",
@@ -13050,14 +13055,15 @@ const UNIT_SCENARIOS = [
    69,
    65,
    68,
-   52,
+   51,
    50,
+   52,
    62,
    56,
    59,
    60
   ],
-  "source": "PG92MSAB Single-Stage 35-in. Tall 4-Way Multipoise High Efficiency Condensing Gas Furnace - Installation, Start-up, Operating and Service and Maintenance Instructions (IM-PG92MSAB-01, Ed. 11/26), p.69, p.65, p.68, p.52, p.50, p.62, p.56, p.59, p.60",
+  "source": "PG92MSAB Single-Stage 35-in. Tall 4-Way Multipoise High Efficiency Condensing Gas Furnace - Installation, Start-up, Operating and Service and Maintenance Instructions (IM-PG92MSAB-01, Ed. 11/26), p.69, p.65, p.68, p.51, p.50, p.52, p.62, p.56, p.59, p.60",
   "confidence": "manual"
  },
  {
@@ -13202,7 +13208,7 @@ const UNIT_SCENARIOS = [
    "56.2 = sensor open: check the A2L sensor harness at the board and the sensor; power cycle; repeats = replace the sensor. 56.5 sensor fault and 56.6 overcurrent / wrong sensor: power cycle; repeats = replace the sensor.",
    "56.7 = Y inverted: Y wires on the wrong terminals - check the furnace and thermostat diagrams. 56.8 = Y OUT shorted to Y TSTAT: Y wires touching.",
    "56.9 = sensor setting mismatch: set rEF to match the system. A2L = sensor plugged into the furnace board. SyS = separate dissipation board on the coil. OFF is only for R-410A (non-A2L) systems - never use OFF to clear a code on an R-454B system.",
-   "A2L test after a repair: it needs a Y call and no faults. MENU to tSt, NEXT to A2L, then MENU/SELECT to start (if it does not start, press NEXT - the manual shows both). For 60 seconds it runs dissipation: outdoor compressor must stop and the fan run. Then it goes back to normal. If the charge or the Ht setting changed, first check the airflow against the minimum dissipation airflow table."
+   "A2L test after a repair: it needs a Y call and no faults. MENU to tSt, NEXT to Ct, and when A2L shows press NEXT to start it. If it does not start, get back to A2L and press MENU/SELECT while A2L shows - the manual shows both. If rSt shows, you went too far: never choose YES there, it resets all settings. For 60 seconds it runs dissipation: outdoor compressor must stop and the fan run. Then it goes back to normal. If the charge or the Ht setting changed, first check the airflow against the minimum dissipation airflow table."
   ],
   "safety": "Wrong R-454B leak-protection setup can cause property damage, injury or death. Follow the steps for every 56 code. Shock hazard: hold the door switch by hand only while testing - never tape or jumper it. Keep the other hand off bare terminals. Before unplugging or changing any part or checking continuity, turn off the gas and all power and lock it out - there may be more than one disconnect. Label wires first. Power on only for live checks and test runs.",
   "manual": "payne-pg92msab-furnace-01",
