@@ -12201,6 +12201,12 @@ function extractTagFields(text) {
     else if (modelSource === "pattern") { model = ""; modelSource = ""; modelFromProd = false; }
     if (serial && brandHint === "Aprilaire" && !ocrAprilaireSerial(serial)) { serial = ""; serialSource = ""; }
   }
+  // 12-28 scan check (Ron's Fujitsu AOU12RL2, "SERIAL No. EYN 080970"): Fujitsu prints the serial as three letters, a gap and six
+  // digits, so the label rules above (one unbroken string) kept nothing. Taken only beside the SERIAL label, only on a Fujitsu.
+  if (serialSource !== "label" && (brandHint === "Fujitsu" || /^A[OS]U[0-9I]{1,2}RL/.test(model))) {
+    const fm = upN.match(/(?:SERIAL|RIAL|RIL)[\s.:]*N[O0][\s.:]*([A-Z]{3}) ?([0-9]{6})(?![0-9A-Z])/);
+    if (fm) { serial = fm[1] + fm[2]; serialSource = "label"; }
+  }
   return { model: model.replace(/[.]+$/, ""), serial: serial.replace(/[.]+$/, ""), serialSource, modelSource, brandHint, modelFromProd: !!(model && modelFromProd) };
 }
 
@@ -12905,6 +12911,12 @@ function ocrCleanModelPrefix(raw) {
     const cg = "GDPI" + gdpi[1].replace(/O/g, "0").replace(/[IL]/g, "1").replace(/^(\d{3})(?=\d)/, "$1-");
     const pg = ocrLibraryPattern(cg);
     if (pg) return { model: cg, lib: pg, exact: cg === s, tier: cg === s ? 2 : 1, fixedFrom: cg === s ? undefined : s };
+  }
+  // 12-28 scan check (Ron's Fujitsu AOU12RL2, read "AOUI2RL2" and shown as "check the tag"): the spot after AOU / ASU is the
+  // capacity (09, 12, 15, 18...), always digits, so an I there is the 1 - like the O and I after any family prefix, a sure read.
+  if (/^A[OS]UI[258]RL/.test(s)) {
+    const cf = s.slice(0, 3) + "1" + s.slice(4), pf = ocrLibraryPattern(cf);
+    if (pf && pf.brand === "Fujitsu") return { model: tail(cf, cf.match(pf.re)[0].length), lib: pf, exact: true, tier: ocrMatchTier(pf) };
   }
   let p = ocrLibraryPattern(s);
   if (p) return { model: tail(s, s.match(p.re)[0].length), lib: p, exact: true, tier: ocrMatchTier(p) };
@@ -17230,7 +17242,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v609";
+const APP_VERSION = "v610";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
