@@ -17255,7 +17255,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v615";
+const APP_VERSION = "v616";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
@@ -17384,7 +17384,11 @@ async function flushTrackQueue() {
       body.set(TRACK_FIELDS.version, item.v || APP_VERSION);
       // no-cors: Google Forms accepts the POST but the response is opaque.
       // A network failure still rejects, which leaves the item queued.
-      await fetch(TRACK_URL, { method: "POST", mode: "no-cors", body });
+      // v616: give up after 20 s - on one bar a send could hang and hold up everything behind it (a clock tap too)
+      const stop = typeof AbortController === "function" ? new AbortController() : null;
+      const timer = stop && setTimeout(() => stop.abort(), 20000);
+      try { await fetch(TRACK_URL, { method: "POST", mode: "no-cors", body, signal: stop ? stop.signal : undefined }); }
+      finally { clearTimeout(timer); }
       const queue = readTrackQueue();
       queue.shift();
       safeSet(TRACK_QUEUE_KEY, queue);
@@ -17393,6 +17397,13 @@ async function flushTrackQueue() {
   trackFlushing = false;
 }
 window.addEventListener("online", flushTrackQueue);
+// v616 (Andy 2026-12-28: "if they dont have a signal when they do it will send it at the time they clicked it"): a phone that says it is
+// online with no working signal gets no "online" event later, so a saved tap waited for the next thing he did in the app. Now it
+// is tried again when he comes back to the app and every 30 s while the app is open. The time sent is always the time he tapped.
+function retryTrackQueue() { if (!document.hidden && readTrackQueue().length) flushTrackQueue(); }
+document.addEventListener("visibilitychange", retryTrackQueue);
+window.addEventListener("pageshow", retryTrackQueue);
+setInterval(retryTrackQueue, 30000);
 
 // Log what techs search for, 2 seconds after they stop typing — tells the
 // office which lookups matter and which come up empty. Skips repeats.
