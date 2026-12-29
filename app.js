@@ -17255,7 +17255,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v616";
+const APP_VERSION = "v617";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
