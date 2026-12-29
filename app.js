@@ -12130,6 +12130,7 @@ function extractTagFields(text) {
     for (let ti = 0; ti < tokens.length; ti++) {
       const t = tokens[ti];
       if (mixedNoise.has(t.replace(/[./]/g, ""))) continue;
+      if (/^0+$/.test(t.replace(/[./-]/g, ""))) continue;   // 12-29 scan check (Jon's SLP98UH plate in the sun): bar-code noise read "0000000" and fit the Generac number shape
       if (/^18\d\d[FW]$/.test(t)) continue;   // 12-22: "1850W" is watts on any other plate; an Aprilaire model is read off its MODEL label below
       if (ti >= plain.length) modelFromProd = true;   // read in ocrTagText: cannot end a scan on its own
       // A slash inside a model is real on Lennox/ADP (LC23/37Y9BG, CRX35-30/36B):
@@ -12197,6 +12198,9 @@ function extractTagFields(text) {
   // 0067300 came back "10067300" and was taken for a serial). Only on a plate with Generac's own
   // words, and only when the rest is a G-number the generator library lists exactly.
   else if (/^[1IL]00\d{5}$/.test(model) && /NERAC/.test(up) && typeof genBareToG === "function" && genBareToG(model.slice(1))) model = genBareToG(model.slice(1));
+  // 12-29 scan check (Vern's G00721010, read "G00721010-3" and shown as not in the library): the printed G-number has no dash part
+  // once its 6 or 7 digits after G0 are there, so a dash and one digit after it is a speck of the frame or bar code.
+  else if (/^G0\d{6,7}-\d$/.test(model)) model = model.slice(0, model.indexOf("-"));
   // v346: the bare plate number becomes its G-number, so the checklist and history carry the real model.
   else if (typeof genBareToG === "function" && genBareToG(model)) model = genBareToG(model);
   // 12-16 scan check (Ron's ICP N9MP2100J20B1, serial A041891406 read "AD41891406"): ICP serials are plant letter, YY, WW,
@@ -12744,6 +12748,14 @@ const OCR_TAIL_FORMATS = [
   { fam: /^SLP9[89][UD][HF][0-9OIT]{3}X/, pos: ["S", "L", "P", "9", "89", "UD", "HF", "01", "1379", "05", "X", "V", "346", "068", "BCD"], open: true, swap: { 8: { T: "7" }, 12: { A: "4" }, 13: { "5": "8", S: "8" } }, keepTo: 10, valid: /^SLP9[89](UH|DF)(070|090|110|135)XV(36|48|60)[BCD]/, validLen: 15, ghost: true },
   { fam: /^SLP9[89][UD][HF][0-9OIT]{3}V/, pos: ["S", "L", "P", "9", "89", "UD", "HF", "01", "1379", "05", "V", "346", "068", "BCD"], open: true, swap: { 8: { T: "7" }, 11: { A: "4" }, 12: { "5": "8", S: "8" } }, keepTo: 10, valid: /^SLP9[89](UH|DF)(070|090|110|135)V(36|48|60)[BCD]/, validLen: 14, ghost: true },
   { fam: /^SLP9[89][UD][HF]/, pos: ["S", "L", "P", "9", "89", "UD", "HF", "01", "1379", "05"], open: true, swap: { 8: { T: "7" } }, keepTo: 10, valid: /^SLP9[89](UH|DF)(070|090|110|135)/, validLen: 10 },
+  // 12-29 scan check (Bryce's Lennox SLP99DF090XV60C-02 label, read "SLP99D"): a read that stops before UH / DF and the
+  // input has no size in it, so it is "check the tag", never a sure model.
+  { fam: /^SLP9[89]/, pos: ["S", "L", "P", "9", "89", "UD", "HF"], open: true, strict: true, valid: /^SLP9[89](UH|DF)[0-9]{3}/, validLen: 0 },
+  // 12-29 scan check (Ron's Rheem RGTA-12ERAJS, read "RGTA-12EL" and shown as a sure model): Rheem / Ruud 90 Plus furnaces are
+  // RG, R|T, design series, dash, input 04 06 07 09 10 12, E (electric ignition), blower M|R|Y|Z, A|B, airflow E|G|J, S (natural
+  // gas) - Rheem RGRS/RGRT product data p.3 "Model Identification"; RGTA sizes 06-12 in install manual 92-24161 p.51.
+  // strict: no lookalike swap. keepTo 7: a read that breaks after the input keeps RGTA-12 (the size) as "check the tag".
+  { fam: /^RG[RT][ABST]-[0-9]{2}/, pos: ["R", "G", "RT", "ABST", "-", "01", "0124679", "E", "MRYZ", "AB", "EGJ", "S"], open: true, strict: true, keepTo: 7, valid: /^RG[RT][ABST]-(04|06|07|09|10|12)E[MRYZ][AB][EGJ]S/, validLen: 0 },
   // 12-04 daily (Ron's Carrier 50VT-B36---30TP plate, 3:33 PM: the bench zoom re-read "50VT-836---30" replaced the full
   // photo's right read 50VT-B36-30TP, and the 8 sent it to the generic Carrier packaged entry with no size): Carrier 50VT
   // packaged heat pumps are 50VT, a dash, series letter B|C, size 24 30 36 42 48 60 (50VT-C Product Data A09034 p.2 Model
@@ -12834,6 +12846,12 @@ const OCR_TAIL_FORMATS = [
   // "--" reads as one dash); a shorter read keeps 58TP0A070 (the size) as "check the tag",
   // and keepValid: only when that kept input is one of the five real ones (a "58TP0A010" is never shown).
   { fam: /^58T[NP][01][AB][0-9A-Z]{3}/, pos: ["5", "8", "T", "NP", "01", "AB", "01", "13479", "05", "CEMV", "12", "147"], open: true, keepTo: 9, swapNeedsValid: true, valid: /^58T[NP][01][AB](045|070|090|110|135)[CEMV](14|17|21|24)(-{1,2}|[12][1-3])(08|10|12|14|16|20|22)/, validLen: 15, keepValid: /^58T[NP][01][AB](045|070|090|110|135)$/ },
+];
+// 12-29: families whose cut-short reads get the whole-line re-read in ocrTagTextPasses (full = a whole model, without its revision;
+// l = room to the left in text heights: a Rheem line is levelled better with its "MODEL NO." words in the crop).
+const OCR_CUT_LINES = [
+  { fam: /^SLP9[89]/, l: 2, full: /^SLP9[89](?:UH|DF)(?:070|090|110|135)X?V(?:36|48|60)[BCD]/ },
+  { fam: /^RG[RT][ABST]-/, l: 16, full: /^RG[RT][ABST]-(?:04|06|07|09|10|12)E[MRYZ][AB][EGJ]S/ },
 ];
 function ocrCheckTail(model) {
   const f = OCR_TAIL_FORMATS.find(x => x.fam.test(model));
@@ -13990,6 +14008,38 @@ async function ocrTagTextPasses(file, onStatus) {
     const out = mkCand(c, { ...zc, fixedFrom: zc.fixedFrom || c.fixedFrom }, c.conf, { zoomed: true });
     return n[o] >= 3 && !n[d] && !c.tailBad ? out : { ...out, tailBad: true };
   };
+  // 12-29: one model line (at = where a pass saw it) read at up to eight sizes / light settings. Returns the whole model of
+  // that family when two or more reads give it and none gives another whole model, else null. A stop ends the reads:
+  // keep = the caller still has a model to show.
+  const wholeLineVote = async (at, cut, keep) => {
+    const got = {}, whole = {};
+    for (const [size, straight, flat] of [[44, true, true], [30, true, false], [44, false, true], [60, true, true], [60, false, true], [30, false, false], [80, true, true], [80, false, true]]) {
+      if (ocrStopRequested) { if (keep) return null; throw OCR_STOP; }
+      let data = null;
+      try { data = await ocrZoomLine(worker, photo, at.box, at.rad, at.deg, at.passScale, size, straight, { l: cut.l, r: 18, u: 0.8, d: 0.8, psm: "6" }, flat); } catch (e) { data = null; }
+      const seen = new Set();
+      for (const t of ocrNormDashes(String(data && data.text || "").toUpperCase()).split(/[^A-Z0-9-]+/)) {
+        if (t.length < 8) continue;
+        // SLP98 / SLP99: the character after SLP is a 9 on every model, whatever it was read as ("SLPOBUH", "SLP39DF"); the 98 or
+        // 99 itself comes from the next one, read as an 8, 9 or B (an S there could be either and is not counted).
+        const zc = ocrCleanModel(t.replace(/^SLP.(?=[89B][UD][HF][0-9O])/, "SLP9")), m = zc.lib && !zc.tailBad ? zc.model.match(cut.full) : null;
+        if (!m || seen.has(m[0])) continue;
+        seen.add(m[0]);
+        (got[m[0]] || (got[m[0]] = new Set())).add(size + (flat ? "f" : ""));   // straightened or not at one setting is one read
+        // the revision after it (-02) is kept only as two digits; the one seen most often is shown
+        const rv = (zc.model.slice(m[0].length).match(/^-\d\d(?!\d)/) || [""])[0], w = whole[m[0]] || (whole[m[0]] = {});
+        if (!w[rv]) w[rv] = { n: 0, zc: null };
+        w[rv].n++;
+        if (!w[rv].zc || (zc.exact && !w[rv].zc.exact)) w[rv].zc = { ...zc, model: m[0] + rv };
+      }
+      const k = Object.keys(got);
+      if (k.length > 1) return null;
+      if (k.length === 1 && got[k[0]].size >= 3) break;
+    }
+    const k = Object.keys(got);
+    if (k.length !== 1 || got[k[0]].size < 2) return null;
+    return Object.entries(whole[k[0]]).sort((a, b) => b[1].n - a[1].n || b[0].length - a[0].length)[0][1].zc;
+  };
   const finish = async (c0) => {
     let c = await settle97(c0);
     if (labelUnit && heaterKitRead(c.model)) c = { ...labelUnit, model: labelUnit.model.replace(/-+$/, ""), event: "tag model taken from its MODEL label over a heater-kit number" };
@@ -14025,6 +14075,15 @@ async function ocrTagTextPasses(file, onStatus) {
         const sn = Object.keys(serials).find(k => serials[k] >= 2);
         c = mkCand(sn ? { ...c, fields: { ...c.fields, serial: sn, serialSource: "label" } } : c, ocrCleanModel(full[0]), c.conf, { zoomed: true });
       }
+    }
+    // 12-29 scan check (Bryce's Lennox SLP99DF090XV60C-02 read "SLP99D", Ron's Rheem RGTA-12ERAJS read "RGTA-12EL"): a hand or
+    // cable shadow cuts the model line off part way, and the even-light reads of the same line give all of it. A read of
+    // these families that is not a whole model gets its line re-read at four sizes, evened out and plain. The whole model is
+    // used only when two or more reads give it and none gives another whole model; otherwise it stays "check the tag".
+    const cut = c.box && OCR_CUT_LINES.find(x => x.fam.test(c.model) && !x.full.test(c.model));
+    if (cut) {
+      const top = await wholeLineVote(c, cut, c.tier === 2);
+      if (top) c = mkCand({ ...c, event: "tag model line re-read whole" }, top, c.conf, { zoomed: true });
     }
     const fields = c.fields;
     fields.model = c.model;
@@ -14173,12 +14232,26 @@ async function ocrTagTextPasses(file, onStatus) {
   };
   // Zoom into the longest model-shaped words seen so far; only a read that
   // lands on a trusted library family counts (a garbled word is not a model).
+  let lineVote = null;   // 12-29: see below
   const probeWords = async (max) => {
     // letters AND digits first (a model), then length: "N4AG42BKA" before "REFRIGERANT"
     const mixed = (t) => (/[0-9].*[0-9]/.test(t) && /[A-Z].*[A-Z]/.test(t) ? 1 : 0);
     const list = probes.splice(0).sort((a, b) => (a.prod ? 1 : 0) - (b.prod ? 1 : 0) || mixed(b.t) - mixed(a.t) || b.t.length - a.t.length || b.conf - a.conf).slice(0, max);
     for (const p of list) {
       if (ocrStopRequested) throw OCR_STOP;
+      // 12-29 scan check (Jon's Lennox SLP98UH070XV36B-03 plate, half in sun and half in his shadow): the local-threshold pass read
+      // the model line ("SLPSBUHO70XV36B-"), and the plain zoom on it read nothing at all. A word from that pass or the enhanced
+      // one that already spells a whole model of an OCR_CUT_LINES family gets the line vote; the vote has to give the same model.
+      // It is kept in lineVote and used only when the label zoom, which can also read the revision, finds nothing.
+      if (!lineVote && /local-threshold|enhanced/.test(p.event || "")) {
+        const tc = ocrCleanModel(p.t), cut = tc.lib && !tc.tailBad && OCR_CUT_LINES.find(x => x.full.test(tc.model));
+        const top = cut ? await wholeLineVote(p, cut) : null;
+        if (top && top.model.match(cut.full)[0] === tc.model.match(cut.full)[0]) {
+          const fields = best ? { ...best } : { model: "", serial: "", serialSource: "", brandHint: null, text: "", confidence: 0 };
+          const wc = mkCand({ fields, box: null, deg: p.deg, zat: p, event: "tag model line re-read whole" + (p.deg ? " rotate " + p.deg : "") }, top, 80);
+          if (!vetoed(wc)) lineVote = wc;
+        }
+      }
       let data = null;
       try { data = await ocrZoomLine(worker, photo, p.box, p.rad, p.deg, p.passScale, 44, true, undefined, /flattened/.test(p.event || "")); } catch (e) { data = null; }
       if (!data) continue;
@@ -14548,6 +14621,7 @@ async function ocrTagTextPasses(file, onStatus) {
     // the enlarged pass often reads a serial the 1x passes missed: label zoom on it too
     z = await labelZoom();
     if (z) return await finish(z);
+    if (lineVote) return await finish(lineVote);
     // v314: read beside the MODEL label word(s) any pass saw
     if (anchors.some(a => a.kind === "model")) {
       if (onStatus) onStatus("Reading beside the MODEL label...");
@@ -17255,7 +17329,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v617";
+const APP_VERSION = "v618";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
