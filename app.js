@@ -13686,6 +13686,16 @@ async function ocrTagFields(file, onStatus) {
   tagScanRunning++;
   try { return await ocrTagFieldsInner(file, onStatus); } finally { tagScanRunning--; }
 }
+// 12-29 scan check (Jon's Carrier 48ES-A2406030TP plate, serial 4312C06425, read "4312006425"): the 5th character of a
+// Carrier serial is always the plant letter. On the small packaged units it is C (Carrier service bulletins DSB13 / DSB15 list
+// these families as serials 3112C-3612C, 1112C-2012C and 1115C-1915C), and among nine digits OCR takes that C for a 0.
+// Only these families, only a 10-digit read with 0 in that place and a real week number.
+const OCR_C_PLANT_RE = /^(?:48(?:ES|EZ|VL|VT|XL)|50(?:ES|EZ|GL|JZ|VL|VT|XL|XT|ZH|ZP)|574D|577C)/;
+function ocrPackagedSerialC(model, serial) {
+  const s = String(serial || "");
+  if (!OCR_C_PLANT_RE.test(model || "") || !/^\d{4}0\d{5}$/.test(s) || !serialWeekOk(s.slice(0, 2))) return s;
+  return s.slice(0, 4) + "C" + s.slice(5);
+}
 async function ocrTagFieldsInner(file, onStatus) {
   scanPlateDate = null;   // v300: set by extractTagFields from any OCR pass of this photo
   const viaBarcode = await tagBarcodeFields(file);
@@ -13709,6 +13719,7 @@ async function ocrTagFieldsInner(file, onStatus) {
     fields.serial = code.serial; fields.serialSource = "label";
     if (!fields.brandHint && code.brandHint) fields.brandHint = code.brandHint;
   }
+  else if (fields) fields.serial = ocrPackagedSerialC(fields.model, fields.serial);
   return fields;
 }
 // v309 (Joe's 10/16 scan of a whole furnace: 2 min 17 s before "no model"): once a scan
@@ -17329,7 +17340,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v618";
+const APP_VERSION = "v619";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
