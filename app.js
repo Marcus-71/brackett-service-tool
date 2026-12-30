@@ -12793,7 +12793,10 @@ const OCR_TAIL_FORMATS = [
   // 12-10 scan check (Ron's dim Daikin DFVE36CP1300AA air handler, bench read "DFVEJCP1300AA" and shown as a sure model
   // with no size): Daikin DFVE / DMVE air handlers carry a 2-digit size right after DFVE (DFVE36CP1300AA = 36). A read
   // whose size spot is not two digits is "check the tag" as read; no size is guessed.
-  { fam: /^D[FM]VE[0-9A-Z]{2}/, pos: ["D", "FM", "V", "E", "#", "#"], open: true },
+  // 12-30 scan check (Ron's Daikin DFVE60DP1300AA 5 ton air handler, phone read "DFVES0DP1300AA" and showed DFVE50DP1300AA, a size
+  // Daikin does not make): the sizes are 24B 36C 42C 48C 48D 60D (Daikin DFVE install manuals IOD-4054B p.4 and p.7, and the P1400
+  // DFVE / DMVE manual p.5). No size starts with a 5, so an S or 5 read there is the 6; a size that is not one of these is "check the tag".
+  { fam: /^D[FM]VE[0-9A-Z]{2}/, pos: ["D", "FM", "V", "E", "2346", "02468", "BCD"], open: true, swap: { 4: { "5": "6", S: "6" } }, valid: /^D[FM]VE(24B|36C|42C|48[CD]|60D)/, validLen: 7 },
   // 12-10 scan check (Ron's Trane TUC1C100A9481AD XB90 plate, read "TUC1C100AS481AD" and shown with no figures): the
   // XB90 *UC1 / *DC1 furnaces are A|T, U|D, C, 1, cabinet B|C|D, input 040 060 080 100 120, design letter, 9, then
   // airflow 24 36 42 48 60 (TUC1B040A9241 ... TUC1D120A9601, TDC1B040A9241 ... in maint.js, from Trane Product Data
@@ -12835,6 +12838,11 @@ const OCR_TAIL_FORMATS = [
   // (Daikin DX6VS / DZ6VS installation & service reference p.2, p.20). The E (Enhanced Capacity) build is listed only as DZ6VSA241E /
   // 361E / 421E / 481E (same manual p.20), so a 181E is a misread. No size is guessed: DZ6VSA is kept as "check the tag".
   { fam: /^D[XZ]6VS[AS]/, pos: ["D", "XZ", "6", "V", "S", "AS", "12346", "02468", "1"], open: true, strict: true, keepTo: 6, valid: /^D([XZ]6VS[AS](18|24|30|36|42|48|60)1(?!E)|Z6VSA(24|36|42|48)1E)/, validLen: 9 },
+  // 12-30 scan check (Ron's Daikin DH7VSA6010AA 5 ton heat pump, read "DH7VSAB010AA" and shown as a sure model with no figures):
+  // Daikin FIT double-fan / enhanced outdoor units are DH7VSA 24 36 42 48 60, DH9VSA and DC9VSA 24 36 48 60, then 1 (Daikin FIT Design
+  // and Application Guide PM-DKFIT_12-26 p.46-47). No size starts with an 8, so a B read there is the 6. keepTo 6: a read that
+  // breaks in the size keeps DH7VSA (no size) as "check the tag".
+  { fam: /^D(H[79]|C9)VSA[0-9A-Z]{3}/, pos: ["D", "HC", "79", "V", "S", "A", "2346", "02468", "1"], open: true, swap: { 6: { B: "6" } }, keepTo: 6, valid: /^D(H7VSA(24|36|42|48|60)|[HC]9VSA(24|36|48|60))1/, validLen: 9 },
   // 12-22 scan check (Cameron's Lennox 14ACX-041-230-01 plate, phone read "SLZ3ZZ2" and shown as a sure Mitsubishi indoor
   // unit): the Mitsubishi M- and S-series indoor units are MSZ / MFZ / MLZ / SLZ / SEZ / SVZ, then 1-2 letters and the 2-digit size
   // (MSZ-FS09NA, MFZ-KJ12NA, MLZ-KP18, SLZ-KF15, SEZ-KD18, SVZ-KP36). A read that does not go on that way is "check the tag".
@@ -17342,7 +17350,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v620";
+const APP_VERSION = "v621";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
