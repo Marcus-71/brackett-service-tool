@@ -17374,7 +17374,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v624";
+const APP_VERSION = "v625";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
@@ -17934,25 +17934,34 @@ function punchFromScan() {
   logPunch(out);
 }
 // v606: one place logs a clock in / clock out, from the shop signs and from the two pills on the home screen.
-function logPunch(out) {
-  const who = getTechName();
-  const now = new Date(), word = out ? "out" : "in", stamp = shopStamp(now);
-  noteMissedClockOut();
+// v625: `ot` = the overtime pair ("punch ot in" / "punch ot out"). `closeOther` = the other clock was still running and he
+// chose to close it: it gets a clock out at this same time, first.
+function logTap(out, ot, now) {
+  const word = (ot ? "ot " : "") + (out ? "out" : "in"), stamp = shopStamp(now);
   const saved = trackEvent("punch " + word, stamp);
   if (saved) keepClockCopy(word, now, stamp); else sendClockNow(word, stamp);
-  try { localStorage.setItem(CLOCK_KEY, JSON.stringify({ k: out ? "out" : "in", t: now.getTime() })); } catch (e) {}
+  try { localStorage.setItem(ot ? CLOCK_OT_KEY : CLOCK_KEY, JSON.stringify({ k: out ? "out" : "in", t: now.getTime() })); } catch (e) {}
+  return saved;
+}
+function logPunch(out, ot, closeOther) {
+  const who = getTechName();
+  const now = new Date(), word = (ot ? "ot " : "") + (out ? "out" : "in"), stamp = shopStamp(now);
+  noteMissedClockOut();
+  if (closeOther) logTap(true, !ot, now);
+  const saved = logTap(out, ot, now);
   const old = document.querySelector(".punch-overlay");
   if (old) old.remove();
   const time = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   const day = now.toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" });
   const ov = document.createElement("div");
-  ov.className = "tech-picker-overlay punch-overlay" + (out ? " punch-out" : "");
+  ov.className = "tech-picker-overlay punch-overlay" + (out ? " punch-out" : "") + (ot ? " punch-ot" : "");
   ov.innerHTML =
     `<div class="tech-picker">
       <div class="punch-check" aria-hidden="true">&#10003;</div>
-      <h2>${out ? "Clocked out" : "Clocked in"}</h2>
+      <h2>${out ? "Clocked out" : "Clocked in"}${ot ? " OT" : ""}</h2>
       <div class="punch-time">${time}</div>
       <p>${escapeHtmlPunch(techPerson(who))} &middot; ${day}</p>
+      ${closeOther ? `<p>${ot ? "Your regular day was clocked out at the same time." : "Your overtime was clocked out at the same time."}</p>` : ""}
       <p class="punch-net">${navigator.onLine ? "Sending to the office..." : CLOCK_SAVED_TEXT}</p>
       <button type="button" class="tech-name-btn punch-ok">OK</button>
     </div>`;
@@ -17995,7 +18004,7 @@ function readClockCopies() {
   try { const l = JSON.parse(localStorage.getItem(CLOCK_COPY_KEY) || "[]"); return Array.isArray(l) ? l : []; } catch (e) { return []; }
 }
 function keepClockCopy(word, now, stamp) {
-  safeSet(CLOCK_COPY_KEY, readClockCopies().concat({ k: word, t: now.getTime(), s: stamp }).slice(-8));
+  safeSet(CLOCK_COPY_KEY, readClockCopies().concat({ k: word, t: now.getTime(), s: stamp }).slice(-14));
   setTimeout(sendClockCopies, 150000);
 }
 function sendClockCopies() {
@@ -18021,18 +18030,23 @@ function clockForgotten(c) {
   return age >= 16 * 3600000 || (age >= 5 * 3600000 && new Date().getHours() >= 5);
 }
 function noteMissedClockOut() {
-  try {
-    const c = JSON.parse(localStorage.getItem(CLOCK_KEY) || "null");
-    if (!clockForgotten(c)) return;
-    localStorage.removeItem(CLOCK_KEY);
-    if (Date.now() - c.t < 7 * 86400000) localStorage.setItem(CLOCK_MISSED_KEY, String(c.t));
-  } catch (e) {}
+  for (const [key, missed] of [[CLOCK_KEY, CLOCK_MISSED_KEY], [CLOCK_OT_KEY, CLOCK_OT_MISSED_KEY]]) {
+    try {
+      const c = JSON.parse(localStorage.getItem(key) || "null");
+      if (!clockForgotten(c)) continue;
+      localStorage.removeItem(key);
+      if (Date.now() - c.t < 7 * 86400000) localStorage.setItem(missed, String(c.t));
+    } catch (e) {}
+  }
 }
 let missedTimer = 0;
 function showMissedClockOut() {
   clearTimeout(missedTimer);
-  let t = 0;
-  try { t = Number(localStorage.getItem(CLOCK_MISSED_KEY)) || 0; } catch (e) {}
+  let t = 0, ot = false;
+  try {
+    t = Number(localStorage.getItem(CLOCK_MISSED_KEY)) || 0;
+    if (!t) { t = Number(localStorage.getItem(CLOCK_OT_MISSED_KEY)) || 0; ot = !!t; }
+  } catch (e) {}
   if (!t || document.hidden) return;                    // coming back to the app calls this again
   const name = getTechName();
   if (!name || !NO_LUNCH_TECHS.includes(techPerson(name)) || deviceLockedAs() || isBlockedTech(name)) return;
@@ -18046,26 +18060,29 @@ function showMissedClockOut() {
   ov.className = "tech-picker-overlay punch-overlay missed-overlay";
   ov.innerHTML =
     `<div class="tech-picker">
-      <h2>You didn't clock out ${when}</h2>
-      <p>You clocked in at ${clockTime(t)} and there is no clock out after it on this phone. Tell the office what time you finished.</p>
+      <h2>You didn't clock out${ot ? " of OT" : ""} ${when}</h2>
+      <p>You clocked in${ot ? " OT" : ""} at ${clockTime(t)} and there is no clock out after it on this phone. Tell the office what time you finished.</p>
       <p>If you clocked out on another phone or pad, just tap OK.</p>
       <button type="button" class="tech-name-btn punch-ok">OK</button>
     </div>`;
   document.body.appendChild(ov);
   ov.querySelector(".punch-ok").onclick = () => {
-    try { localStorage.removeItem(CLOCK_MISSED_KEY); } catch (e) {}
+    try { localStorage.removeItem(ot ? CLOCK_OT_MISSED_KEY : CLOCK_MISSED_KEY); } catch (e) {}
     ov.remove();
     trackEvent("missed clock out reminder seen");
+    showMissedClockOut();                               // the other pair may have one too
   };
 }
 // v606 Clock in / Clock out pills (Andy 2026-12-28: "lets add clock in and clock out pills to same screen as no lunch on
 // app"). Same techs as No lunch. They log the same "punch in" / "punch out" rows as the shop signs (queued with their own
 // time with no signal). The pill shows the last tap; it clears on a new day (a call past midnight can still be closed
 // for 16 h). Where he was comes from the truck GPS on the time sheet - the phone's location is not read.
-const CLOCK_KEY = "bfc-clock";
-function clockState() {
+// v625 (Andy 2026-12-30: "add a clock in OT and a clock out OT on app and we will make it separate for overtime hours"): a second
+// pair with its own saved state and its own rows ("punch ot in" / "punch ot out"), so an overtime tap never moves the regular day.
+const CLOCK_KEY = "bfc-clock", CLOCK_OT_KEY = "bfc-clock-ot", CLOCK_OT_MISSED_KEY = "bfc-clock-ot-missed";
+function clockState(ot) {
   try {
-    const c = JSON.parse(localStorage.getItem(CLOCK_KEY) || "null");
+    const c = JSON.parse(localStorage.getItem(ot ? CLOCK_OT_KEY : CLOCK_KEY) || "null");
     if (!c || (c.k !== "in" && c.k !== "out") || !(c.t > 0)) return null;
     if (clockForgotten(c)) return null;
     const age = Date.now() - c.t;
@@ -18076,42 +18093,70 @@ function clockState() {
 }
 function clockTime(t) { return new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
 function refreshClock() {
-  const row = document.getElementById("clockPills");
-  if (!row) return;
   const name = getTechName();
   const show = !!name && NO_LUNCH_TECHS.includes(techPerson(name)) && !(deviceLockedAs() || isBlockedTech(name));
-  row.classList.toggle("hidden", !show);
-  const c = clockState();
-  const i = document.getElementById("clockInBtn"), o = document.getElementById("clockOutBtn");
-  const isIn = !!c && c.k === "in", isOut = !!c && c.k === "out";
-  i.classList.toggle("clock-on", isIn);
-  o.classList.toggle("clock-on", isOut);
-  i.innerHTML = isIn ? `&#10003; Clocked in<span>${clockTime(c.t)}</span>` : "Clock in";
-  o.innerHTML = isOut ? `&#10003; Clocked out<span>${clockTime(c.t)}</span>` : "Clock out";
+  for (const ot of [false, true]) {
+    const row = document.getElementById(ot ? "clockOtPills" : "clockPills");
+    if (!row) continue;
+    row.classList.toggle("hidden", !show);
+    const c = clockState(ot), tail = ot ? " OT" : "";
+    const i = document.getElementById(ot ? "clockInOtBtn" : "clockInBtn"), o = document.getElementById(ot ? "clockOutOtBtn" : "clockOutBtn");
+    const isIn = !!c && c.k === "in", isOut = !!c && c.k === "out";
+    i.classList.toggle("clock-on", isIn);
+    o.classList.toggle("clock-on", isOut);
+    i.innerHTML = isIn ? `&#10003; Clocked in${tail}<span>${clockTime(c.t)}</span>` : "Clock in" + tail;
+    o.innerHTML = isOut ? `&#10003; Clocked out${tail}<span>${clockTime(c.t)}</span>` : "Clock out" + tail;
+  }
 }
-function clockDialog(out) {
-  const c = clockState();
-  const again = !!c && c.k === (out ? "out" : "in");
+// What the question screen says. Three cases stop the two pairs from being mixed up: clocking in on one while the other is
+// still running (offers to close it at the same time), and clocking out of one he is not in while he is in the other.
+function clockAsk(out, ot) {
+  const c = clockState(ot), other = clockState(!ot), tail = ot ? " OT" : "", word = out ? "out" : "in";
+  const running = !!other && other.k === "in";
+  const again = !!c && c.k === word;
+  if (!out && !again && running) return {
+    h: ot ? "Is your regular day done?" : "Is your overtime done?",
+    p: `You are still clocked in${ot ? " for the day" : " OT"} since ${clockTime(other.t)}.`,
+    yes: ot ? "Clock out for the day and clock in OT" : "Clock out OT and clock in for the day", run: () => logPunch(false, ot, true),
+    alt: `Only clock in${tail} - I clocked out on another phone`, altRun: () => logPunch(false, ot) };
+  if (out && running && !(c && c.k === "in")) return {
+    h: ot ? "You are not clocked in OT" : "You are clocked in OT",
+    p: `This phone has you clocked in${ot ? " for your regular day" : " OT"} since ${clockTime(other.t)}.`,
+    yes: ot ? "Clock out for the day" : "Clock out OT", run: () => logPunch(true, !ot),
+    alt: ot ? "Clock out OT anyway" : "Clock out for the day anyway", altRun: () => logPunch(true, ot) };
+  if (again) return {
+    h: `You already clocked ${word}${tail} at ${clockTime(c.t)}`,
+    p: out ? `Clock out${tail} again only if you kept working after that.`
+      : ot ? "Clock in OT again only if you are starting a new overtime call." : "Clock in again only if you are starting work again. For an overtime call use Clock in OT.",
+    yes: `Clock ${word}${tail} again`, run: () => logPunch(out, ot), close: "Close" };
+  return {
+    h: `Clock ${word}${tail} now?`,
+    p: ot ? (out ? "Tap when your overtime is done." : "Overtime only, like an after hours, weekend or holiday call. For your regular day use Clock in.")
+      : (out ? "Tap when your last job is done or when you leave the shop." : "Tap when you start work."),
+    yes: `Yes, clock ${word}${tail}`, run: () => logPunch(out, ot) };
+}
+function clockDialog(out, ot) {
+  const ask = clockAsk(out, ot);
   const old = document.querySelector(".punch-overlay");
   if (old) old.remove();
-  const word = out ? "out" : "in";
   const ov = document.createElement("div");
-  ov.className = "tech-picker-overlay punch-overlay clock-overlay" + (out ? " punch-out" : "");
+  ov.className = "tech-picker-overlay punch-overlay clock-overlay" + (out ? " punch-out" : "") + (ot ? " punch-ot" : "");
   ov.innerHTML =
     `<div class="tech-picker">
-      <h2>${again ? `You already clocked ${word} at ${clockTime(c.t)}` : `Clock ${word} now?`}</h2>
-      <p>${again ? (out ? "Clock out again only if you kept working after that." : "Clock in again only if you are starting a new call.")
-        : (out ? "Tap when your last job is done or when you leave the shop." : "Tap when you start work.")}</p>
-      <button type="button" class="tech-name-btn punch-ok clock-yes">${again ? `Clock ${word} again` : `Yes, clock ${word}`}</button>
-      <button type="button" class="tech-name-btn no-lunch-cancel">${again ? "Close" : "Cancel"}</button>
+      <h2>${ask.h}</h2>
+      <p>${ask.p}</p>
+      <button type="button" class="tech-name-btn punch-ok clock-yes">${ask.yes}</button>
+      ${ask.alt ? `<button type="button" class="tech-name-btn clock-alt">${ask.alt}</button>` : ""}
+      <button type="button" class="tech-name-btn no-lunch-cancel">${ask.close || "Cancel"}</button>
     </div>`;
   document.body.appendChild(ov);
   ov.querySelector(".no-lunch-cancel").onclick = () => ov.remove();
-  ov.querySelector(".clock-yes").onclick = () => logPunch(out);
+  ov.querySelector(".clock-yes").onclick = ask.run;
+  if (ask.alt) ov.querySelector(".clock-alt").onclick = ask.altRun;
 }
 document.addEventListener("click", (ev) => {
-  const b = ev.target && ev.target.closest && ev.target.closest("#clockInBtn, #clockOutBtn");
-  if (b) clockDialog(b.id === "clockOutBtn");
+  const b = ev.target && ev.target.closest && ev.target.closest(".clock-pill");
+  if (b) clockDialog(/^clockOut/.test(b.id), /OtBtn$/.test(b.id));
 });
 // v580 No lunch button (Andy 2026-12-17: "lets put a button on there phone app to hit when they do not take a lunch
 // so we can add back the 30 min"). Home screen, service techs only (the time sheet's 10 + Andy for testing). Logs

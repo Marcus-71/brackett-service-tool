@@ -2459,6 +2459,13 @@ body.inv-cam-open { overflow: hidden; }
 .clock-pill span{display:block;font-size:14px;font-weight:700}
 .clock-pill.clock-on{background:#eaf6ee;color:#1f5f30;border-color:#1f7a3a}
 .clock-out-pill.clock-on{background:#eef3f9;color:#003A70;border-color:#003A70}
+/* v625 overtime pair (Andy 2026-12-30): orange, so it is not taken for the regular pair */
+.clock-ot-pills{margin-top:0}
+.clock-ot-pills .clock-pill{border-color:#C4622D;background:#fff7f1;color:#8a3b12}
+.clock-ot-pills .clock-pill.clock-on{border-color:#C4622D;background:#C4622D;color:#fff}
+.punch-overlay.punch-ot{background:#C4622D}
+.punch-ot .punch-check{background:#C4622D}
+.clock-overlay .clock-alt{width:100%;margin-top:8px;background:#fff;color:#003A70;border:1px solid #003A70}
 .clock-overlay .no-lunch-cancel{width:100%;background:transparent;color:#003A70;border:1px solid #003A70;margin-top:8px}
 
 /* v580 No lunch button (Andy 2026-12-17) */
