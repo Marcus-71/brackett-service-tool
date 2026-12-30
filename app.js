@@ -17374,7 +17374,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v625";
+const APP_VERSION = "v626";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
@@ -18158,6 +18158,86 @@ document.addEventListener("click", (ev) => {
   const b = ev.target && ev.target.closest && ev.target.closest(".clock-pill");
   if (b) clockDialog(/^clockOut/.test(b.id), /OtBtn$/.test(b.id));
 });
+// v626 On call box next to the logo (Andy 2026-12-30: "a little box to check when the guy is on call but not two guys can be on
+// call at same time ... on call monday till monday"). The week is held by one name on the company's own small service (ONCALL_URL,
+// time-sheet\\oncall-worker), so it needs signal: a check with no signal is never shown as done. Once it is his, "on call on <Monday>"
+// (or "off") goes in the usage log and the weekly time sheet marks his week pink. Unchecks itself on Monday (shop time).
+const ONCALL_URL = "https://brackett-oncall.andy-4ae.workers.dev/";
+const ONCALL_KEY = "bfc-on-call";
+let onCallAsked = 0;
+function onCallWeek() {
+  const [m, d, y] = shopStamp(new Date()).split(",")[0].split("/").map(Number), t = new Date(Date.UTC(y, m - 1, d));
+  t.setUTCDate(t.getUTCDate() - (t.getUTCDay() + 6) % 7);
+  return t.toISOString().slice(0, 10);
+}
+function onCallNow() {
+  try { const c = JSON.parse(localStorage.getItem(ONCALL_KEY) || "null"); return c && c.week === onCallWeek() && typeof c.name === "string" ? c.name : ""; } catch (e) { return ""; }
+}
+async function onCallSend(body) {
+  const ctl = typeof AbortController === "function" ? new AbortController() : null, timer = ctl && setTimeout(() => ctl.abort(), 12000);
+  try {
+    const r = await fetch(ONCALL_URL, { ...(body ? { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(body) } : {}),
+      cache: "no-store", ...(ctl ? { signal: ctl.signal } : {}) });
+    const j = await r.json();
+    if (j && j.week && "name" in j) { safeSet(ONCALL_KEY, { week: j.week, name: j.name || "" }); onCallAsked = Date.now(); drawOnCall(); }
+    return j;
+  } catch (e) { return null; } finally { clearTimeout(timer); }
+}
+function drawOnCall() {
+  const b = document.getElementById("onCallBox");
+  if (!b) return false;
+  const name = getTechName(), me = name ? techPerson(name) : "";
+  const show = !!name && NO_LUNCH_TECHS.includes(me) && !(deviceLockedAs() || isBlockedTech(name));
+  const who = onCallNow();
+  b.classList.toggle("hidden", !show);
+  b.classList.toggle("oncall-mine", !!who && who === me);
+  b.classList.toggle("oncall-other", !!who && who !== me);
+  b.setAttribute("aria-checked", String(!!who && who === me));
+  b.setAttribute("aria-label", who && who !== me ? "On call: " + who : "On call");
+  b.querySelector(".oncall-who").textContent = who && who !== me ? who : "";
+  return show;
+}
+function refreshOnCall() {
+  if (drawOnCall() && navigator.onLine && Date.now() - onCallAsked > 60000) { onCallAsked = Date.now(); onCallSend(); }
+}
+function onCallScreen(h, p, yes, run) {
+  const old = document.querySelector(".punch-overlay");
+  if (old) old.remove();
+  const ov = document.createElement("div");
+  ov.className = "tech-picker-overlay punch-overlay clock-overlay oncall-overlay";
+  ov.innerHTML =
+    `<div class="tech-picker">
+      <h2>${h}</h2>
+      <p class="oncall-say">${p}</p>
+      ${yes ? `<button type="button" class="tech-name-btn punch-ok oncall-yes">${yes}</button><button type="button" class="tech-name-btn no-lunch-cancel">Cancel</button>`
+        : `<button type="button" class="tech-name-btn punch-ok oncall-ok">OK</button>`}
+    </div>`;
+  document.body.appendChild(ov);
+  const close = ov.querySelector(".no-lunch-cancel, .oncall-ok");
+  close.onclick = () => ov.remove();
+  if (yes) ov.querySelector(".oncall-yes").onclick = (ev) => { ev.target.disabled = true; ov.querySelector(".oncall-say").textContent = "Checking with the office..."; run(ov); };
+}
+function onCallDialog() {
+  const me = techPerson(getTechName()), who = onCallNow(), esc = escapeHtmlPunch;
+  const noSignal = () => onCallScreen("Needs signal", "The on call box could not be checked with the office, so nothing was changed. Try again when you have signal.");
+  if (!navigator.onLine) return noSignal();
+  const send = (action, name) => async (ov) => {
+    const r = await onCallSend({ action, name, ...(name !== me ? { by: me } : {}) });
+    if (!ov.isConnected) { if (!(r && r.ok)) return; }
+    if (r && r.taken) return onCallScreen(`${esc(r.name)} is on call this week`, `Only one tech can be on call at a time. If you are taking over, ${esc(r.name)} has to uncheck the box first.`);
+    if (!r || !r.ok) return noSignal();
+    trackEvent(`on call ${action} ${r.week}` + (name !== me ? " for " + name : ""), shopStamp(new Date()));
+    onCallScreen(action === "on" ? "You are on call" : name === me ? "You are off call" : `${esc(name)} is off call`,
+      action === "on" ? "Through Sunday night. The box clears itself on Monday." : "Whoever is taking over can check the box now.");
+  };
+  if (who && who !== me) {
+    if (me === "Andy") return onCallScreen(`${esc(who)} is on call this week`, "Take them off call so another tech can check the box?", `Take ${esc(who)} off call`, send("off", who));
+    return onCallScreen(`${esc(who)} is on call this week`, `Only one tech can be on call at a time. If you are taking over, ${esc(who)} has to uncheck the box first.`);
+  }
+  if (who === me) return onCallScreen("Not on call any more?", "Uncheck this only if another tech is taking over for the rest of the week.", "Yes, take me off call", send("off", me));
+  onCallScreen("On call this week?", "Monday through Sunday night. Your week shows as on call on the time sheet.", "Yes, I am on call", send("on", me));
+}
+document.addEventListener("click", (ev) => { if (ev.target && ev.target.closest && ev.target.closest("#onCallBox")) onCallDialog(); });
 // v580 No lunch button (Andy 2026-12-17: "lets put a button on there phone app to hit when they do not take a lunch
 // so we can add back the 30 min"). Home screen, service techs only (the time sheet's 10 + Andy for testing). Logs
 // "no lunch @ <phone time>" through the usage log (queued with its own time with no signal, like the clock-in scan).
@@ -18175,6 +18255,7 @@ function refreshNoLunch() {
   refreshClock();
   showMissedClockOut();
   sendClockCopies();
+  refreshOnCall();
   const b = document.getElementById("noLunchBtn");
   if (!b) return;
   const name = getTechName();

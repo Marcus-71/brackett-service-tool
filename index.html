@@ -25,7 +25,11 @@
 
 <!-- HOME -->
 <section id="homeScreen" class="screen">
-  <img class="home-logo" src="icons/brackett-logo.png" alt="Brackett Heating · Air · Plumbing">
+  <!-- v626 (Andy 2026-12-30): "next to the logo a little box to check when the guy is on call but not two guys can be on call at same time" / "under the small check box say on call" -->
+  <div class="home-brand">
+    <img class="home-logo" src="icons/brackett-logo.png" alt="Brackett Heating · Air · Plumbing">
+    <button type="button" id="onCallBox" class="oncall-box hidden" role="checkbox" aria-checked="false"><span class="oncall-tick" aria-hidden="true"></span><span class="oncall-word">On call</span><span class="oncall-who"></span></button>
+  </div>
   <button type="button" id="installBanner" class="install-banner hidden"><span class="install-banner-icon">⬇</span><span><b id="installBannerTitle">Install the Service Tool</b><span class="install-banner-sub">Puts it on the home screen and makes it work with no signal</span></span></button>
   <!-- v606 (Andy 2026-12-28): "add clock in and clock out pills to same screen as no lunch" - the weekly time sheet runs on these taps -->
   <div id="clockPills" class="clock-pills hidden">

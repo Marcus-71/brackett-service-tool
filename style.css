@@ -2468,6 +2468,21 @@ body.inv-cam-open { overflow: hidden; }
 .clock-overlay .clock-alt{width:100%;margin-top:8px;background:#fff;color:#003A70;border:1px solid #003A70}
 .clock-overlay .no-lunch-cancel{width:100%;background:transparent;color:#003A70;border:1px solid #003A70;margin-top:8px}
 
+/* v626 On call box next to the logo (Andy 2026-12-30); pink like his week on the time sheet */
+.home-brand{position:relative}
+.oncall-box{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:76px;min-height:64px;padding:4px 2px;border:0;background:transparent;
+  color:var(--text);display:flex;flex-direction:column;align-items:center;gap:3px;font:inherit;cursor:pointer}
+@media (min-width:700px){.oncall-box{right:auto;left:calc(50% + 165px)}}
+.oncall-box.hidden{display:none}
+.oncall-tick{width:30px;height:30px;border:2px solid #C2387A;border-radius:7px;background:#fff;color:#fff;font-size:22px;line-height:26px;font-weight:800;text-align:center}
+.oncall-word{font-size:14px;font-weight:800;line-height:1.1}
+.oncall-who{font-size:12px;font-weight:700;line-height:1.1}
+.oncall-who:empty{display:none}
+.oncall-mine .oncall-tick{background:#C2387A}
+.oncall-mine .oncall-tick::before{content:"\2713"}
+.oncall-other .oncall-tick{border-color:#8b95a1;background:#d9dee4}
+.oncall-overlay{background:#C2387A}
+
 /* v580 No lunch button (Andy 2026-12-17) */
 .no-lunch-btn{display:block;width:100%;margin:8px 0 12px;padding:12px 14px;border:2px solid #C4622D;border-radius:12px;
   background:#fff7f1;color:#8a3b12;font-size:16px;font-weight:700;text-align:center;cursor:pointer}
