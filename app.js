@@ -11132,6 +11132,9 @@ const MODEL_PATTERNS = [
   { re: /^DR80(SN|TN|SC)(04|06|08|10|12)0[345][A-D]/, brand: "Daikin", equipment: "Gas Furnace", series: "Daikin DR80SN (single-stage, 9-speed), DR80TN (two-stage, 9-speed) or DR80SC-U (single-stage, variable-speed communicating, ultra-low NOx) 80% upflow / horizontal gas furnace, R-32 ready", notes: ["Read DR80SN0804B as D (Daikin) R (upflow / horizontal) 80 (80% AFUE) S (single stage; T = two stage) N (multi-speed ECM, 9 taps; C = variable speed, communicating) 080 (80,000 BTU input) 4 (1600 CFM; 3 = 1200, 5 = 2000) B (17-1/2 in. cabinet; A = 14, C = 21, D = 24-1/2).", "A U after the cabinet letter = ultra-low NOx (made for California air district rules).", "Gas pressures, temperature rise, filter: see the rating plate and the unit's own Daikin manual - no figures card for this series in the app yet.", "Source: Daikin spec sheets SS-DR80SN_DD80SN-R32 (08/24) p.2-3, SS-DR80SN-U-R32 (08/24) p.2-3, SS-DR80TN_DD80TN-R32 (02/25) p.2-3, SS-DR80SC-U-R32 (01/25) p.2-3; flyer PF-80FURNACE_R32_04-25 p.2."] },
   // 12-29 daily: the downflow twins of Vern's TUY080R9V3V3 (XV 90) had no rule.
   { re: /^[TA]DY(060|080|100|120)R9V[345][VW]/, brand: "Trane", equipment: "Gas Furnace", series: "Trane / American Standard XV 90 two-stage condensing downflow / horizontal gas furnace, variable speed (TDY / ADY R9V)", notes: ["060 to 120 = 60,000 to 120,000 BTU input on high fire. T = Trane, A = American Standard. The letter after V3, V4 or V5 is the design version: V is earlier, W is later. Source: Trane Product Data 22-1755-01-0604; American Standard ADY R9V specification sheets (2002)."] },
+  // 12-30 scan check (Jon's P2MPD12N06401B plate, not in the library): York Diamond 80 P2MP / P9MP. Install manual 650.69-N3Y (1095) p.3
+  // nomenclature and p.4 model table; style B models printed in York parts list 650.69-RP2Y p.5.
+  { re: /^P[29]MP[DV](08|12|14|16|20)[NL](032|048|064|080|096|112)/, brand: "York", equipment: "Gas Furnace", series: "York Diamond 80 P2MP / P9MP induced-draft upflow / horizontal gas furnace, Category I (32-112 MBH output)", notes: ["Read P2MPD12N06401B as P (furnace) 2 (generation; 9 = Canada) MP (upflow, horizontal) D12 (direct drive, 1200 CFM; V = variable speed) N (natural gas; L = low NOx) 064 (64,000 BTU/h OUTPUT) 01 (120-1-60) B (style). The 064 is the output, not the input.", "The last letter is the style: orifice and control board change with it. Go by the unit's own rating plate."] },
   // --- end triage additions ---
   // ---- v312: library gap audit (Andy 2026-10-16, "push the gaps when tests pass") - each family checked against its manual's model list or nomenclature ----
   { re: /^28[69]BNA0(24|36|48|60)/, brand: "Carrier", equipment: "Condenser/Heat Pump", series: "Bryant Evolution Series 286B / 289B 2-stage heat pump with Puron (R-410A), 2 to 5 tons - 286BNA / 289BNA 024-060", notes: ["Table 5 lists one model plug per size: 286BNA024 HK70EZ041 through 289BNA060 HK70EZ016. Source: Bryant II286-289B-07 p10.","On 286B the outdoor fan is a PSC motor. On 289B it is an ECM motor run by PWM outputs from the control board. Source: II286-289B-07 p7.","Can be wired to an Evolution control or a standard 2-stage thermostat. Source: II286-289B-07 p1."] },
@@ -11327,6 +11330,9 @@ function decodeCapacity(model, equipment, series) {
     // 100 = 98,000, 115 = 112,000 (Rheem Form G11-538 R95T; R92P / R95P install manuals list the same inputs).
     const r9 = model.match(/^R9[25][PT]A(040|060|070|085|100|115)/);
     if (r9) return { "040": "42,000", "060": "56,000", "070": "70,000", "085": "84,000", "100": "98,000", "115": "112,000" }[r9[1]] + " BTU/h input (Rheem R9x rating table)";
+    // 12-30: York P2MP / P9MP - the 3 digits are the OUTPUT (650.69-N3Y p.3). The input is known only for the style B P2MPD12N06401B (80,000 on Jon's plate); later styles have a smaller orifice.
+    const p2mp = model.match(/^P[29]MP[DV]\d{2}([NL])(032|048|064|080|096|112)/);
+    if (p2mp) return `${parseInt(p2mp[2], 10)},000 BTU/h OUTPUT` + (/^P2MPD12N06401B/.test(model) ? " (80,000 BTU/h input on the rating plate)" : " (the input is on the rating plate)");
     // York Diamond 90 P3UR: the digits after N are OUTPUT - 037 / 055 / 075 / 095 / 112 / 130 = 40 / 60 / 80 / 100 / 120 / 140
     // thousand input (tech guide 036-21349-001 Rev. A). P1UR / P2UR tables not found: no line.
     const p3 = model.match(/^P3UR[A-Z]\d{2}N(037|055|075|095|112|130)/);
@@ -11445,6 +11451,10 @@ function decodeCapacity(model, equipment, series) {
   }
   // v453: Bryant 605C / 675C and Payne PH5G / PY5G -B packaged: the 2 digits after B are the size (PDS605C-08 p.2, PDS675C-07 p.3,
   // SSG-PH5G-08 p.2, SSG-PY5G-05 p.3) - without this the general rule reads PY5G heat digits (060) as 5 ton.
+  // 12-30 scan check (Ron's 48ES-024060301, no size shown): the first Carrier 48ES units, 3 digits after the dash (or N) = tons, the next 3 =
+  // gas heat input, then voltage 3|5|6 (Carrier Product Data 48ES-1PD p.3 Model Number Nomenclature: 018 = 1-1/2 ... 060 = 5.0 tons).
+  const es0 = model.match(/^48ES[-N]?(018|024|030|036|042|048|060)(040|060|090|115|130)(?=[356]|$)/);
+  if (es0) return `${parseInt(es0[1], 10) / 12} ton nominal cooling, ${parseInt(es0[2], 10)},000 BTU/h gas heat input`;
   // 12-09 scan check (Ron's 577CNWB60130AATP, general rule showed "~2.5 ton"): Bryant 577C-B, 2 digits after B = tons
   // (24 = 2.0 ... 60 = 5.0), then heat input; 130 = 127,000 single phase (N), 130,000 three phase (P / E) (PDS577C-08 p.3-5).
   const b577 = model.match(/^577C([NPE])WB(24|30|36|42|48|60)(040|060|090|115|130)/);
@@ -12637,7 +12647,15 @@ const OCR_TAIL_FORMATS = [
   // v296: the input is 040-140 in steps of 20 (a read 59SC2E050M is "check the tag", not a size)
   // v367 (Nick's 59SC6A080M171116, 10/26, read "59SCOA..." and shown as 59SC0A): the digit after
   // 59SC/59SP is the efficiency series 2, 5 or 6 - there is no 0. A round 0/O there is the 6.
-  { fam: /^59S[CP][0-9][A-Z]/, pos: ["5", "9", "S", "CP", "256", "@", "01", "02468", "0"], open: true, swap: { 4: { "0": "6", "O": "6" } } },
+  // 12-30 scan check (Ron's Carrier 48ES-024060301--, a 2 ton; the phone read "48ES-02406036" and showed a sure model with no figures):
+  // the first 48ES units are 48ES, - or N (low NOx), size 018-060, heat 040 060 090 115 130, voltage 3|5|6, then the series digit 0|1
+  // (Carrier 48ES-1PD p.3 nomenclature and 48ES-2SI p.7 size list; series 1 in 48ES-02PD). keepTo 11: a read that breaks after the heat
+  // size keeps 48ES-024060 (the size) as "check the tag". The later 48ES-A has a letter there and is not touched.
+  { fam: /^48ES[-N]0/, pos: ["4", "8", "E", "S", "-N", "0", "12346", "02468", "01", "13469", "05", "356", "01"], open: true, keepTo: 11, valid: /^48ES[-N](018040|0240[46]0|0300[46]0|0360[69]0|0420[69]0|048(090|115|130)|060(090|115|130))/, validLen: 11 },
+  // 12-30 scan check (Nick's Carrier 59SP5A100E211220, read "59SP5A100EZ1-70" and shown as a sure model): after the motor letter
+  // comes the cabinet, 14 17 21 24, then airflow 08-22 (59SP5A-18SI p.6 and p.89 nomenclature; every 59SC / 59SP model in the library manuals).
+  // keepTo 9: a read that breaks there keeps 59SP5A100 (the size) as "check the tag".
+  { fam: /^59S[CP][0-9][A-Z]/, pos: ["5", "9", "S", "CP", "256", "@", "01", "02468", "0", "@", "12", "147"], open: true, swap: { 4: { "0": "6", "O": "6" } }, keepTo: 9, valid: /^59S[CP][256][A-Z][01][02468]0[A-Z](14|17|21|24)(?!-{1,2}[3-9])/, validLen: 12 },
   // v306 (Cameron's EL195UH110XE60C-04, 10/15, read "...XEG0C"): Lennox Elite EL195/196/296/297
   // furnaces end in NOx X|N, blower E|V, blower size (24/36/48/60) and cabinet A-D
   // (Lennox EHB 210615). Only checked once the read is sound up to the blower letter; the
@@ -13703,7 +13721,13 @@ async function ocrTagFields(file, onStatus) {
 const OCR_C_PLANT_RE = /^(?:48(?:ES|EZ|VL|VT|XL)|50(?:ES|EZ|GL|JZ|VL|VT|XL|XT|ZH|ZP)|574D|577C)/;
 function ocrPackagedSerialC(model, serial) {
   const s = String(serial || "");
-  if (!OCR_C_PLANT_RE.test(model || "") || !/^\d{4}0\d{5}$/.test(s) || !serialWeekOk(s.slice(0, 2))) return s;
+  if (!OCR_C_PLANT_RE.test(model || "")) return s;
+  // 12-30 scan check (Ron's Carrier 48ES-024060301 plate, serial 5007G50149): the phone read "5007650149" - a 6 in the plant-letter place
+  // is the G (the only letter a 6 stands for). The bench read "56007650145", 11 digits: a Carrier serial is 10 characters, so an all-digit
+  // read of any other length is a misread and is left blank (a blank beats a wrong serial).
+  if (/^\d{11,}$/.test(s)) return "";
+  if (/^\d{4}6\d{5}$/.test(s) && serialWeekOk(s.slice(0, 2))) return s.slice(0, 4) + "G" + s.slice(5);
+  if (!/^\d{4}0\d{5}$/.test(s) || !serialWeekOk(s.slice(0, 2))) return s;
   return s.slice(0, 4) + "C" + s.slice(5);
 }
 async function ocrTagFieldsInner(file, onStatus) {
@@ -17350,7 +17374,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v622";
+const APP_VERSION = "v623";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
