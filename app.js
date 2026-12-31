@@ -14591,9 +14591,29 @@ async function ocrTagTextPasses(file, onStatus) {
   const anchorSerial = async (brand) => {
     for (const r of await anchorReads("serial", 2)) {
       const f = extractTagFields(r.data.text || "");
-      if (f.serial && (f.serialSource === "label" || f.serialSource === "shape") && f.serial.length >= 6 && ocrSerialFitsBrand(brand, f.serial)) return f;
+      if (f.serial && (f.serialSource === "label" || f.serialSource === "shape") && f.serial.length >= 6 && ocrSerialFitsBrand(brand, f.serial)) {
+        // 12-31 scan check (Bryce's Goodman GCES801005CNAA, S/N 2011009982 read "2011008982"): a Goodman serial is ten digits,
+        // so a misread digit still looks right. This zoom is the only read there is: read the same spot at five more sizes.
+        if (/^(Goodman|Amana|Daikin)/.test(brand || "") && /^\d{10}$/.test(f.serial)) return await confirmDigits(r.a, r.area, f);
+        return f;
+      }
     }
     return null;
+  };
+  // Votes on a ten-digit serial read beside its label. Another value one digit away wins with more reads than the first one.
+  const confirmDigits = async (at, area, f) => {
+    const votes = new Map([[f.serial, 1]]);
+    for (const size of [64, 56, 48, 42, 30]) {
+      if (ocrStopRequested) break;   // a stop keeps the first read
+      let data = null;
+      try { data = await ocrZoomLine(worker, photo, at.box, at.rad, at.deg, at.passScale, size, true, area, true); } catch (e) { data = null; }
+      const v = data ? extractTagFields(data.text || "").serial : "";
+      if (/^\d{10}$/.test(v || "")) votes.set(v, (votes.get(v) || 0) + 1);
+    }
+    const near = (v) => { let d = 0; for (let k = 0; k < 10; k++) if (v[k] !== f.serial[k]) d++; return d === 1; };
+    const top = [...votes].filter(([v]) => v !== f.serial && near(v)).sort((x, y) => y[1] - x[1])[0];
+    if (top && top[1] > votes.get(f.serial)) { trackEvent("tag serial settled by a vote of label zooms"); return { ...f, serial: top[0] }; }
+    return f;
   };
   // v314: no SERIAL label word was read at all ("san 36 1 6EQ6F23" on Dave's plate): read the
   // block around the model line just accepted - the serial is a line or two above or below it.
@@ -14602,7 +14622,8 @@ async function ocrTagTextPasses(file, onStatus) {
     let data = null;
     try { data = await ocrZoomLine(worker, photo, at.box, at.rad, at.deg, at.passScale, 30, true, { l: 6, r: 3, u: 4.5, d: 4.5, psm: "6" }, /flattened/.test(at.event || "")); } catch (e) { data = null; }
     const f = data && extractTagFields(data.text || "");
-    if (f && f.serial && (f.serialSource === "label" || f.serialSource === "shape") && f.serial.length >= 6 && ocrSerialFitsBrand(brand, f.serial)) return f;
+    if (f && f.serial && (f.serialSource === "label" || f.serialSource === "shape") && f.serial.length >= 6 && ocrSerialFitsBrand(brand, f.serial))
+      return /^(Goodman|Amana|Daikin)/.test(brand || "") && /^\d{10}$/.test(f.serial) ? await confirmDigits(at, { l: 6, r: 3, u: 4.5, d: 4.5, psm: "6" }, f) : f;
     // the label itself garbled ("wn 361 6E06923"): 2-3 neighbouring pieces that join to exactly
     // the 4-digit + letter + 5-digit shape, at most 2 look-alikes fixed (ocrShapeSerialFix)
     for (const line of String(data && data.text || "").split(/\n+/)) {
@@ -17439,7 +17460,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v630";
+const APP_VERSION = "v631";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
