@@ -10914,7 +10914,7 @@ const MODEL_PATTERNS = [
   { re: /^(PS9|FC9S|FL9S)[A-Z][0-9]{2}N[0-9]{3}/, brand: "York", equipment: "Gas Furnace", series: "York Affinity PS9 / Coleman FC9S / Luxaire FL9S - legacy 92-94% AFUE single-stage condensing furnace (40-135 MBH input, upflow UP and downflow-horizontal DH)", notes: ["Decode: PS9 C 16 N 100 UP 11 = cabinet C (21 in), 1600 CFM blower, N = natural gas, 100,000 BTU/h input, UPflow (DH = downflow/horizontal), style 11. Note the capacity sits AFTER the gas letter on this family, unlike GY9S.","Same tri-color LED board and the SAME flash table as the GY9S / GM9S family - one family covers both in Error Codes.","Air temperature rise 35-65 F on the 40 MBH, 40-70 F or 45-75 F on the rest; AFUE 92 percent except 94 percent on the 40 MBH.","PS9 is the York Affinity badge of this platform; FC9S and FL9S are the same furnace and share the install manual."] },
   { re: /^P[123]UR[A-Z][0-9]{2}N[0-9]{5}/, brand: "York", equipment: "Gas Furnace", series: "York Diamond 90 P1UR / P2UR / P3UR - 92-94.3% AFUE tubular heat exchanger upflow condensing furnace (40-140 MBH input / 37-130 MBH output)", notes: ["The D in a model like P3URD20N13001 is the CABINET letter, not part of the family name - P3URD, P3URC, P3URB and P3URA are all the same P3UR family.","Decode: P3UR D 20 N 13001 = 3rd generation Diamond 90, cabinet D (24-1/2 in), 2000 CFM blower, N = natural gas, 130 MBH OUTPUT (140 MBH input), style 01.","This board is OLDER than the GY9S/PS9 board and uses a DIFFERENT table - single-color LED, so there are no red/green/amber colors to count. CONTINUOUS FLASH and STEADY ON both exist and mean different things. Separate family in Error Codes.","11 flashes on THIS board means the rollout jumper soldered into the board is broken or the unit is improperly grounded - it does not mean a limit switch on this family.","Inlet gas pressure range 4.5-10.5 in wc natural, 8.0-13.0 in wc LP.","Input/output pairs from the technical guide: 40/37, 60/55, 80/74 or 76, 100/93 or 94, 120/111, 140/130 MBH."] },
   { re: /^G9T|^FG9/, brand: "York", equipment: "Gas Furnace", series: "Coleman / Luxaire G9T-UP / G9T-DH and FG9-UP - the Coleman and Luxaire badge of the York Diamond 90 P*UR condensing furnace (40-140 MBH input)", notes: ["The install manual is literally titled 'P*UR / G9T-UP / FG9-UP' - same furnace, same single-color LED board, same flash table as the P1UR/P2UR/P3UR family in Error Codes.","No model-number nomenclature legend was published for the G9T / FG9 form; only the family names appear in the shared manual.","Trap: this is not the Nortek G7/G8 furnace family - those have a 7 or an 8 in position 2."] },
-  { re: /^Y[89][12]E[0-9A-Z]/, brand: "York", equipment: "Gas Furnace", series: "York Y81E / Y82E (80% AFUE) and Y91E / Y92E (96-97% AFUE) next-generation gas furnace, 2024 and newer", notes: ["GAP: no installation manual or technical guide has been published on any official York host for this line yet - only sell sheets. There is no fault-code table to look up.","The sell sheet says the board has self-diagnostics with a fault code display, but the codes are not published. If you meet one in the field, capture the board part number and the code.","Up to 120 MBH (a 26 MBH option exists for multi-family), 33 in cabinet, 5-speed ECM blower, stainless secondary heat exchanger."] },
+  { re: /^Y[89][12]E[0-9A-Z]/, brand: "York", equipment: "Gas Furnace", series: "York Y81E / Y82E (80% AFUE) and Y91E / Y92E (96-97% AFUE) next-generation gas furnace, 2024 and newer", notes: ["Y81E: the installation manual (6100757-UIM-C-1124) is in Manuals, and the red flash codes are on its Maintenance Figures card.","Up to 120 MBH (a 26 MBH option exists for multi-family), 33 in cabinet, 5-speed ECM blower, stainless secondary heat exchanger."] },
   { re: /^AE[0-9]{2}[A-Z]/, brand: "York", equipment: "Air Handler", series: "York / Coleman / Luxaire AE-series standard ECM single-piece multi-position air handler", notes: ["No fault-code system - the AE is a tapped ECM air handler with no diagnostic display. Work it as blower, ECM module, CFM jumpers and heat-kit relays.","Model form AE24B / AE42C / AE48D: prefix, 2-digit nominal capacity code, cabinet letter.","Its variable-speed siblings AVC and MVC also have no code table; only the communicating AVV does - that one IS in Error Codes."] },
   { re: /^(JD[UEP]|JMC|JME|JMET)[0-9]/, brand: "York", equipment: "Air Handler", series: "York / Coleman / Luxaire next-generation air handler - JDU (4-stage), JDE (2-stage), JDP (fixed speed), JMC (constant CFM modular), JME / JMET (modular multi-speed)", notes: ["GAP: no installation manual has been published on an official host for this naming wave - only a JME sell sheet. No fault codes, no nomenclature chart.","These appear alongside AE / AVC / AVV / MVC on the current site and look like their eventual replacement.","JHE / JHC and JHET are handled by the main York air-handler rule above (JHE/JHC are the R-454B-matched units, JHE tech guide is in Manuals → York); this rule picks up the remaining J-series."] },
   // --- end coverage:york ---
@@ -12332,10 +12332,18 @@ function ocrFlatWords(data) {
   return data;
 }
 // Done once on the worker itself, so every read (ocrRecognize, the engine check) gets the word list.
+// 12-30 scan check: and so that a read in hand can be given up (ocrCutNow): Ron's scan ran 230 s against the 40 s limit,
+// because the limit was only looked at between reads. A cut worker answers every later call at once and is thrown away.
+let tessWorkerNow = null;
 function ocrWrapWorker(w) {
-  const orig = w.recognize.bind(w);
-  w.recognize = (img, opts, output, jobId) => orig(img, opts || {}, output || { text: true, blocks: true }, jobId).then((r) => { ocrFlatWords(r && r.data); return r; });
-  return w;
+  const orig = w.recognize.bind(w), setP = w.setParameters.bind(w);
+  let cut; const cutP = new Promise((_, no) => { cut = no; }); cutP.catch(() => {});
+  w.ocrCut = false;
+  w.ocrCutNow = () => { w.ocrCut = true; cut(OCR_STOP); };
+  w.recognize = (img, opts, output, jobId) => w.ocrCut ? Promise.reject(OCR_STOP)
+    : Promise.race([orig(img, opts || {}, output || { text: true, blocks: true }, jobId).then((r) => { ocrFlatWords(r && r.data); return r; }), cutP]);
+  w.setParameters = (p) => w.ocrCut ? Promise.resolve() : Promise.race([setP(p), cutP.catch(() => {})]);
+  return tessWorkerNow = w;
 }
 // 12-27 scan check (Ron's Daikin DD97MC0603BNAA, bench read "DD97MCOB03BNAA" and shown as DD97MC0803BNAA, 80,000 for a 60,000
 // furnace): how often this scan's reads of a Daikin 97MC model gave a plain 6 or a plain 8 for the size digit.
@@ -12879,12 +12887,28 @@ const OCR_TAIL_FORMATS = [
   // "--" reads as one dash); a shorter read keeps 58TP0A070 (the size) as "check the tag",
   // and keepValid: only when that kept input is one of the five real ones (a "58TP0A010" is never shown).
   { fam: /^58T[NP][01][AB][0-9A-Z]{3}/, pos: ["5", "8", "T", "NP", "01", "AB", "01", "13479", "05", "CEMV", "12", "147"], open: true, keepTo: 9, swapNeedsValid: true, valid: /^58T[NP][01][AB](045|070|090|110|135)[CEMV](14|17|21|24)(-{1,2}|[12][1-3])(08|10|12|14|16|20|22)/, validLen: 15, keepValid: /^58T[NP][01][AB](045|070|090|110|135)$/ },
+  // 12-30 nightly (Cameron's York furnace, read "Y81EOG0A12SMPS1A" and shown as a sure model with no size): York Y81E is Y81E, input
+  // 040-130, cabinet A-D, airflow 12 / 16 / 20. The eleven input and airflow pairs are in install manual 6100757-UIM-C-1124 Table 5. No size has a
+  // G in it: read there it is the 6. A read that is not one of those pairs is "check the tag".
+  { fam: /^Y81E[0-9A-Z]{3}[A-D]/, pos: ["Y", "8", "1", "E", "01", "023468", "0", "ABCD", "12", "026"], open: true, swap: { 5: { G: "6" } }, valid: /^Y81E((040|060|080|100)[A-D]12|(080|100|120)[A-D]16|(080|100|120|130)[A-D]20)/, validLen: 10 },
 ];
 // 12-29: families whose cut-short reads get the whole-line re-read in ocrTagTextPasses (full = a whole model, without its revision;
 // l = room to the left in text heights: a Rheem line is levelled better with its "MODEL NO." words in the crop).
 const OCR_CUT_LINES = [
   { fam: /^SLP9[89]/, l: 2, full: /^SLP9[89](?:UH|DF)(?:070|090|110|135)X?V(?:36|48|60)[BCD]/ },
   { fam: /^RG[RT][ABST]-/, l: 16, full: /^RG[RT][ABST]-(?:04|06|07|09|10|12)E[MRYZ][AB][EGJ]S/ },
+  // 12-30 scan check (Bryce's York TG8S080B12MP11B, a sideways label behind wires, read "TG8S0"): the twelve TG8S sizes of the
+  // install manual (998491-UIM-C-0616 Table 13), then MP11 / MP12 and a letter. A read without its size (short) that the
+  // vote can't complete is "check the tag".
+  { fam: /^TG8S/, l: 2, short: 10, full: /^TG8S(?:040A08|060A1[02]|080B12|080C16|080C22|100B12|100C16|100C20|120C16|120C20|130D20)MP1[12][A-Z]/ },
+  // 12-30 scan check (Nick's Carrier 59SP5A100E211220, read "59SP5A100E211"): input, motor letter, cabinet (59SP5A-18SI p.89, sizes
+  // p.6; 140 on 59SC5B / 59SC6), then voltage and minor series (key: 59SC6B-01PD p.3; the series can be a letter, 59SC6B-01SI p.74)
+  // and airflow. done: a read that already ends in an airflow is left alone. head: the re-reads garble the first letters
+  // ("69SPoA100E211220") that the first pass read; a re-read with the same input, motor and cabinet (characters 6-12) and no
+  // sound head of its own gives only what follows them.
+  { fam: /^59S[CP][256][A-Z](?:040|060|080|100|120|140)[A-Z](?:14|17|21|24)/, l: 2, head: [6, 12], headOk: /59S[CP][256][A-Z]$/,
+    done: /^59S[CP][256][A-Z]\d{3}[A-Z]\d\d(?:-{1,2}|[12][0-9A-Z])(?:08|10|12|14|16|20|22)$/,
+    full: /^59S[CP][256][A-Z](?:040|060|080|100|120|140)[A-Z](?:14|17|21|24)[12][0-9A-Z](?:08|10|12|14|16|20|22)(?!\d)/ },
 ];
 function ocrCheckTail(model) {
   const f = OCR_TAIL_FORMATS.find(x => x.fam.test(model));
@@ -13703,6 +13727,25 @@ function tagNoModelHint(fields) {
 // before every OCR pass and zoom, so it takes effect when the pass in hand
 // finishes. A stopped scan returns no model, exactly like an unreadable tag.
 let ocrStopRequested = false;
+// 12-30: asking a scan to stop also starts a short grace; a read still running after it is given up and the engine
+// restarted, so the tech gets the photo and the Model box back. Most reads end by themselves inside the grace.
+const OCR_STOP_GRACE_MS = 8000;
+let ocrStopTimer = null, ocrStopLimit = false;
+function ocrAskStop(limit) {
+  ocrStopRequested = true;
+  if (limit) ocrStopLimit = true;
+  if (ocrStopTimer) return;
+  ocrStopTimer = setTimeout(() => {
+    ocrStopTimer = null;
+    const w = tessWorkerNow;
+    if (!ocrStopRequested || !w || w.ocrCut) return;
+    trackEvent("tag scan slow read cut off");
+    w.ocrCutNow();
+    resetTessWorker();
+    setTimeout(ocrWarmEngine, 1500);   // ready for the next photo
+  }, OCR_STOP_GRACE_MS);
+}
+function ocrStopClear() { clearTimeout(ocrStopTimer); ocrStopTimer = null; ocrStopRequested = false; ocrStopLimit = false; }
 // v302: a tag photo is being read. The update pill waits for it (Cameron
 // 2026-10-14 tapped "Tap to reload" mid-scan at 2:06 and lost the read).
 let tagScanRunning = 0;
@@ -14064,15 +14107,17 @@ async function ocrTagTextPasses(file, onStatus) {
   // 12-29: one model line (at = where a pass saw it) read at up to eight sizes / light settings. Returns the whole model of
   // that family when two or more reads give it and none gives another whole model, else null. A stop ends the reads:
   // keep = the caller still has a model to show.
-  const wholeLineVote = async (at, cut, keep) => {
+  const wholeLineVote = async (at, cut, keep, first) => {
     const got = {}, whole = {};
     for (const [size, straight, flat] of [[44, true, true], [30, true, false], [44, false, true], [60, true, true], [60, false, true], [30, false, false], [80, true, true], [80, false, true]]) {
       if (ocrStopRequested) { if (keep) return null; throw OCR_STOP; }
       let data = null;
       try { data = await ocrZoomLine(worker, photo, at.box, at.rad, at.deg, at.passScale, size, straight, { l: cut.l, r: 18, u: 0.8, d: 0.8, psm: "6" }, flat); } catch (e) { data = null; }
       const seen = new Set();
-      for (const t of ocrNormDashes(String(data && data.text || "").toUpperCase()).split(/[^A-Z0-9-]+/)) {
-        if (t.length < 8) continue;
+      for (const t0 of ocrNormDashes(String(data && data.text || "").toUpperCase()).split(/[^A-Z0-9-]+/)) {
+        if (t0.length < 8) continue;
+        let t = t0;
+        if (cut.head && first) { const mid = first.slice(cut.head[0], cut.head[1]), i = t0.indexOf(mid); if (i >= 4 && i <= 8 && !cut.headOk.test(t0.slice(0, i))) t = first.slice(0, cut.head[1]) + t0.slice(i + mid.length); }
         // SLP98 / SLP99: the character after SLP is a 9 on every model, whatever it was read as ("SLPOBUH", "SLP39DF"); the 98 or
         // 99 itself comes from the next one, read as an 8, 9 or B (an S there could be either and is not counted).
         const zc = ocrCleanModel(t.replace(/^SLP.(?=[89B][UD][HF][0-9O])/, "SLP9")), m = zc.lib && !zc.tailBad ? zc.model.match(cut.full) : null;
@@ -14133,10 +14178,13 @@ async function ocrTagTextPasses(file, onStatus) {
     // cable shadow cuts the model line off part way, and the even-light reads of the same line give all of it. A read of
     // these families that is not a whole model gets its line re-read at four sizes, evened out and plain. The whole model is
     // used only when two or more reads give it and none gives another whole model; otherwise it stays "check the tag".
-    const cut = c.box && OCR_CUT_LINES.find(x => x.fam.test(c.model) && !x.full.test(c.model));
+    // 12-30: a model found by the word zoom has no box of its own; its line is where that word was (zat).
+    const cutAt = c.box ? c : c.zat;
+    const cut = cutAt && cutAt.box && OCR_CUT_LINES.find(x => x.fam.test(c.model) && !x.full.test(c.model) && !(x.done && x.done.test(c.model)));
     if (cut) {
-      const top = await wholeLineVote(c, cut, c.tier === 2);
+      const top = await wholeLineVote(cutAt, cut, c.tier === 2, c.model);
       if (top) c = mkCand({ ...c, event: "tag model line re-read whole" }, top, c.conf, { zoomed: true });
+      else if (cut.short && c.model.length < cut.short) c = { ...c, tailBad: true };
     }
     const fields = c.fields;
     fields.model = c.model;
@@ -14731,7 +14779,7 @@ async function ocrTagTextPasses(file, onStatus) {
     if (labelCand && !serialAsModel(labelCand)) return await finish({ ...labelCand, event: "tag model read from its label, not in library" });
   } catch (e) {
     if (e !== OCR_STOP) throw e;
-    trackEvent("tag scan stopped by tech");
+    trackEvent(ocrStopLimit ? "tag scan ended by the time limit" : "tag scan stopped by tech");
     const f = best || { model: "", serial: "", serialSource: "", brandHint: null, text: "", confidence: 0 };
     f.model = ""; f.ocrStopped = true;
     return f;
@@ -15250,7 +15298,7 @@ document.getElementById("scanResult").addEventListener("click", (e) => {
 });
 
 document.getElementById("scanStopBtn").addEventListener("click", (e) => {
-  ocrStopRequested = true;
+  ocrAskStop();
   e.currentTarget.textContent = "Stopping…";
   e.currentTarget.disabled = true;
 });
@@ -15316,20 +15364,20 @@ async function scanTagPhoto(file) {
     // scan belongs to THIS tag and the Model box is empty for the tech to type in.
     modelEl.value = ""; serialEl.value = "";
     const typedBefore = [modelEl.value, serialEl.value];
-    ocrStopRequested = false;
+    ocrStopClear();
     const stopBtn = document.getElementById("scanStopBtn");
     stopBtn.textContent = "Stop — I'll type it in"; stopBtn.disabled = false; stopBtn.classList.remove("hidden");
     let fields;
     // 11-12 audit (field-use #2): a reading that runs past the limit ends the same way as the Stop
     // button - through the reader's own stop flag, so nothing about what is read changes.
     let timedOut = false;
-    const scanTimer = setTimeout(() => { timedOut = true; ocrStopRequested = true; }, SCAN_TIME_LIMIT_MS);
+    const scanTimer = setTimeout(() => { timedOut = true; ocrAskStop(true); }, SCAN_TIME_LIMIT_MS);
     // 11-12 speed audit #1 (b): show what is known while the reading goes on. The serial goes into
     // its box as soon as a pass has one (a barcode serial stays; a box the tech has touched is left
     // alone). Once the four full-photo passes have found no model ("Taking a closer look" is the
     // reader's next step) one steady line says the model can be typed now, with the Model box in view.
     let shownSerial = null, serialFromCode = false, typeNow = false, phase = "";
-    live.stop = () => { ocrStopRequested = true; };
+    live.stop = () => { ocrAskStop(); };
     ocrPartialHook = (f, fromCode) => {
       if (serialFromCode && !fromCode) return;
       if (serialEl.value !== (shownSerial === null ? typedBefore[1] : shownSerial) || document.activeElement === serialEl) return;   // the tech's own
@@ -15348,7 +15396,7 @@ async function scanTagPhoto(file) {
         + (m.includes(OCR_SLOW_HINT) ? " A closer photo of just the tag reads faster." : ""));
     };
     try { fields = await ocrTagFields(file, onStatus); }
-    finally { clearTimeout(scanTimer); stopBtn.classList.add("hidden"); ocrStopRequested = false; ocrPartialHook = null; live.stop = null; }
+    finally { clearTimeout(scanTimer); stopBtn.classList.add("hidden"); ocrStopClear(); ocrPartialHook = null; live.stop = null; }
     scanWarrantyTag = { model: fields.model || "", serial: fields.serial || "", badge: detectBadgeInText(String(fields.text || "").toUpperCase()), tailBad: !!fields.ocrTailBad };   // v432: for the Check warranty button (v476: + unsure read)
     if (!fields.ocrStopped) timedOut = false;   // it finished by itself just as the limit hit
     if (!live.identified) scanStatus(null);
@@ -17382,7 +17430,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v627";
+const APP_VERSION = "v628";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
