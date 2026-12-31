@@ -11994,6 +11994,7 @@ function ocrJoinedLabelSerial(text) {
   return "";
 }
 
+const OCR_CBA38_CUT = /(^|[^A-Z0-9])[B38]A38MV(?=-0(?:18|24|30|36|42|48|60)-230-[0-9]-[0-9]{2}(?![A-Z0-9]))/g;
 // Pull likely model/serial strings out of raw OCR text.
 function extractTagFields(text) {
   // OCR reads a printed 1 as "!" often enough to cut a model in half
@@ -12012,7 +12013,11 @@ function extractTagFields(text) {
     .replace(/(^|[^A-Z0-9])([AT]UE[1ILT][A-D8][0-9BDOQSG]{3}[A-Z0-9]{3,4}) (?=[1ILT]A[A-Z]?(?![A-Z0-9]))/g, "$1$2")
     // 12-23 scan check (Ron's Goodman GDPI100-4): the dot-matrix model reads "BOPI100-4" / "GOPI100-4" / "SOPI100-4" on every pass and
     // fit no family. Only this shape with one of the real GDPI sizes (Goodman RP-160A, IO-134) is put back to GDPI.
-    .replace(/(^|[^A-Z0-9])[GBSC60][DO0B]P[I1L](?=(?:[O0]50-[23]|[O0]75-[34]|[1IL][O0][O0]-4|[1IL]2[O0]-5)(?![A-Z0-9]))/g, "$1GDPI");
+    .replace(/(^|[^A-Z0-9])[GBSC60][DO0B]P[I1L](?=(?:[O0]50-[23]|[O0]75-[34]|[1IL][O0][O0]-4|[1IL]2[O0]-5)(?![A-Z0-9]))/g, "$1GDPI")
+    // 12-30 scan check (Ron's Lennox CBA38MV-048-230-6-02 air handler, glare over the M/N label): every pass read the line but lost the
+    // C ("BA38MV-048-230-6-02", "3A38MV-048-230-6-02") and nothing fit a family. Only the full CBA38MV shape with one of its real
+    // sizes (Lennox CBA38MV unit information p.2-3: 018/024 030 036 042 048 060, then 230) gets its first letters back.
+    .replace(OCR_CBA38_CUT, "$1CBA38MV");
   // v300: the plate's own printed date (MFG DATE / DATE OF MANUFACTURE / PROD DATE).
   // Kept from the first OCR pass that sees it - later passes may crop it away.
   const plateDate = plateDateYear(up);
@@ -12963,6 +12968,9 @@ function ocrCleanModelPrefix(raw) {
   const s = ocrNormDashes((raw || "").toUpperCase()).replace(/\s+/g, "").replace(/-+(SER[I1L]AL|S\/N)(N[O0])?$/, "");
   if (!s) return { model: "", lib: null, exact: false, tier: 0 };
   const tail = (str, n) => str.slice(0, n) + str.slice(n).replace(/O/g, "0").replace(/I/g, "1");
+  // 12-30: the same CBA38MV repair for a zoomed read of the model line (see extractTagFields).
+  const cba = s.replace(OCR_CBA38_CUT, "$1CBA38MV");
+  if (cba !== s) { const pc = ocrLibraryPattern(cba); if (pc) return { model: cba, lib: pc, exact: false, tier: 1, fixedFrom: s }; }
   // 12-23 scan check (Ron's Goodman GDPI100-4, read "BOPI100-4"): the plate's dot-matrix G reads as B / S / C / 6 / 0, the D as O / 0 / B,
   // the I as 1 / L. Only that shape followed by one of the real GDPI sizes (Goodman RP-160A, IO-134) is re-read.
   const gdpi = s.match(/^[GBSC60][DO0B]P[I1L]([O0]50-?[23]|[O0]75-?[34]|[1IL][O0][O0]-?4|[1IL]2[O0]-?5)(?![0-9A-Z])/);
@@ -17374,7 +17382,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v626";
+const APP_VERSION = "v627";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
