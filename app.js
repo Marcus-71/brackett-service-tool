@@ -17460,7 +17460,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v631";
+const APP_VERSION = "v632";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
@@ -17473,7 +17473,7 @@ const APP_VERSION = "v631";
 
 const TRACK_URL = "https://docs.google.com/forms/d/e/1FAIpQLSfZ9Dv1jlj3h4uzomWlHsgS-OcaDMhb0sbaE2YbXLCP2swsQQ/formResponse";
 const TRACK_FIELDS = { tech: "entry.1065853688", event: "entry.1998798241", version: "entry.872662639" };
-const TECH_NAMES = ["James", "Jon", "Cameron", "Bryce", "Ron", "Dustin", "Dave", "Adam", "Kenny", "Mark", "Damien", "Vern", "Joey", "Drew", "Nick", "Joe", "Andy"];
+const TECH_NAMES = ["James", "Jon", "Cameron", "Bryce", "Ron", "Dustin", "Adam", "Kenny", "Mark", "Damien", "Vern", "Joey", "Drew", "Nick", "Joe", "Andy"];
 // v366 (Andy 2026-11-04): the app also runs on Android pads (tablets). Each tech
 // gets a second name "<Name> pad" so the pad claims its own name and the phone keeps
 // theirs. TECH_NAMES stays the list of people (reports); ALL_NAMES is what
@@ -17493,7 +17493,7 @@ const TRACK_QUEUE_KEY = "bfc-track-queue";
 // Technicians who have left. Their phones still have the app installed and
 // cached, so this is what stops it — a name match on next launch. Anyone who
 // clears site data gets past it; it is a courtesy stop, not security.
-const BLOCKED_TECHS = ["Gus", "Lincoln"];   // Lincoln: removed by Andy 2026-10-08 (v269)
+const BLOCKED_TECHS = ["Gus", "Lincoln", "Dave"];   // Lincoln: removed by Andy 2026-10-08 (v269)
 
 // v270 (Andy): once a phone hits "Access removed" it STAYS locked. Picking another
 // name is no longer offered; only the office code clears it (for a phone handed
@@ -18329,7 +18329,7 @@ document.addEventListener("click", (ev) => { if (ev.target && ev.target.closest 
 // "no lunch @ <phone time>" through the usage log (queued with its own time with no signal, like the clock-in scan).
 // Tapped by mistake: the same button then offers "Took a lunch after all?", which logs "lunch taken"; the time sheet
 // goes by the last of the two that day. The office sees an NL mark on that day.
-const NO_LUNCH_TECHS = ["Bryce", "Cameron", "Dave", "Dustin", "James", "Jon", "Joe", "Nick", "Ron", "Vern", "Andy"];
+const NO_LUNCH_TECHS = ["Bryce", "Cameron", "Dustin", "James", "Jon", "Joe", "Nick", "Ron", "Vern", "Andy"];
 const NO_LUNCH_KEY = "bfc-no-lunch-day";
 function noLunchToday() {
   const d = new Date();
