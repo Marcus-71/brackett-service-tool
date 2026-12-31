@@ -11135,6 +11135,9 @@ const MODEL_PATTERNS = [
   // 12-30 scan check (Jon's P2MPD12N06401B plate, not in the library): York Diamond 80 P2MP / P9MP. Install manual 650.69-N3Y (1095) p.3
   // nomenclature and p.4 model table; style B models printed in York parts list 650.69-RP2Y p.5.
   { re: /^P[29]MP[DV](08|12|14|16|20)[NL](032|048|064|080|096|112)/, brand: "York", equipment: "Gas Furnace", series: "York Diamond 80 P2MP / P9MP induced-draft upflow / horizontal gas furnace, Category I (32-112 MBH output)", notes: ["Read P2MPD12N06401B as P (furnace) 2 (generation; 9 = Canada) MP (upflow, horizontal) D12 (direct drive, 1200 CFM; V = variable speed) N (natural gas; L = low NOx) 064 (64,000 BTU/h OUTPUT) 01 (120-1-60) B (style). The 064 is the output, not the input.", "The last letter is the style: orifice and control board change with it. Go by the unit's own rating plate."] },
+  // 12-31 scan check (Jon's CUX1B060A9361AC plate, not in the library): American Standard installation guide 41-5016-12 (2011)
+  // p.1 model list, p.41-42 Product Specifications.
+  { re: /^C[UD]X1(?:B040A924|B060A936|B080A942|C100A948|D100A960|D120A960)/, brand: "Trane", equipment: "Gas Furnace", series: "American Standard CUX1 (upflow / horizontal) / CDX1 (downflow / horizontal) single-stage direct vent condensing gas furnace, 90% AFUE", notes: ["Read CUX1B060A9361A as 060 = 60,000 BTU/h input. CUX1 = upflow, CDX1 = downflow (41-5016-12 p.1).", "Same kind of furnace as the Trane TUX1 / American Standard AUX1 (XR90), with its own ratings: use the CUX1 figures, not the TUX1 ones."] },
   // --- end triage additions ---
   // ---- v312: library gap audit (Andy 2026-10-16, "push the gaps when tests pass") - each family checked against its manual's model list or nomenclature ----
   { re: /^28[69]BNA0(24|36|48|60)/, brand: "Carrier", equipment: "Condenser/Heat Pump", series: "Bryant Evolution Series 286B / 289B 2-stage heat pump with Puron (R-410A), 2 to 5 tons - 286BNA / 289BNA 024-060", notes: ["Table 5 lists one model plug per size: 286BNA024 HK70EZ041 through 289BNA060 HK70EZ016. Source: Bryant II286-289B-07 p10.","On 286B the outdoor fan is a PSC motor. On 289B it is an ECM motor run by PWM outputs from the control board. Source: II286-289B-07 p7.","Can be wired to an Evolution control or a standard 2-stage thermostat. Source: II286-289B-07 p1."] },
@@ -12842,6 +12845,9 @@ const OCR_TAIL_FORMATS = [
   // the input is 6 or 8, and 060 and 080 are both real in the B cabinet, so it is never guessed: AUE1B is kept as "check the
   // tag" (keepTo 5, cutKeep; an 8 read at the cabinet spot is the B but the size after it is dropped too, cutSwap; swapNeedsValid: a read that needed a swap is used only when the whole of it is a real model).
   { fam: /^[AT]UE[1ILT][A-D8]/, pos: ["AT", "U", "E", "1", "ABCD", "01", "02468", "0", "A", "9", "2346", "0468", "1", "A", "@"], open: true, strict: true, swap: { 3: { I: "1", L: "1", T: "1" }, 4: { "8": "B" }, 9: { S: "9" }, 12: { I: "1", L: "1", T: "1" } }, swapNeedsValid: true, keepTo: 5, cutKeep: true, cutSwap: 4, valid: /^[AT]UE1(A040A924|A060A924|A060A936|B060A936|B080A936|B080A948|B100A936|C100A948|C100A960|D120A960|D140A960)/, validLen: 12 },
+  // 12-31 scan check (Jon's American Standard CUX1B060A9361AC, a plate shot from the side: reads "CUX18060A936", "CUX1BOS0A"): C, U|D, X1, then one of the
+  // models on p.1 of guide 41-5016-12. An 8 at the cabinet letter is the B; anything else in the size is never guessed.
+  { fam: /^C[UD]X1[BCD8]/, pos: ["C", "UD", "X", "1", "BCD", "01", "02468", "0", "A", "9", "2346", "02468", "1", "A", "@"], open: true, strict: true, swap: { 4: { "8": "B" } }, swapNeedsValid: true, valid: /^C(UX1(B040A924|B060A936|B080A942|C100A948|D100A960|D120A960)|DX1(B040A924|B060A936|B080A942|C100A948|D120A960))1A/, validLen: 14 },
   // 12-14 scan check (Dave's American Standard TUC100C948B7, phone read "TUC100C9488", bench "TUC100094887", both shown
   // as a sure model): the older lettered Trane / American Standard furnaces are A|T, U|D, C|D|H|X|Y, input 040-140,
   // cabinet letter, 9, airflow (or V on the R9V variable-speed ones), a digit, then a design letter (TUC100C948BA / B4 /
@@ -12895,7 +12901,10 @@ const OCR_TAIL_FORMATS = [
 // 12-29: families whose cut-short reads get the whole-line re-read in ocrTagTextPasses (full = a whole model, without its revision;
 // l = room to the left in text heights: a Rheem line is levelled better with its "MODEL NO." words in the crop).
 const OCR_CUT_LINES = [
-  { fam: /^SLP9[89]/, l: 2, full: /^SLP9[89](?:UH|DF)(?:070|090|110|135)X?V(?:36|48|60)[BCD]/ },
+  // 12-31 scan check (Jon's SLP99UH090XV60C-01, read "SLP99UH09" and shown as a sure model): the re-reads give the rest of the
+  // line but garble the 99 ("SLPISUH090XV60C"). head: such a re-read with the same UH / DF and first input digits (characters
+  // 6-9) gives only what follows them; one that spells its own 98 or 99 still counts as read. short: no whole input, no size.
+  { fam: /^SLP9[89]/, l: 2, short: 10, head: [5, 9], headOk: /^SLP.[89B]$/, full: /^SLP9[89](?:UH|DF)(?:070|090|110|135)X?V(?:36|48|60)[BCD]/ },
   { fam: /^RG[RT][ABST]-/, l: 16, full: /^RG[RT][ABST]-(?:04|06|07|09|10|12)E[MRYZ][AB][EGJ]S/ },
   // 12-30 scan check (Bryce's York TG8S080B12MP11B, a sideways label behind wires, read "TG8S0"): the twelve TG8S sizes of the
   // install manual (998491-UIM-C-0616 Table 13), then MP11 / MP12 and a letter. A read without its size (short) that the
@@ -14117,7 +14126,7 @@ async function ocrTagTextPasses(file, onStatus) {
       for (const t0 of ocrNormDashes(String(data && data.text || "").toUpperCase()).split(/[^A-Z0-9-]+/)) {
         if (t0.length < 8) continue;
         let t = t0;
-        if (cut.head && first) { const mid = first.slice(cut.head[0], cut.head[1]), i = t0.indexOf(mid); if (i >= 4 && i <= 8 && !cut.headOk.test(t0.slice(0, i))) t = first.slice(0, cut.head[1]) + t0.slice(i + mid.length); }
+        if (cut.head && first) { const mid = first.slice(cut.head[0], cut.head[1]), i = t0.indexOf(mid); if (mid.length === cut.head[1] - cut.head[0] && i >= 4 && i <= 8 && !cut.headOk.test(t0.slice(0, i))) t = first.slice(0, cut.head[1]) + t0.slice(i + mid.length); }
         // SLP98 / SLP99: the character after SLP is a 9 on every model, whatever it was read as ("SLPOBUH", "SLP39DF"); the 98 or
         // 99 itself comes from the next one, read as an 8, 9 or B (an S there could be either and is not counted).
         const zc = ocrCleanModel(t.replace(/^SLP.(?=[89B][UD][HF][0-9O])/, "SLP9")), m = zc.lib && !zc.tailBad ? zc.model.match(cut.full) : null;
@@ -17430,7 +17439,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v629";
+const APP_VERSION = "v630";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
