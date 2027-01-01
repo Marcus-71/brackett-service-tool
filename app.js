@@ -13898,6 +13898,8 @@ async function ocrBoxedSerial(worker, base, mAnchor, sAnchor, modelDigits, stopC
   return L.top[1] >= 4 && L.second[1] * 3 <= L.top[1] ? L.top[0] : "";
 }
 
+// 12-31: characters in clean, confident words on the first read that say the photo is the right way up (the turn score).
+const OCR_UPRIGHT_CHARS = 60;
 async function ocrTagTextPasses(file, onStatus) {
   ocr97Size = { "6": 0, "8": 0 };
   const photo = await loadPhotoForOcr(file);
@@ -14678,12 +14680,25 @@ async function ocrTagTextPasses(file, onStatus) {
     // the v185 changes; levelling costs ~0.2 s on a photo read first time but
     // saves passes on tilted ones. (Levelling only when a plain pass failed
     // measured slower AND worse: 44%.)
-    let bestDeg = 0, bestConf = -1;
+    let bestDeg = 0, bestConf = -1, sparse0 = false;
     for (const deg of [0, 90, 270, 180]) {
       if (deg && onStatus) onStatus("No model number yet - reading the photo turned " + deg + " degrees...");
       const done = await settle(await read(deg ? rotateCanvas(base, deg) : base, { rotateAuto: true }, deg, 1, deg ? "tag read after rotate " + deg : "", 0));
       if (done) return await finish(done);
       if (lastScore > bestConf) { bestConf = lastScore; bestDeg = deg; }
+      // 12-31: the three turned reads take about two thirds of a scan that misses on the first pass, and on phones those
+      // scans ran into the 40 s limit (6 of 14 on 12-31, 3 of them readable on the bench right after the turns). When the
+      // photo as taken already shows plenty of clean words it is the right way up: zoom and read it sparse first.
+      if (deg === 0 && lastScore >= OCR_UPRIGHT_CHARS) {
+        if (onStatus) onStatus("Taking a closer look at the label...");
+        let u = await probeWords(3) || await boxModel();
+        if (u) return await finish(u);
+        sparse0 = true;
+        u = await settle(await read(base, { tessedit_pageseg_mode: "11" }, 0, 1, "tag read by sparse pass", 0));
+        if (u) return await finish(u);
+        u = await probeWords(3) || await boxModel();
+        if (u) return await finish(u);
+      }
     }
     if (onStatus) onStatus("Taking a closer look at the label...");
     let z = await probeWords(3);
@@ -14693,6 +14708,7 @@ async function ocrTagTextPasses(file, onStatus) {
     // Sparse passes stay un-straightened: on real cluttered photos the angle
     // estimate went wrong and lost reads the plain sparse pass made.
     for (const deg of [0, 90, 270, 180]) {
+      if (!deg && sparse0) continue;   // 12-31: already read right after the upright pass
       const done = await settle(await read(deg ? rotateCanvas(base, deg) : base, { tessedit_pageseg_mode: "11" }, deg, 1, "tag read by sparse pass" + (deg ? " rotate " + deg : ""), 0));
       if (done) return await finish(done);
     }
@@ -17464,7 +17480,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v634";
+const APP_VERSION = "v635";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form

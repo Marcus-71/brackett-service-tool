@@ -29727,8 +29727,8 @@ const THERMOSTATS = [
     "action": "Connect Rh/Rc wire"
    },
    {
-    "code": "E298 / E448 / M20",
-    "meaning": "\"No power\" / \"No system power\" alert - thermostat isn't receiving power from the HVAC system",
+    "code": "E448 / M20",
+    "meaning": "\"No power\" / \"No system power\" alert - thermostat isn't receiving power from the HVAC system. (E298 is the same alert on the Nest Thermostat 2020, mirror display - use that card.)",
     "action": "Settings > Equipment (and Wiring Info on 4th gen) to see which wires show grey (no voltage); confirm breaker/switch is on; power off system, straighten/strip 1/3-1/2 in of wire and reseat fully, restore power; install C wire or Nest Power Connector if none present; contact HVAC pro if system itself is faulty"
    },
    {
@@ -29967,7 +29967,7 @@ const THERMOSTATS = [
     ]
    },
    {
-    "symptom": "'No power' / equipment error alert (E298/E448/M20)",
+    "symptom": "'No power' / equipment error alert (E448/M20; E298 is the Nest Thermostat 2020's code)",
     "causes": [
      "Miswired or unseated wire",
      "Missing C wire on a system that needs one",
@@ -30288,11 +30288,6 @@ const THERMOSTATS = [
     "code": "E257 / E258 / E260 / E294",
     "meaning": "Heat pump requires Y1 / W2 requires W1 / no power to Y1 / R wire required",
     "action": "Check the specific wire referenced"
-   },
-   {
-    "code": "E298 / M20",
-    "meaning": "'No power' alert - not receiving power from HVAC system",
-    "action": "Settings > Equipment to see grey (no-voltage) wires; confirm breaker on; reseat wiring; install C wire or Power Connector"
    },
    {
     "code": "N1 / N21 / N71",
@@ -30764,8 +30759,8 @@ const THERMOSTATS = [
     "action": "Restart thermostat, verify wiring, contact HVAC pro if wiring correct"
    },
    {
-    "code": "E298 / E448 / M20",
-    "meaning": "'No power' / 'No system power' alert",
+    "code": "E298 / M20",
+    "meaning": "'No power' / 'No system power' alert. (E448 is the same alert on the Nest Learning Thermostat 4th gen - use that card.)",
     "action": "Settings > Equipment > Wiring Info for grey (no-voltage) wires; confirm breaker on; reseat wiring; install C wire or Power Connector"
    },
    {
@@ -31118,11 +31113,6 @@ const THERMOSTATS = [
     "code": "E194 / E195",
     "meaning": "R wire not detected / no power to R wire",
     "action": "Check R wiring; see hot-weather article"
-   },
-   {
-    "code": "E298 / M20",
-    "meaning": "'No power' alert",
-    "action": "Settings > Equipment to see grey (no-voltage) wires; confirm breaker on; reseat wiring; install C wire or Power Connector"
    },
    {
     "code": "N1 / N21 / N71",

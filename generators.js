@@ -25585,7 +25585,7 @@ const GENERATORS = [
      "Governor or control board malfunction"
     ],
     "steps": [
-     "Contact the nearest authorized dealer - no field-adjustable procedure is given in these manuals."
+     "Single-cylinder units with two governor springs: check the no-load frequency, then set the governor. Engine OFF: loosen the clamp bolt, hold the lever at wide open throttle, turn the governor shaft clockwise to its stop, tighten the clamp bolt to 70 in-lb. Running warm at no load with a frequency meter: primary screw to 61.5 Hz, then secondary screw to 62.5 Hz. V-twin, or not fixed: contact the nearest authorized dealer. (Legacy Guardian owner manual PDF p.16; Generac 0G4338 dealer manual PDF p.48)"
     ],
     "clear": "AUTO/OFF/MANUAL OFF then AUTO (LED panel) / OFF then ENTER (2008 LCD)."
    },
@@ -26076,7 +26076,7 @@ const GENERATORS = [
      "Governor or control board malfunction"
     ],
     "steps": [
-     "Contact the nearest authorized dealer - no field-adjustable procedure is given in these manuals."
+     "7/8 kW single (GH-410): check the no-load frequency, then set the governor. Engine OFF: loosen the clamp bolt, hold the lever at wide open throttle, turn the governor shaft clockwise to its stop, tighten the clamp bolt to 70 in-lb. Running at no load with a frequency meter: primary screw to 61.5 Hz, then secondary screw to 62.5 Hz. 10-20 kW V-twin: no governor adjustment - check the stepper motor (Test 16). Not fixed: contact the nearest authorized dealer. (0G8334 Rev. F, PDF p.18; Generac 0G9266 Rev A (dealer manual), p.52)"
     ],
     "clear": "AUTO/OFF/MANUAL OFF then AUTO (LED panel) / OFF then ENTER (2008 LCD)."
    },
