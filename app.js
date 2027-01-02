@@ -3240,6 +3240,24 @@ function askGeneralTie(units, a, b) {
   if (ra !== rb || ra >= 0) return ra - rb;
   return askPhraseRun(units, b) - askPhraseRun(units, a);
 }
+// 2027-01-01 daily (Cameron "pressure switch size in daikin model dd97mc0603bnaa"): with the revision letters typed, every DR97MC /
+// DD97MC card tied on the family letters and the upflow twin led. Of two tied unit cards, the one that answers for the typed model
+// with the longer part of its number goes first.
+function askOwnCardTie(units, a, b) {
+  if (a.it.kind !== "maint" || b.it.kind !== "maint") return 0;
+  const own = (x) => {
+    if (x.own !== undefined) return x.own;
+    const spec = x.it.spec, toks = !spec ? [] : (spec.match || []).concat(String(spec.model || "").split(" (")[0].split("/")).map(t => String(t).toUpperCase().replace(/[^A-Z0-9]/g, ""));
+    let best = 0;
+    for (const u of units) {
+      if (!u.model || u.zero || !askModelHit(u, x.it)) continue;
+      const m = String(u.model).toUpperCase().replace(/[^A-Z0-9]/g, "");
+      for (const t of toks) if (t.length > best && m.startsWith(t)) best = t.length;
+    }
+    return (x.own = best);
+  };
+  return own(b) - own(a);
+}
 // 12-13 daily (James "lennox e112 code" after scanning an EL296): two tied code rows - the one printed with the
 // letter as typed (E112, the EL296 7-segment row) goes ahead of one that only shares the number (112, SLP99).
 function askLitCodeTie(units, a, b) {
@@ -3308,7 +3326,7 @@ function askTopItems(units, limit) {
   }
   // Ties go to the entry whose headline names what was asked ("Evolution 20 kW"
   // beats a card that only mentions Evolution in a footnote), then answers before references.
-  scored.sort((a, b) => b.sc - a.sc || b.tsc - a.tsc || askGeneralTie(units, a, b) || askLitCodeTie(units, a, b));
+  scored.sort((a, b) => b.sc - a.sc || b.tsc - a.tsc || askGeneralTie(units, a, b) || askOwnCardTie(units, a, b) || askLitCodeTie(units, a, b));
   // v441: a per-brand topic card (askBrandGate: "Honeywell thermostat - get the heat strips on sooner") is an
   // answer to its own subject. On a question that does not ask about that subject ("honeywell", "lennox
   // thermostat") it still shows, but never above 4th.
@@ -17480,7 +17498,7 @@ function sqftCardLocate(a, cfg) {
   </div>`;
 }
 
-const APP_VERSION = "v635";
+const APP_VERSION = "v636";
 
 // ============================================================
 // Usage tracking — silent, posts to the office's Google Form
